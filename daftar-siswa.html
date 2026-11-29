@@ -3,879 +3,843 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eef4ff">
-<title>Dashboard Siswa | Absensi Sekolah</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f3f7fd">
+<title>Pendaftaran Siswa | Absensi Sekolah</title>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
-:root{
-  --primary:#3977d5;
-  --primary-dark:#2459ad;
-  --sidebar:#17345f;
-  --sidebar-hover:#294b78;
-  --background:#f3f7fd;
-  --surface:#fff;
-  --text:#24344d;
-  --muted:#8290a5;
-  --border:#e8edf5;
+:root {
+  --navy:#17365d;
+  --blue:#3978c8;
+  --bg:#f3f7fd;
+  --text:#26364a;
+  --muted:#8290a3;
+  --border:#e5eaf1;
   --green:#198754;
-  --red:#c53030;
-  --orange:#b7791f;
-  --shadow:0 8px 28px rgba(32,65,110,.06);
+  --red:#dc3545;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:Inter,sans-serif;
-  background:var(--background);
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
   color:var(--text);
-  min-height:100vh;
 }
-button,a{font:inherit}
-button{cursor:pointer}
-a{text-decoration:none;color:inherit}
-.hidden{display:none!important}
-
-.app{display:flex;min-height:100vh}
-.sidebar{
-  width:255px;
-  background:var(--sidebar);
-  color:white;
-  padding:25px 17px;
-  display:flex;
-  flex-direction:column;
-  flex-shrink:0;
+button,input,select {font:inherit}
+button {cursor:pointer}
+.sidebar {
   position:fixed;
   inset:0 auto 0 0;
-  z-index:30;
-  transition:transform .25s ease;
+  width:235px;
+  background:var(--navy);
+  color:white;
+  padding:25px 17px;
 }
-.brand{
+.brand {
+  font-size:18px;
+  font-weight:bold;
+  padding:8px;
+  margin-bottom:30px;
+}
+.brand small {
+  display:block;
+  font-size:11px;
+  font-weight:normal;
+  color:#b8c9df;
+  margin-top:7px;
+}
+.nav-title {
+  font-size:10px;
+  color:#9db3ce;
+  margin:20px 10px 12px;
+  letter-spacing:1px;
+}
+.nav-link {
   display:flex;
   align-items:center;
   gap:12px;
-  padding:0 10px 28px;
-  border-bottom:1px solid #ffffff20;
+  padding:13px 12px;
+  margin:5px 0;
+  border-radius:9px;
+  color:#d8e4f2;
+  text-decoration:none;
+  font-size:13px;
 }
-.brand-icon{
-  width:43px;height:43px;
+.nav-link:hover,.nav-link.active {
+  background:#ffffff20;
+  color:white;
+}
+.nav-link i {width:19px;text-align:center}
+.main {
+  margin-left:235px;
+  min-height:100vh;
+}
+.topbar {
+  height:68px;
+  background:white;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+}
+.topbar h3 {font-size:16px}
+.account {
+  font-size:12px;
+  color:var(--muted);
+  max-width:45%;
+  overflow-wrap:anywhere;
+}
+.content {
+  max-width:950px;
+  margin:auto;
+  padding:30px 25px;
+}
+.heading {margin-bottom:22px}
+.heading h1 {
+  font-size:24px;
+  margin:0 0 8px;
+}
+.heading p {
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.7;
+}
+.panel {
+  background:white;
   border-radius:13px;
-  display:grid;place-items:center;
-  background:#ffffff20;font-size:19px;
+  padding:23px;
+  box-shadow:0 5px 20px #19375a0d;
+  margin-bottom:18px;
 }
-.brand h2{font-size:15px;font-weight:800}
-.brand p{font-size:11px;opacity:.7;margin-top:4px}
-.nav-label{
-  font-size:10px;letter-spacing:1.2px;
-  color:#9db1ce;font-weight:700;
-  margin:27px 11px 12px;
+.panel h2 {
+  font-size:16px;
+  margin:0 0 20px;
 }
-.nav-menu{display:flex;flex-direction:column;gap:6px}
-.nav-link{
-  display:flex;align-items:center;gap:13px;
-  padding:12px 13px;border-radius:10px;
-  color:#d5e0ef;font-size:13px;
-  transition:.2s;
+.field {margin-bottom:18px}
+label {
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:8px;
 }
-.nav-link i{width:19px;text-align:center}
-.nav-link:hover,.nav-link.active{
-  background:var(--sidebar-hover);color:white;
-}
-.nav-link.active{box-shadow:inset 3px 0 #8bbaff}
-.sidebar-bottom{
-  margin-top:auto;padding-top:20px;
-  border-top:1px solid #ffffff20;
-}
-.sidebar-user{
-  display:flex;align-items:center;gap:10px;
-  padding:0 7px 15px;min-width:0;
-}
-.sidebar-avatar{
-  width:36px;height:36px;flex-shrink:0;
-  border-radius:50%;background:#dceaff;
-  color:var(--primary-dark);
-  display:grid;place-items:center;overflow:hidden;
-}
-.sidebar-avatar img{width:100%;height:100%;object-fit:cover}
-.sidebar-user-info{min-width:0}
-.sidebar-user-info strong{
-  display:block;font-size:11px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.sidebar-user-info span{
-  display:block;color:#a9bdd8;
-  font-size:10px;margin-top:4px;
-}
-.logout-btn{
-  width:100%;border:0;border-radius:9px;
-  background:#ffffff15;color:#f4dada;
-  padding:11px;text-align:left;font-size:12px;
-}
-.logout-btn:hover{background:#d953532b}
-.logout-btn i{margin-right:9px}
-
-.main{
-  flex:1;min-width:0;
-  margin-left:255px;
-  padding:27px 32px 35px;
-}
-.topbar{
-  display:flex;align-items:center;
-  justify-content:space-between;
-  gap:15px;margin-bottom:27px;
-}
-.topbar-left{display:flex;align-items:center;gap:13px}
-.menu-btn{
-  display:none;width:40px;height:40px;
+input,select {
+  width:100%;
+  padding:13px;
   border:1px solid var(--border);
-  border-radius:10px;background:white;color:var(--text);
+  border-radius:9px;
+  background:white;
+  color:var(--text);
+  outline:none;
+  font-size:13px;
 }
-.page-title{font-size:23px;font-weight:800}
-.page-subtitle{color:var(--muted);font-size:12px;margin-top:6px}
-.date-chip{
-  background:white;border:1px solid var(--border);
-  border-radius:10px;padding:11px 14px;
-  color:#66758c;font-size:11px;
+input:focus,select:focus {
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px #3978c81a;
 }
-.date-chip i{color:var(--primary);margin-right:7px}
-
-.welcome{
-  background:linear-gradient(115deg,#3977d5,#6196e5);
-  color:white;padding:26px 28px;
-  border-radius:17px;
-  display:flex;justify-content:space-between;
-  align-items:center;gap:15px;
-  box-shadow:0 10px 25px #3977d529;
-  margin-bottom:22px;
+input:disabled {
+  background:#f4f6f9;
+  color:#66758a;
 }
-.welcome h2{font-size:20px;margin-bottom:9px}
-.welcome p{font-size:12px;line-height:1.7;opacity:.9}
-.welcome-icon{font-size:52px;opacity:.2;padding-right:15px}
-
-.section-heading{margin:25px 0 14px}
-.section-heading h3{font-size:15px;font-weight:800}
-.section-heading p{color:var(--muted);font-size:11px;margin-top:5px}
-
-.status-card{
-  background:white;border:1px solid var(--border);
-  border-radius:14px;padding:20px;
-  box-shadow:var(--shadow);margin-bottom:20px;
+.help {
+  font-size:11px;
+  color:var(--muted);
+  margin-top:7px;
+  line-height:1.6;
 }
-.status-head{display:flex;align-items:center;gap:12px;margin-bottom:13px}
-.status-icon{
-  width:42px;height:42px;border-radius:12px;
-  display:grid;place-items:center;font-size:17px;
+.btn {
+  border:0;
+  border-radius:9px;
+  padding:13px 17px;
+  font-size:13px;
+  font-weight:bold;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
 }
-.status-icon.waiting{background:#fff3df;color:var(--orange)}
-.status-icon.approved{background:#e4f5eb;color:var(--green)}
-.status-icon.rejected{background:#fde9eb;color:var(--red)}
-.status-icon.neutral{background:#e8f1ff;color:var(--primary)}
-.status-head h3{font-size:14px}
-.status-head span{font-size:11px;color:var(--muted);display:block;margin-top:4px}
-.status-description{font-size:12px;color:#687991;line-height:1.8}
-.status-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-
-.btn{
-  display:inline-flex;align-items:center;
-  justify-content:center;gap:8px;
-  border:0;border-radius:9px;
-  padding:11px 15px;font-size:12px;
-  font-weight:700;transition:.2s;
+.btn-primary {
+  background:var(--blue);
+  color:white;
 }
-.btn-primary{background:var(--primary);color:white}
-.btn-primary:hover{background:var(--primary-dark)}
-.btn-light{background:#edf3fb;color:#45617f}
-.btn-disabled{background:#e8edf5;color:#8793a5;cursor:not-allowed}
-
-.stats-grid{
+.btn-secondary {
+  background:#edf2f8;
+  color:var(--navy);
+}
+.btn:disabled {
+  opacity:.6;
+  cursor:not-allowed;
+}
+.submit {
+  width:100%;
+  margin-top:5px;
+}
+.notice {
+  padding:14px 16px;
+  border-radius:10px;
+  background:#edf4ff;
+  color:#56749c;
+  font-size:12px;
+  line-height:1.7;
+  margin-bottom:18px;
+}
+.message {
+  display:none;
+  padding:13px 15px;
+  border-radius:9px;
+  margin-bottom:17px;
+  font-size:12px;
+  line-height:1.6;
+}
+.message.show {display:block}
+.message.error {
+  background:#fdebed;
+  color:#b42332;
+}
+.message.success {
+  background:#e4f5eb;
+  color:#167548;
+}
+.message.info {
+  background:#edf4ff;
+  color:#315b8d;
+}
+.status-card {
+  text-align:center;
+  padding:28px 20px;
+}
+.status-icon {
+  width:58px;
+  height:58px;
+  border-radius:50%;
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:15px;
+  place-items:center;
+  margin:0 auto 16px;
+  background:#edf4ff;
+  color:var(--blue);
+  font-size:23px;
 }
-.stat-card{
-  background:white;border:1px solid var(--border);
-  border-radius:14px;padding:19px;
-  box-shadow:var(--shadow);min-width:0;
+.status-card h2 {margin-bottom:9px}
+.status-card p {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.7;
 }
-.stat-top{
-  display:flex;align-items:center;
-  justify-content:space-between;
-  gap:8px;margin-bottom:17px;
+.hidden {display:none!important}
+.loading {
+  text-align:center;
+  padding:25px;
+  color:var(--muted);
+  font-size:13px;
 }
-.stat-icon{
-  width:39px;height:39px;border-radius:11px;
-  display:grid;place-items:center;font-size:16px;
-}
-.blue{background:#e8f1ff;color:#3977d5}
-.green{background:#e5f6ef;color:#21966b}
-.orange{background:#fff3e3;color:#d89432}
-.purple{background:#f0eaff;color:#8261c9}
-.stat-tag{color:var(--muted);font-size:10px}
-.stat-card h2{font-size:24px;margin-bottom:6px}
-.stat-card p{font-size:11px;color:var(--muted)}
-
-.content-grid{
-  display:grid;grid-template-columns:1.3fr 1fr;
-  gap:16px;margin-top:22px;
-}
-.panel{
-  background:white;border:1px solid var(--border);
-  border-radius:14px;padding:20px;
-  box-shadow:var(--shadow);min-width:0;
-}
-.panel-header{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:10px;margin-bottom:16px;
-}
-.panel-header h3{font-size:13px;font-weight:800}
-.panel-header span{font-size:10px;color:var(--muted)}
-.empty-state{text-align:center;padding:25px 10px;color:var(--muted)}
-.empty-state i{font-size:27px;color:#a9c6ec;margin-bottom:12px}
-.empty-state h4{color:#52637b;font-size:12px;margin-bottom:6px}
-.empty-state p{font-size:10px;line-height:1.7}
-
-.quick-links{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
-}
-.quick-link{
-  border:1px solid var(--border);
-  border-radius:11px;padding:14px 12px;
-  transition:.2s;display:block;
-}
-.quick-link:hover{border-color:#b7d1f5;background:#f8fbff}
-.quick-link i{color:var(--primary);font-size:17px;margin-bottom:11px}
-.quick-link strong{display:block;font-size:11px;margin-bottom:5px}
-.quick-link span{display:block;color:var(--muted);font-size:9px;line-height:1.5}
-
-.notice{
-  margin-top:17px;padding:14px;
-  border-radius:11px;background:#f0f6ff;
-  border:1px solid #e1edff;
-  display:flex;align-items:flex-start;gap:10px;
-}
-.notice i{color:var(--primary);margin-top:2px}
-.notice p{color:#63758e;font-size:10px;line-height:1.7}
-.footer{text-align:center;padding:28px 10px 0;color:#98a5b7;font-size:10px}
-
-.screen-message{
-  position:fixed;inset:0;background:var(--background);
-  display:flex;flex-direction:column;
-  justify-content:center;align-items:center;
-  z-index:100;padding:25px;text-align:center;
-}
-.screen-message i{font-size:30px;color:var(--primary);margin-bottom:17px}
-.screen-message h2{font-size:17px;margin-bottom:8px}
-.screen-message p{font-size:12px;color:var(--muted);line-height:1.7;max-width:360px}
-.screen-message button{
-  border:0;border-radius:9px;background:var(--primary);
-  color:white;padding:11px 18px;margin-top:18px;
-}
-.overlay{display:none}
-
-@media(max-width:1100px){
-  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:800px){
-  .sidebar{transform:translateX(-100%)}
-  .sidebar.open{transform:translateX(0)}
-  .main{margin-left:0;padding:22px 20px 30px}
-  .menu-btn{display:block}
-  .overlay.show{
-    display:block;position:fixed;inset:0;
-    background:#0f1f35a0;z-index:20;
+@media(max-width:800px) {
+  .sidebar {
+    position:static;
+    width:100%;
+    padding:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    overflow-x:auto;
   }
-  .content-grid{grid-template-columns:1fr}
-}
-@media(max-width:520px){
-  .main{padding:17px 14px 25px}
-  .page-title{font-size:19px}
-  .page-subtitle{font-size:10px}
-  .date-chip{display:none}
-  .welcome{padding:21px}
-  .welcome h2{font-size:17px}
-  .welcome p{font-size:10px}
-  .welcome-icon{font-size:39px;padding:0}
-  .stats-grid{gap:10px}
-  .stat-card{padding:14px}
-  .stat-card h2{font-size:21px}
-  .stat-card p{font-size:10px}
-  .stat-icon{width:34px;height:34px}
-  .quick-links{gap:8px}
+  .brand {
+    white-space:nowrap;
+    margin:0 10px 0 0;
+    padding:8px;
+  }
+  .brand small {display:none}
+  .nav-title {display:none}
+  .nav-link {
+    white-space:nowrap;
+    margin:0;
+    padding:11px;
+  }
+  .main {margin:0}
+  .topbar {padding:0 15px}
+  .content {padding:20px 14px}
+  .panel {padding:18px}
+  .heading h1 {font-size:21px}
 }
 </style>
 </head>
 
 <body>
 
-<div id="loadingScreen" class="screen-message">
-  <i class="fa-solid fa-circle-notch fa-spin"></i>
-  <h2>Memuat Dashboard</h2>
-  <p>Memeriksa akun dan status pendaftaran...</p>
-</div>
-
-<div id="errorScreen" class="screen-message hidden">
-  <i class="fa-solid fa-lock"></i>
-  <h2 id="errorTitle">Akses Ditolak</h2>
-  <p id="errorMessage"></p>
-  <button id="errorLogoutBtn">Kembali / Keluar</button>
-</div>
-
-<div id="app" class="app hidden">
-
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar">
   <div class="brand">
-    <div class="brand-icon"><i class="fa-solid fa-school"></i></div>
-    <div>
-      <h2>Absensi Sekolah</h2>
-      <p>Sistem Informasi Sekolah</p>
-    </div>
+    <i class="fa-solid fa-graduation-cap"></i>
+    Absensi Sekolah
+    <small>Sistem informasi sekolah</small>
   </div>
 
-  <div class="nav-label">MENU SISWA</div>
-  <nav class="nav-menu">
-    <a href="./dashboard-siswa.html" class="nav-link active">
-      <i class="fa-solid fa-house"></i><span>Dashboard</span>
-    </a>
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-calendar-check"></i><span>Absensi Saya</span>
-    </a>
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span>
-    </a>
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-book-open"></i><span>Materi Pelajaran</span>
-    </a>
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-file-pen"></i><span>Tugas Saya</span>
-    </a>
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Kehadiran</span>
-    </a>
-  </nav>
+  <div class="nav-title">MENU SISWA</div>
 
-  <div class="nav-label">AKUN</div>
-  <nav class="nav-menu">
-    <a href="#" class="nav-link" data-placeholder>
-      <i class="fa-solid fa-user"></i><span>Profil Saya</span>
-    </a>
-  </nav>
+  <a class="nav-link" href="dashboard-siswa.html">
+    <i class="fa-solid fa-gauge"></i>
+    Dashboard Siswa
+  </a>
 
-  <div class="sidebar-bottom">
-    <div class="sidebar-user">
-      <div class="sidebar-avatar" id="sidebarAvatar">
-        <i class="fa-solid fa-user"></i>
-      </div>
-      <div class="sidebar-user-info">
-        <strong id="sidebarName">Memuat...</strong>
-        <span id="sidebarRole">Siswa</span>
-      </div>
-    </div>
-    <button class="logout-btn" id="logoutBtn">
-      <i class="fa-solid fa-right-from-bracket"></i>Keluar dari Akun
-    </button>
-  </div>
+  <a class="nav-link active" href="daftar-siswa.html">
+    <i class="fa-solid fa-user-plus"></i>
+    Pendaftaran Siswa
+  </a>
 </aside>
 
-<div class="overlay" id="overlay"></div>
+<div class="main">
 
-<main class="main">
-  <header class="topbar">
-    <div class="topbar-left">
-      <button class="menu-btn" id="menuBtn" aria-label="Buka menu">
-        <i class="fa-solid fa-bars"></i>
-      </button>
-      <div>
-        <h1 class="page-title">Dashboard Siswa</h1>
-        <p class="page-subtitle">Pusat informasi dan aktivitas siswa</p>
-      </div>
-    </div>
-    <div class="date-chip">
-      <i class="fa-regular fa-calendar"></i>
-      <span id="currentDate"></span>
-    </div>
-  </header>
+<header class="topbar">
+  <h3>Pendaftaran Siswa</h3>
+  <span class="account" id="accountInfo">Memeriksa akun...</span>
+</header>
 
-  <section class="welcome">
-    <div>
-      <h2>Selamat datang, <span id="welcomeName">Siswa</span></h2>
-      <p>Pantau informasi akun dan aktivitas sekolah melalui dashboard ini.</p>
-    </div>
-    <div class="welcome-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-  </section>
+<main class="content">
 
-  <!-- STATUS PENDAFTARAN -->
-  <section class="status-card">
-    <div class="status-head">
-      <div class="status-icon neutral" id="statusIcon">
-        <i class="fa-solid fa-circle-info"></i>
-      </div>
-      <div>
-        <h3 id="statusTitle">Memeriksa status...</h3>
-        <span id="statusLabel">Status akun</span>
-      </div>
-    </div>
-
-    <p class="status-description" id="statusDescription">
-      Sistem sedang memeriksa status pendaftaran siswa.
+  <section class="heading">
+    <h1>Formulir Pendaftaran Siswa</h1>
+    <p>
+      Lengkapi informasi berikut untuk mengajukan pendaftaran
+      sebagai siswa di sekolah.
     </p>
-
-    <div class="status-actions" id="statusActions"></div>
   </section>
 
-  <div class="section-heading">
-    <h3>Ringkasan Akademik</h3>
-    <p>Informasi kegiatan belajar siswa</p>
-  </div>
+  <div id="message" class="message"></div>
 
-  <section class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-top">
-        <div class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></div>
-        <span class="stat-tag">Kehadiran</span>
-      </div>
-      <h2>—</h2>
-      <p>Ringkasan kehadiran</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <div class="stat-icon green"><i class="fa-solid fa-book-open"></i></div>
-        <span class="stat-tag">Materi</span>
-      </div>
-      <h2>—</h2>
-      <p>Materi pembelajaran</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <div class="stat-icon orange"><i class="fa-solid fa-file-pen"></i></div>
-        <span class="stat-tag">Tugas</span>
-      </div>
-      <h2>—</h2>
-      <p>Tugas yang diberikan</p>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-top">
-        <div class="stat-icon purple"><i class="fa-solid fa-calendar-days"></i></div>
-        <span class="stat-tag">Jadwal</span>
-      </div>
-      <h2>—</h2>
-      <p>Jadwal pelajaran</p>
-    </div>
+  <section id="loadingBox" class="panel loading">
+    Memeriksa akun dan memuat daftar kelas...
   </section>
 
-  <section class="content-grid">
-    <div class="panel">
-      <div class="panel-header">
-        <h3>Informasi Pembelajaran</h3>
-        <span>Aktivitas Siswa</span>
-      </div>
-      <div class="empty-state">
-        <i class="fa-solid fa-book-open"></i>
-        <h4>Belum ada informasi</h4>
-        <p>Materi, tugas, jadwal, dan informasi pembelajaran akan ditampilkan setelah modul terkait selesai dibuat.</p>
-      </div>
+  <section id="formPanel" class="panel hidden">
+    <h2>Data Pendaftaran</h2>
+
+    <div class="notice">
+      <i class="fa-solid fa-circle-info"></i>
+      Nomor absen akan dipilih otomatis oleh sistem.
+      Pengajuan harus disetujui oleh Admin atau Guru sebelum
+      akun dapat masuk ke Ruang Kelas.
     </div>
 
-    <div class="panel">
-      <div class="panel-header">
-        <h3>Akses Cepat</h3>
-        <span>Navigasi</span>
+    <form id="registrationForm">
+
+      <div class="field">
+        <label for="namaLengkap">Nama lengkap</label>
+        <input
+          id="namaLengkap"
+          type="text"
+          maxlength="100"
+          placeholder="Masukkan nama lengkap"
+          required
+        >
       </div>
-      <div class="quick-links">
-        <a href="#" class="quick-link" data-placeholder>
-          <i class="fa-solid fa-calendar-check"></i>
-          <strong>Absensi</strong>
-          <span>Lihat catatan kehadiran</span>
-        </a>
-        <a href="#" class="quick-link" data-placeholder>
-          <i class="fa-solid fa-calendar-days"></i>
-          <strong>Jadwal</strong>
-          <span>Lihat jadwal pelajaran</span>
-        </a>
-        <a href="#" class="quick-link" data-placeholder>
-          <i class="fa-solid fa-book-open"></i>
-          <strong>Materi</strong>
-          <span>Akses materi pelajaran</span>
-        </a>
-        <a href="#" class="quick-link" data-placeholder>
-          <i class="fa-solid fa-file-pen"></i>
-          <strong>Tugas</strong>
-          <span>Lihat tugas sekolah</span>
-        </a>
+
+      <div class="field">
+        <label for="email">Email Google</label>
+        <input
+          id="email"
+          type="email"
+          disabled
+        >
+        <div class="help">
+          Email diambil langsung dari akun Google yang sedang login.
+        </div>
       </div>
-    </div>
+
+      <div class="field">
+        <label for="kelas">Pilih kelas</label>
+        <select id="kelas" required>
+          <option value="">Memuat kelas...</option>
+        </select>
+        <div class="help">
+          Hanya kelas yang berstatus aktif yang ditampilkan.
+        </div>
+      </div>
+
+      <button
+        class="btn btn-primary submit"
+        id="submitButton"
+        type="submit"
+      >
+        <i class="fa-solid fa-paper-plane"></i>
+        Kirim Pengajuan
+      </button>
+
+    </form>
   </section>
 
-  <div class="notice">
-    <i class="fa-solid fa-circle-info"></i>
-    <p>Dashboard dapat dibuka setelah login. Akses Ruang Kelas hanya diberikan kepada siswa yang pengajuannya telah disetujui dan tercatat sebagai anggota kelas.</p>
-  </div>
+  <section id="statusPanel" class="panel status-card hidden">
+    <div class="status-icon" id="statusIcon">
+      <i class="fa-solid fa-clock"></i>
+    </div>
+    <h2 id="statusTitle">Status Pendaftaran</h2>
+    <p id="statusDescription"></p>
 
-  <footer class="footer">Sistem Absensi Sekolah &copy; 2026</footer>
+    <button
+      class="btn btn-secondary"
+      onclick="location.href='dashboard-siswa.html'"
+    >
+      <i class="fa-solid fa-arrow-left"></i>
+      Kembali ke Dashboard
+    </button>
+  </section>
+
 </main>
 </div>
 
 <script type="module">
-import {auth,db} from "./js/firebase.js";
-import {logout} from "./js/auth.js";
+import { auth, db } from "./js/firebase.js";
 
 import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 import {
-  doc,getDoc
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  runTransaction,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
-const loadingScreen=document.getElementById("loadingScreen");
-const errorScreen=document.getElementById("errorScreen");
-const errorTitle=document.getElementById("errorTitle");
-const errorMessage=document.getElementById("errorMessage");
-const app=document.getElementById("app");
+const $ = id => document.getElementById(id);
 
-const sidebar=document.getElementById("sidebar");
-const overlay=document.getElementById("overlay");
+const loadingBox = $("loadingBox");
+const formPanel = $("formPanel");
+const statusPanel = $("statusPanel");
+const messageBox = $("message");
+const form = $("registrationForm");
+const submitButton = $("submitButton");
 
-let sedangKeluar=false;
-let userTerakhir=null;
+let currentUser = null;
+let activeClasses = [];
+let busy = false;
 
-function tampilkanError(judul,pesan){
-  loadingScreen.classList.add("hidden");
-  app.classList.add("hidden");
-  errorTitle.textContent=judul;
-  errorMessage.textContent=pesan;
-  errorScreen.classList.remove("hidden");
+function showMessage(message, type = "error") {
+  messageBox.textContent = message;
+  messageBox.className = "message show " + type;
 }
 
-function tampilkanDashboard(){
-  loadingScreen.classList.add("hidden");
-  errorScreen.classList.add("hidden");
-  app.classList.remove("hidden");
+function hideMessage() {
+  messageBox.className = "message";
+  messageBox.textContent = "";
 }
 
-function tampilkanProfil(data,user){
-  const nama=
-    data?.namaLengkap||
-    data?.["Nama lengkap "]||
-    user.displayName||
-    "Siswa";
+function showStatus(title, description, icon = "fa-clock") {
+  formPanel.classList.add("hidden");
+  statusPanel.classList.remove("hidden");
 
-  document.getElementById("welcomeName").textContent=nama;
-  document.getElementById("sidebarName").textContent=nama;
-
-  const peran=Array.isArray(data?.peran)?data.peran:[];
-  let label="Calon Siswa";
-
-  if(peran.includes("developer_admin")) label="Pengembang";
-  else if(peran.includes("super_admin")) label="Admin Utama";
-  else if(peran.includes("admin")) label="Admin";
-  else if(peran.includes("guru")) label="Guru";
-  else if(peran.includes("siswa")) label="Siswa";
-
-  document.getElementById("sidebarRole").textContent=label;
-
-  const avatar=document.getElementById("sidebarAvatar");
-  const foto=data?.fotoProfil||user.photoURL||"";
-
-  if(foto){
-    const img=document.createElement("img");
-    img.src=foto;
-    img.alt="Foto profil";
-    img.referrerPolicy="no-referrer";
-    avatar.replaceChildren(img);
-  }else{
-    avatar.innerHTML='<i class="fa-solid fa-user"></i>';
-  }
+  $("statusTitle").textContent = title;
+  $("statusDescription").textContent = description;
+  $("statusIcon").innerHTML =
+    `<i class="fa-solid ${icon}"></i>`;
 }
 
-function tampilkanStatus(judul,label,deskripsi,jenis,ikon,tombol){
-  document.getElementById("statusTitle").textContent=judul;
-  document.getElementById("statusLabel").textContent=label;
-  document.getElementById("statusDescription").textContent=deskripsi;
-
-  const iconBox=document.getElementById("statusIcon");
-  iconBox.className="status-icon "+jenis;
-  iconBox.innerHTML=`<i class="fa-solid ${ikon}"></i>`;
-
-  const actions=document.getElementById("statusActions");
-  actions.replaceChildren();
-
-  if(tombol){
-    const a=document.createElement("a");
-    a.className="btn "+(tombol.primary?"btn-primary":"btn-light");
-    a.href=tombol.href;
-    a.innerHTML=`<i class="fa-solid ${tombol.icon}"></i>`;
-    const text=document.createElement("span");
-    text.textContent=tombol.text;
-    a.appendChild(text);
-    actions.appendChild(a);
-  }
+function showForm() {
+  loadingBox.classList.add("hidden");
+  statusPanel.classList.add("hidden");
+  formPanel.classList.remove("hidden");
 }
 
-async function periksaAkses(user){
-  try{
-    const profilRef=doc(db,"sekolah","utama","pengguna",user.uid);
-    const pengajuanRef=doc(db,"pengajuanSiswa",user.uid);
-    const anggotaRef=doc(db,"anggotaKelas",user.uid);
+function hideForm() {
+  loadingBox.classList.add("hidden");
+  formPanel.classList.add("hidden");
+}
 
-    // Membaca profil dan pengajuan secara bersamaan.
-    const [profilSnap,pengajuanSnap]=await Promise.all([
-      getDoc(profilRef),
-      getDoc(pengajuanRef)
-    ]);
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
 
-    const profil=profilSnap.exists()?profilSnap.data():null;
-    const pengajuan=pengajuanSnap.exists()?pengajuanSnap.data():null;
+// Memuat kelas aktif
+async function loadClasses() {
+  const classQuery = query(
+    collection(db, "sekolah", "utama", "kelas"),
+    where("statusKelas", "==", "aktif")
+  );
 
-    // Akun yang sudah mempunyai profil.
-    if(profil){
-      const peran=Array.isArray(profil.peran)?profil.peran:[];
-      const aktif=profil.statusAkun==="aktif";
+  const snapshot = await getDocs(classQuery);
 
-      const siswa=peran.includes("siswa");
-      const pengelola=
-        peran.includes("developer_admin")||
-        peran.includes("super_admin");
+  activeClasses = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  })).filter(item => {
+    const capacity = Number(item.kapasitasSiswa);
+    const filled = Number(item.jumlahTerisi || 0);
 
-      if(!aktif){
-        tampilkanError(
-          "Akun Tidak Aktif",
-          "Status akun ini belum aktif. Silakan hubungi pengelola sekolah."
-        );
-        return;
-      }
-
-      if(!siswa&&!pengelola){
-        tampilkanError(
-          "Akses Ditolak",
-          "Akun ini tidak mempunyai peran yang diizinkan untuk Dashboard Siswa."
-        );
-        return;
-      }
-
-      tampilkanProfil(profil,user);
-
-      // Pengelola boleh masuk untuk keperluan pemeriksaan.
-      if(pengelola&&!siswa){
-        tampilkanStatus(
-          "Mode Pemeriksaan Pengelola",
-          "Akses pengelola",
-          "Kamu masuk sebagai pengelola. Dashboard ini dapat digunakan untuk memeriksa tampilan siswa.",
-          "neutral",
-          "fa-user-shield",
-          null
-        );
-        tampilkanDashboard();
-        return;
-      }
-
-      // Siswa harus mempunyai dokumen anggota kelas.
-      const anggotaSnap=await getDoc(anggotaRef);
-
-      if(!anggotaSnap.exists()){
-        tampilkanStatus(
-          "Profil Siswa Aktif",
-          "Keanggotaan kelas belum ditemukan",
-          "Profil siswa sudah aktif, tetapi data keanggotaan kelas belum tersedia. Ruang Kelas belum dapat dibuka. Hubungi Admin atau Guru untuk pemeriksaan.",
-          "waiting",
-          "fa-hourglass-half",
-          null
-        );
-        tampilkanDashboard();
-        return;
-      }
-
-      const anggota=anggotaSnap.data();
-
-      if(
-        anggota.statusKeanggotaan!=="aktif"||
-        anggota.idKelas!==profil.idKelas
-      ){
-        tampilkanStatus(
-          "Keanggotaan Belum Aktif",
-          "Akses Ruang Kelas dikunci",
-          "Data anggota kelas belum cocok atau status keanggotaan belum aktif. Silakan hubungi petugas sekolah.",
-          "waiting",
-          "fa-lock",
-          null
-        );
-        tampilkanDashboard();
-        return;
-      }
-
-      tampilkanStatus(
-        "Pendaftaran Disetujui",
-        "Akun siswa aktif",
-        `Kamu sudah terdaftar sebagai anggota kelas ${profil.namaKelas||anggota.namaKelas||profil.idKelas||""}. Akses Ruang Kelas sudah tersedia.`,
-        "approved",
-        "fa-circle-check",
-        {
-          text:"Masuk Ruang Kelas",
-          href:"./ruang-kelas.html",
-          icon:"fa-door-open",
-          primary:true
-        }
-      );
-
-      tampilkanDashboard();
-      return;
-    }
-
-    // Belum mempunyai profil: periksa pengajuan.
-    if(!pengajuan){
-      tampilkanProfil(null,user);
-
-      tampilkanStatus(
-        "Belum Terdaftar sebagai Siswa",
-        "Belum ada pengajuan",
-        "Kamu sudah berhasil login, tetapi belum mengirim pengajuan pendaftaran siswa. Silakan daftar terlebih dahulu agar Admin atau Guru dapat memeriksa akunmu.",
-        "neutral",
-        "fa-user-plus",
-        {
-          text:"Daftar sebagai Siswa",
-          href:"./daftar-siswa.html",
-          icon:"fa-clipboard-list",
-          primary:true
-        }
-      );
-
-      tampilkanDashboard();
-      return;
-    }
-
-    const status=pengajuan.statusPengajuan;
-
-    tampilkanProfil(null,user);
-
-    if(status==="menunggu"){
-      tampilkanStatus(
-        "Pengajuan Sedang Diperiksa",
-        "Menunggu persetujuan",
-        `Pengajuan siswa sudah diterima. Kelas yang dipilih: ${pengajuan.namaKelas||pengajuan.idKelas||"-"}. Nomor absen sementara: ${pengajuan.nomorAbsen??"-"}. Tunggu Admin atau Guru menyelesaikan pemeriksaan. Ruang Kelas belum dapat dibuka.`,
-        "waiting",
-        "fa-hourglass-half",
-        null
-      );
-
-    }else if(status==="ditolak"){
-      const alasan=
-        pengajuan.alasanPenolakan||
-        pengajuan.catatanPenolakan||
-        pengajuan.alasan||
-        "";
-
-      tampilkanStatus(
-        "Pengajuan Ditolak",
-        "Pendaftaran belum disetujui",
-        alasan
-          ? "Alasan penolakan: "+alasan
-          : "Pengajuan pendaftaran belum disetujui. Silakan hubungi Admin atau Guru untuk mengetahui alasannya.",
-        "rejected",
-        "fa-circle-xmark",
-        null
-      );
-
-    }else if(status==="disetujui"){
-      tampilkanStatus(
-        "Pengajuan Telah Disetujui",
-        "Profil sedang diperiksa",
-        "Pengajuan tercatat disetujui, tetapi profil siswa belum ditemukan. Silakan hubungi pengelola sekolah agar data akun diperiksa.",
-        "waiting",
-        "fa-triangle-exclamation",
-        null
-      );
-
-    }else{
-      tampilkanStatus(
-        "Status Pengajuan Tidak Dikenali",
-        "Perlu pemeriksaan",
-        "Sistem menemukan pengajuan, tetapi statusnya tidak dikenali. Hubungi Admin atau Guru.",
-        "neutral",
-        "fa-circle-question",
-        null
-      );
-    }
-
-    tampilkanDashboard();
-
-  }catch(error){
-    console.error("Pemeriksaan dashboard gagal:",error);
-
-    tampilkanError(
-      "Gagal Memuat Dashboard",
-      "Sistem tidak berhasil membaca data akun. Periksa koneksi internet dan izin Firestore. Kode: "+(error.code||"tidak diketahui")
+    return (
+      Number.isInteger(capacity) &&
+      capacity > 0 &&
+      capacity <= 50 &&
+      filled < capacity
     );
+  });
+
+  const select = $("kelas");
+  select.innerHTML = '<option value="">Pilih kelas</option>';
+
+  activeClasses.sort((a, b) =>
+    String(a.namaKelas || "").localeCompare(
+      String(b.namaKelas || ""),
+      "id"
+    )
+  );
+
+  activeClasses.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent =
+      `${item.namaKelas || item.id} — ${Number(item.jumlahTerisi || 0)}/${Number(item.kapasitasSiswa)}`;
+    select.appendChild(option);
+  });
+
+  if (!activeClasses.length) {
+    select.innerHTML =
+      '<option value="">Belum ada kelas yang tersedia</option>';
   }
 }
 
-onAuthStateChanged(auth,async user=>{
-  userTerakhir=user;
+// Periksa apakah akun sudah pernah mendaftar
+async function checkExistingAccount(user) {
+  const profileRef = doc(
+    db, "sekolah", "utama", "pengguna", user.uid
+  );
 
-  if(!user){
-    tampilkanError(
-      "Belum Login",
-      "Silakan masuk terlebih dahulu menggunakan akun Google."
+  const applicationRef = doc(
+    db, "pengajuanSiswa", user.uid
+  );
+
+  const [profileSnap, applicationSnap] = await Promise.all([
+    getDoc(profileRef),
+    getDoc(applicationRef)
+  ]);
+
+  if (profileSnap.exists()) {
+    showStatus(
+      "Akun Sudah Terdaftar",
+      "Akun Google ini sudah memiliki profil. Gunakan Dashboard Siswa untuk melihat status akun.",
+      "fa-circle-check"
+    );
+    return true;
+  }
+
+  if (applicationSnap.exists()) {
+    const data = applicationSnap.data();
+
+    if (data.statusPengajuan === "menunggu") {
+      showStatus(
+        "Pengajuan Sedang Diproses",
+        `Pendaftaran kamu sedang menunggu persetujuan. Kelas: ${data.namaKelas || "-"}, nomor absen: ${data.nomorAbsen || "-"}.`,
+        "fa-clock"
+      );
+      return true;
+    }
+
+    if (data.statusPengajuan === "disetujui") {
+      showStatus(
+        "Pendaftaran Telah Disetujui",
+        "Pengajuan sudah disetujui. Silakan buka Dashboard Siswa untuk memeriksa status akses.",
+        "fa-circle-check"
+      );
+      return true;
+    }
+
+    if (data.statusPengajuan === "ditolak") {
+      const reason = data.alasanPenolakan || "Tidak ada alasan yang dicantumkan.";
+
+      showStatus(
+        "Pengajuan Ditolak",
+        `Alasan: ${reason}. Hubungi pihak sekolah untuk mendapatkan informasi lebih lanjut.`,
+        "fa-circle-xmark"
+      );
+      return true;
+    }
+
+    showStatus(
+      "Pengajuan Sudah Ada",
+      "Akun ini sudah memiliki data pengajuan. Hubungi Admin untuk pemeriksaan.",
+      "fa-circle-info"
+    );
+    return true;
+  }
+
+  return false;
+}
+
+// Memilih nomor absen yang belum dipesan
+async function findAvailableNumber(classId, capacity) {
+  const lockCollection = collection(
+    db,
+    "nomorAbsenKelas",
+    classId,
+    "nomor"
+  );
+
+  const lockSnapshot = await getDocs(lockCollection);
+
+  const occupied = new Set(
+    lockSnapshot.docs.map(item => Number(item.id))
+  );
+
+  for (let number = 1; number <= capacity; number++) {
+    if (!occupied.has(number)) {
+      return number;
+    }
+  }
+
+  return null;
+}
+
+// Proses pendaftaran dalam satu transaksi
+async function submitRegistration(event) {
+  event.preventDefault();
+
+  if (!currentUser || busy) return;
+
+  hideMessage();
+
+  const namaLengkap = $("namaLengkap").value.trim();
+  const classId = $("kelas").value;
+
+  if (namaLengkap.length < 3) {
+    showMessage("Nama lengkap minimal 3 karakter.");
+    return;
+  }
+
+  if (!classId) {
+    showMessage("Silakan pilih kelas terlebih dahulu.");
+    return;
+  }
+
+  if (!currentUser.emailVerified) {
+    showMessage(
+      "Email Google belum terverifikasi. Verifikasi email terlebih dahulu."
     );
     return;
   }
 
-  await periksaAkses(user);
-});
+  const selectedClass = activeClasses.find(x => x.id === classId);
 
-async function prosesLogout(){
-  if(sedangKeluar)return;
-  sedangKeluar=true;
+  if (!selectedClass) {
+    showMessage("Kelas yang dipilih tidak tersedia.");
+    return;
+  }
 
-  try{
-    await logout();
-    window.location.href="./index.html";
-  }catch(error){
-    console.error("Logout gagal:",error);
-    sedangKeluar=false;
-    tampilkanError(
-      "Logout Gagal",
-      "Akun belum berhasil dikeluarkan. Silakan coba kembali."
+  busy = true;
+  submitButton.disabled = true;
+  submitButton.innerHTML =
+    '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim pengajuan...';
+
+  try {
+    const uid = currentUser.uid;
+    const email = normalizeEmail(currentUser.email);
+
+    const profileRef = doc(
+      db, "sekolah", "utama", "pengguna", uid
     );
+
+    const applicationRef = doc(
+      db, "pengajuanSiswa", uid
+    );
+
+    const classRef = doc(
+      db, "sekolah", "utama", "kelas", classId
+    );
+
+    // Ambil nomor yang tampak tersedia.
+    // Nomor akan diperiksa ulang di dalam transaksi.
+    const capacity = Number(selectedClass.kapasitasSiswa);
+
+    const number = await findAvailableNumber(classId, capacity);
+
+    if (!number) {
+      throw new Error(
+        "Semua nomor absen di kelas ini sudah terpakai."
+      );
+    }
+
+    const lockRef = doc(
+      db,
+      "nomorAbsenKelas",
+      classId,
+      "nomor",
+      String(number)
+    );
+
+    await runTransaction(db, async transaction => {
+
+      // Semua pembacaan dilakukan sebelum penulisan.
+      const profileSnap = await transaction.get(profileRef);
+      const applicationSnap = await transaction.get(applicationRef);
+      const classSnap = await transaction.get(classRef);
+      const lockSnap = await transaction.get(lockRef);
+
+      if (profileSnap.exists()) {
+        throw new Error(
+          "Akun ini sudah mempunyai profil pengguna."
+        );
+      }
+
+      if (applicationSnap.exists()) {
+        throw new Error(
+          "Akun ini sudah mempunyai pengajuan pendaftaran."
+        );
+      }
+
+      if (!classSnap.exists()) {
+        throw new Error("Data kelas tidak ditemukan.");
+      }
+
+      if (lockSnap.exists()) {
+        throw new Error(
+          "Nomor absen baru saja digunakan orang lain. Silakan kirim ulang."
+        );
+      }
+
+      const classData = classSnap.data();
+
+      if (classData.statusKelas !== "aktif") {
+        throw new Error("Kelas sudah tidak aktif.");
+      }
+
+      const currentCapacity = Number(classData.kapasitasSiswa);
+      const currentFilled = Number(classData.jumlahTerisi || 0);
+
+      if (
+        !Number.isInteger(currentCapacity) ||
+        currentCapacity < 1 ||
+        currentCapacity > 50
+      ) {
+        throw new Error("Kapasitas kelas tidak valid.");
+      }
+
+      if (currentFilled >= currentCapacity) {
+        throw new Error("Kapasitas kelas sudah penuh.");
+      }
+
+      if (number > currentCapacity) {
+        throw new Error("Nomor absen melebihi kapasitas kelas.");
+      }
+
+      // Dokumen pengajuan siswa
+      transaction.set(applicationRef, {
+        uid: uid,
+        jenisPengajuan: "siswa",
+        namaLengkap: namaLengkap,
+        email: email,
+        idKelas: classId,
+        namaKelas: classData.namaKelas || "",
+        nomorAbsen: number,
+        statusPengajuan: "menunggu",
+        dibuatPada: serverTimestamp()
+      });
+
+      // Penguncian nomor absen
+      transaction.set(lockRef, {
+        uid: uid,
+        idKelas: classId,
+        nomorAbsen: number,
+        statusKunci: "terkunci",
+        dibuatPada: serverTimestamp()
+      });
+
+      // Penambahan jumlah siswa terisi
+      transaction.update(classRef, {
+        jumlahTerisi: currentFilled + 1,
+        ultimaOperasiSiswa: {
+          uid: uid,
+          jenis: "pendaftaran",
+          oleh: uid
+        }
+      });
+    });
+
+    showMessage(
+      "Pengajuan berhasil dikirim. Nomor absen kamu adalah " +
+      number + ". Menunggu persetujuan sekolah.",
+      "success"
+    );
+
+    form.reset();
+
+    showStatus(
+      "Pengajuan Berhasil Dikirim",
+      `Pendaftaran berhasil dikirim. Kelas: ${selectedClass.namaKelas || classId}. Nomor absen: ${number}. Status: menunggu persetujuan. Kamu belum dapat masuk ke Ruang Kelas.`,
+      "fa-clock"
+    );
+
+  } catch (error) {
+    console.error("Pendaftaran siswa gagal:", error);
+
+    let message = error.message || "Terjadi kesalahan.";
+
+    if (error.code === "permission-denied") {
+      message =
+        "Akses Firestore ditolak. Periksa Rules untuk pengajuan siswa, penguncian nomor absen, dan pembaruan jumlah siswa pada kelas.";
+    }
+
+    showMessage("Pendaftaran gagal: " + message);
+
+  } finally {
+    busy = false;
+    submitButton.disabled = false;
+    submitButton.innerHTML =
+      '<i class="fa-solid fa-paper-plane"></i> Kirim Pengajuan';
   }
 }
 
-document.getElementById("logoutBtn").addEventListener("click",prosesLogout);
-document.getElementById("errorLogoutBtn").addEventListener("click",prosesLogout);
+form.addEventListener("submit", submitRegistration);
 
-document.getElementById("menuBtn").addEventListener("click",()=>{
-  sidebar.classList.add("open");
-  overlay.classList.add("show");
+// Pemeriksaan login
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    window.location.replace("./index.html");
+    return;
+  }
+
+  currentUser = user;
+
+  $("accountInfo").textContent = user.email || "Akun Google";
+  $("email").value = user.email || "";
+  $("namaLengkap").value = user.displayName || "";
+
+  try {
+    const alreadyExists = await checkExistingAccount(user);
+
+    if (alreadyExists) {
+      hideForm();
+      return;
+    }
+
+    await loadClasses();
+
+    loadingBox.classList.add("hidden");
+
+    if (!activeClasses.length) {
+      showMessage(
+        "Belum ada kelas aktif dengan kapasitas yang tersedia. Hubungi Admin atau Guru.",
+        "info"
+      );
+      formPanel.classList.remove("hidden");
+      $("kelas").disabled = true;
+      submitButton.disabled = true;
+      return;
+    }
+
+    showForm();
+
+  } catch (error) {
+    console.error("Pemeriksaan pendaftaran gagal:", error);
+
+    loadingBox.classList.add("hidden");
+
+    showMessage(
+      "Gagal memeriksa akun atau memuat kelas: " +
+      (error.message || error.code)
+    );
+  }
 });
-
-function tutupMenu(){
-  sidebar.classList.remove("open");
-  overlay.classList.remove("show");
-}
-
-overlay.addEventListener("click",tutupMenu);
-
-document.querySelectorAll("[data-placeholder]").forEach(link=>{
-  link.addEventListener("click",event=>{
-    event.preventDefault();
-    tutupMenu();
-    alert("Menu ini masih dalam tahap pengembangan.");
-  });
-});
-
-document.getElementById("currentDate").textContent=
-  new Intl.DateTimeFormat("id-ID",{
-    weekday:"long",
-    day:"numeric",
-    month:"long",
-    year:"numeric"
-  }).format(new Date());
 </script>
 
 </body>
