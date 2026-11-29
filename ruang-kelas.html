@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f7fd">
+  <title>Ruang Kelas | Absensi Sekolah</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, sans-serif;
+      background: #f3f7fd;
+      color: #24344d;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #17345f;
+      color: white;
+      padding: 17px 22px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    header a {
+      color: white;
+      text-decoration: none;
+      font-size: 18px;
+    }
+
+    header h1 { font-size: 17px; }
+
+    main {
+      width: min(900px, 92%);
+      margin: 30px auto;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 16px;
+      border: 1px solid #e8edf5;
+      box-shadow: 0 8px 28px rgba(32,65,110,.06);
+      margin-bottom: 18px;
+    }
+
+    .label {
+      color: #8290a5;
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    h2 { font-size: 22px; margin-bottom: 10px; }
+
+    .description {
+      color: #8290a5;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 13px;
+      margin-top: 22px;
+    }
+
+    .info {
+      padding: 16px;
+      background: #f5f8fd;
+      border-radius: 11px;
+    }
+
+    .info strong {
+      display: block;
+      font-size: 14px;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      display: inline-block;
+      background: #e5f6ef;
+      color: #16835c;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    .message {
+      text-align: center;
+      padding: 45px 20px;
+    }
+
+    .message i {
+      font-size: 35px;
+      color: #3977d5;
+      margin-bottom: 17px;
+    }
+
+    .message p {
+      color: #8290a5;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-top: 9px;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 12px 18px;
+      border-radius: 9px;
+      background: #3977d5;
+      color: white;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hidden { display: none !important; }
+
+    @media(max-width:550px) {
+      .info-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <a href="./dashboard-siswa.html" aria-label="Kembali">
+    <i class="fa-solid fa-arrow-left"></i>
+  </a>
+  <h1>Ruang Kelas</h1>
+</header>
+
+<main>
+
+  <section class="card" id="loading">
+    <div class="message">
+      <i class="fa-solid fa-circle-notch fa-spin"></i>
+      <h2>Memeriksa akses kelas</h2>
+      <p>Mohon tunggu sebentar.</p>
+    </div>
+  </section>
+
+  <section class="card hidden" id="result">
+    <div class="message">
+      <i class="fa-solid fa-lock"></i>
+      <h2 id="resultTitle">Akses belum tersedia</h2>
+      <p id="resultText"></p>
+      <a href="./dashboard-siswa.html" class="btn">
+        Kembali ke Dashboard
+      </a>
+    </div>
+  </section>
+
+  <section class="card hidden" id="classContent">
+    <div class="label">INFORMASI KELAS</div>
+    <h2 id="className">Memuat kelas...</h2>
+    <p class="description">
+      Selamat datang di ruang kelas pembelajaran.
+    </p>
+
+    <span class="status">Keanggotaan Aktif</span>
+
+    <div class="info-grid">
+      <div class="info">
+        <div class="label">Nama Siswa</div>
+        <strong id="studentName">-</strong>
+      </div>
+
+      <div class="info">
+        <div class="label">Nomor Absen</div>
+        <strong id="studentNumber">-</strong>
+      </div>
+
+      <div class="info">
+        <div class="label">Nama Kelas</div>
+        <strong id="classNameInfo">-</strong>
+      </div>
+
+      <div class="info">
+        <div class="label">Guru Pengampu</div>
+        <strong id="teacherName">Belum tersedia</strong>
+      </div>
+
+      <div class="info">
+        <div class="label">Jumlah Siswa</div>
+        <strong id="studentCount">-</strong>
+      </div>
+
+      <div class="info">
+        <div class="label">Status Kelas</div>
+        <strong id="classStatus">-</strong>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script type="module">
+  import { auth, db } from "./js/firebase.js";
+
+  import {
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+
+  import {
+    doc,
+    getDoc
+  } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+  const loading = document.getElementById("loading");
+  const result = document.getElementById("result");
+  const content = document.getElementById("classContent");
+
+  function tampilkanPesan(judul, pesan) {
+    loading.classList.add("hidden");
+    content.classList.add("hidden");
+    result.classList.remove("hidden");
+
+    document.getElementById("resultTitle").textContent = judul;
+    document.getElementById("resultText").textContent = pesan;
+  }
+
+  async function periksaKelas(user) {
+    try {
+      // 1. Periksa profil siswa
+      const profilRef = doc(
+        db, "sekolah", "utama", "pengguna", user.uid
+      );
+
+      const profilSnap = await getDoc(profilRef);
+
+      if (!profilSnap.exists()) {
+        tampilkanPesan(
+          "Profil Tidak Ditemukan",
+          "Profil siswa belum tersedia."
+        );
+        return;
+      }
+
+      const profil = profilSnap.data();
+      const peran = Array.isArray(profil.peran) ? profil.peran : [];
+
+      if (
+        profil.statusAkun !== "aktif" ||
+        !peran.includes("siswa")
+      ) {
+        tampilkanPesan(
+          "Akses Ditolak",
+          "Akun ini bukan akun siswa aktif."
+        );
+        return;
+      }
+
+      const idKelas = profil.idKelas;
+
+      if (!idKelas) {
+        tampilkanPesan(
+          "Belum Memiliki Kelas",
+          "Akun sudah aktif, tetapi belum terhubung dengan kelas."
+        );
+        return;
+      }
+
+      // 2. Periksa keanggotaan siswa
+      const anggotaRef = doc(db, "anggotaKelas", user.uid);
+      const anggotaSnap = await getDoc(anggotaRef);
+
+      if (!anggotaSnap.exists()) {
+        tampilkanPesan(
+          "Keanggotaan Tidak Ditemukan",
+          "Profil siswa aktif, tetapi data keanggotaan kelas belum tersedia. Hubungi pengelola."
+        );
+        return;
+      }
+
+      const anggota = anggotaSnap.data();
+
+      if (
+        anggota.statusKeanggotaan !== "aktif" ||
+        anggota.idKelas !== idKelas ||
+        anggota.uid !== user.uid
+      ) {
+        tampilkanPesan(
+          "Akses Kelas Terkunci",
+          "Keanggotaan kelas belum aktif atau tidak cocok dengan profil siswa."
+        );
+        return;
+      }
+
+      // 3. Periksa data kelas
+      const kelasRef = doc(
+        db, "sekolah", "utama", "kelas", idKelas
+      );
+
+      const kelasSnap = await getDoc(kelasRef);
+
+      if (!kelasSnap.exists()) {
+        tampilkanPesan(
+          "Kelas Tidak Ditemukan",
+          "Data kelas tidak ditemukan. Hubungi pengelola sekolah."
+        );
+        return;
+      }
+
+      const kelas = kelasSnap.data();
+
+      if (kelas.statusKelas !== "aktif") {
+        tampilkanPesan(
+          "Kelas Tidak Aktif",
+          "Kelas sedang tidak aktif. Hubungi guru atau pengelola."
+        );
+        return;
+      }
+
+      // 4. Tampilkan informasi kelas
+      document.getElementById("className").textContent =
+        kelas.namaKelas || profil.namaKelas || "Kelas Siswa";
+
+      document.getElementById("classNameInfo").textContent =
+        kelas.namaKelas || profil.namaKelas || "-";
+
+      document.getElementById("studentName").textContent =
+        profil.namaLengkap || anggota.namaSiswa || "Siswa";
+
+      document.getElementById("studentNumber").textContent =
+        profil.nomorAbsen ?? anggota.nomorAbsen ?? "-";
+
+      document.getElementById("teacherName").textContent =
+        kelas.guruPengampu || "Belum ditentukan";
+
+      document.getElementById("studentCount").textContent =
+        (kelas.jumlahTerisi ?? 0) + " / " +
+        (kelas.kapasitasSiswa ?? 50) + " siswa";
+
+      document.getElementById("classStatus").textContent =
+        kelas.statusKelas || "-";
+
+      loading.classList.add("hidden");
+      result.classList.add("hidden");
+      content.classList.remove("hidden");
+
+    } catch (error) {
+      console.error("Kesalahan akses kelas:", error);
+
+      tampilkanPesan(
+        "Gagal Memuat Ruang Kelas",
+        "Terjadi kesalahan saat membaca data. Kode: " +
+        (error.code || "tidak diketahui")
+      );
+    }
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      tampilkanPesan(
+        "Belum Login",
+        "Silakan login terlebih dahulu menggunakan akun Google."
+      );
+      return;
+    }
+
+    periksaKelas(user);
+  });
+</script>
+
+</body>
+</html>
