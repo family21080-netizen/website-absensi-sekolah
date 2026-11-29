@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,417 +14,532 @@
 
   <style>
     :root {
-      --primary: #3977d5;
-      --primary-dark: #2459ad;
-      --sidebar: #17345f;
-      --sidebar-hover: #294b78;
-      --background: #f3f7fd;
-      --surface: #ffffff;
-      --text: #24344d;
-      --muted: #8290a5;
-      --border: #e8edf5;
-      --shadow: 0 8px 28px rgba(32, 65, 110, .06);
+      --primary:#3977d5;
+      --primary-dark:#2459ad;
+      --sidebar:#17345f;
+      --sidebar-hover:#294b78;
+      --background:#f3f7fd;
+      --surface:#fff;
+      --text:#24344d;
+      --muted:#8290a5;
+      --border:#e8edf5;
+      --shadow:0 8px 28px rgba(32,65,110,.06);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing:border-box; margin:0; padding:0; }
 
     body {
-      font-family: 'Inter', sans-serif;
-      background: var(--background);
-      color: var(--text);
-      min-height: 100vh;
+      font-family:'Inter',sans-serif;
+      background:var(--background);
+      color:var(--text);
+      min-height:100vh;
     }
 
-    button, a { font: inherit; }
-    button { cursor: pointer; }
-    a { color: inherit; text-decoration: none; }
+    button,a { font:inherit; }
+    button { cursor:pointer; }
+    a { color:inherit; text-decoration:none; }
 
-    .app { display: flex; min-height: 100vh; }
+    .app { display:flex; min-height:100vh; }
 
     .sidebar {
-      width: 255px;
-      background: var(--sidebar);
-      color: white;
-      padding: 25px 17px;
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      transition: transform .25s ease;
-      z-index: 30;
+      width:255px;
+      background:var(--sidebar);
+      color:white;
+      padding:25px 17px;
+      display:flex;
+      flex-direction:column;
+      flex-shrink:0;
+      transition:transform .25s ease;
+      z-index:30;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 10px 30px;
-      border-bottom: 1px solid rgba(255,255,255,.12);
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:0 10px 30px;
+      border-bottom:1px solid rgba(255,255,255,.12);
     }
 
     .brand-icon {
-      width: 43px;
-      height: 43px;
-      border-radius: 13px;
-      display: grid;
-      place-items: center;
-      background: rgba(255,255,255,.15);
-      font-size: 19px;
+      width:43px;
+      height:43px;
+      border-radius:13px;
+      display:grid;
+      place-items:center;
+      background:rgba(255,255,255,.15);
+      font-size:19px;
     }
 
-    .brand h2 { font-size: 15px; font-weight: 800; }
-    .brand p { font-size: 11px; opacity: .7; margin-top: 4px; }
+    .brand h2 { font-size:15px; font-weight:800; }
+    .brand p { font-size:11px; opacity:.7; margin-top:4px; }
 
     .nav-label {
-      font-size: 10px;
-      letter-spacing: 1.2px;
-      color: #9db1ce;
-      font-weight: 700;
-      margin: 28px 11px 12px;
+      font-size:10px;
+      letter-spacing:1.2px;
+      color:#9db1ce;
+      font-weight:700;
+      margin:28px 11px 12px;
     }
 
-    .nav-menu { display: flex; flex-direction: column; gap: 6px; }
+    .nav-menu { display:flex; flex-direction:column; gap:6px; }
 
     .nav-link {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding: 12px 13px;
-      border-radius: 10px;
-      color: #d5e0ef;
-      font-size: 13px;
-      transition: .2s;
+      display:flex;
+      align-items:center;
+      gap:13px;
+      padding:12px 13px;
+      border-radius:10px;
+      color:#d5e0ef;
+      font-size:13px;
+      transition:.2s;
     }
 
-    .nav-link i { width: 19px; text-align: center; font-size: 15px; }
-
-    .nav-link:hover,
-    .nav-link.active {
-      background: var(--sidebar-hover);
-      color: white;
+    .nav-link i {
+      width:19px;
+      text-align:center;
+      font-size:15px;
     }
 
-    .nav-link.active { box-shadow: inset 3px 0 #8bbaff; }
+    .nav-link:hover,.nav-link.active {
+      background:var(--sidebar-hover);
+      color:white;
+    }
+
+    .nav-link.active { box-shadow:inset 3px 0 #8bbaff; }
+
+    .nav-link.disabled {
+      opacity:.4;
+      cursor:not-allowed;
+    }
 
     .sidebar-bottom {
-      margin-top: auto;
-      padding-top: 22px;
-      border-top: 1px solid rgba(255,255,255,.12);
+      margin-top:auto;
+      padding-top:22px;
+      border-top:1px solid rgba(255,255,255,.12);
     }
 
     .sidebar-user {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 7px 15px;
-      min-width: 0;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:0 7px 15px;
+      min-width:0;
     }
 
     .sidebar-avatar {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      background: #dceaff;
-      color: var(--primary-dark);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      font-weight: 800;
+      width:36px;
+      height:36px;
+      flex-shrink:0;
+      border-radius:50%;
+      background:#dceaff;
+      color:var(--primary-dark);
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+      font-weight:800;
     }
 
     .sidebar-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      width:100%;
+      height:100%;
+      object-fit:cover;
     }
 
-    .sidebar-user-info { min-width: 0; }
+    .sidebar-user-info { min-width:0; }
 
     .sidebar-user-info strong {
-      display: block;
-      font-size: 11px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      display:block;
+      font-size:11px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
     }
 
     .sidebar-user-info span {
-      display: block;
-      color: #a9bdd8;
-      font-size: 10px;
-      margin-top: 4px;
+      display:block;
+      color:#a9bdd8;
+      font-size:10px;
+      margin-top:4px;
     }
 
     .logout-btn {
-      width: 100%;
-      border: 0;
-      border-radius: 9px;
-      background: rgba(255,255,255,.09);
-      color: #f4dada;
-      padding: 11px;
-      text-align: left;
-      font-size: 12px;
-      transition: .2s;
+      width:100%;
+      border:0;
+      border-radius:9px;
+      background:rgba(255,255,255,.09);
+      color:#f4dada;
+      padding:11px;
+      text-align:left;
+      font-size:12px;
+      transition:.2s;
     }
 
-    .logout-btn:hover { background: rgba(217,83,83,.22); }
-    .logout-btn i { margin-right: 9px; }
+    .logout-btn:hover { background:rgba(217,83,83,.22); }
+    .logout-btn i { margin-right:9px; }
 
     .main {
-      flex: 1;
-      min-width: 0;
-      padding: 27px 32px 35px;
+      flex:1;
+      min-width:0;
+      padding:27px 32px 35px;
     }
 
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 15px;
-      margin-bottom: 30px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:15px;
+      margin-bottom:30px;
     }
 
-    .topbar-left { display: flex; align-items: center; gap: 13px; }
+    .topbar-left {
+      display:flex;
+      align-items:center;
+      gap:13px;
+    }
 
     .menu-btn {
-      display: none;
-      width: 40px;
-      height: 40px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: white;
-      color: var(--text);
+      display:none;
+      width:40px;
+      height:40px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:white;
+      color:var(--text);
     }
 
-    .page-title { font-size: 23px; font-weight: 800; letter-spacing: -.5px; }
-    .page-subtitle { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .page-title {
+      font-size:23px;
+      font-weight:800;
+      letter-spacing:-.5px;
+    }
+
+    .page-subtitle {
+      color:var(--muted);
+      font-size:12px;
+      margin-top:6px;
+    }
 
     .date-chip {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 14px;
-      color: #66758c;
-      font-size: 11px;
+      background:white;
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:11px 14px;
+      color:#66758c;
+      font-size:11px;
     }
 
-    .date-chip i { color: var(--primary); margin-right: 7px; }
+    .date-chip i {
+      color:var(--primary);
+      margin-right:7px;
+    }
 
     .welcome {
-      background: linear-gradient(115deg, #3977d5, #6196e5);
-      color: white;
-      padding: 26px 28px;
-      border-radius: 17px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 15px;
-      box-shadow: 0 10px 25px rgba(57,119,213,.16);
-      margin-bottom: 25px;
+      background:linear-gradient(115deg,#3977d5,#6196e5);
+      color:white;
+      padding:26px 28px;
+      border-radius:17px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:15px;
+      box-shadow:0 10px 25px rgba(57,119,213,.16);
+      margin-bottom:20px;
     }
 
-    .welcome h2 { font-size: 20px; margin-bottom: 9px; }
-    .welcome p { font-size: 12px; line-height: 1.7; opacity: .88; }
-    .welcome-icon { font-size: 55px; opacity: .2; padding-right: 15px; }
+    .welcome h2 { font-size:20px; margin-bottom:9px; }
+    .welcome p { font-size:12px; line-height:1.7; opacity:.9; }
+    .welcome-icon { font-size:55px; opacity:.2; padding-right:15px; }
+
+    .status-panel {
+      display:flex;
+      align-items:flex-start;
+      gap:13px;
+      padding:16px;
+      border-radius:13px;
+      border:1px solid var(--border);
+      background:white;
+      margin-bottom:24px;
+      box-shadow:var(--shadow);
+    }
+
+    .status-icon {
+      width:38px;
+      height:38px;
+      border-radius:11px;
+      display:grid;
+      place-items:center;
+      flex-shrink:0;
+    }
+
+    .status-panel h3 { font-size:13px; margin-bottom:5px; }
+    .status-panel p { font-size:11px; line-height:1.7; color:#718198; }
+
+    .status-pending { background:#fff5df; color:#c58a28; }
+    .status-rejected { background:#fff0f0; color:#c34c4c; }
+    .status-active { background:#e5f6ef; color:#21966b; }
+    .status-locked { background:#edf2f9; color:#718198; }
 
     .section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin: 27px 0 15px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin:27px 0 15px;
     }
 
-    .section-heading h3 { font-size: 15px; font-weight: 800; }
-    .section-heading p { color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .section-heading h3 { font-size:15px; font-weight:800; }
+    .section-heading p {
+      color:var(--muted);
+      font-size:11px;
+      margin-top:5px;
+    }
 
     .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 15px;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:15px;
     }
 
     .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 19px;
-      box-shadow: var(--shadow);
-      min-width: 0;
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:19px;
+      box-shadow:var(--shadow);
+      min-width:0;
     }
 
     .stat-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:18px;
     }
 
     .stat-icon {
-      width: 39px;
-      height: 39px;
-      border-radius: 11px;
-      display: grid;
-      place-items: center;
-      font-size: 16px;
+      width:39px;
+      height:39px;
+      border-radius:11px;
+      display:grid;
+      place-items:center;
+      font-size:16px;
     }
 
-    .blue { background: #e8f1ff; color: #3977d5; }
-    .green { background: #e5f6ef; color: #21966b; }
-    .orange { background: #fff3e3; color: #d89432; }
-    .purple { background: #f0eaff; color: #8261c9; }
+    .blue { background:#e8f1ff; color:#3977d5; }
+    .green { background:#e5f6ef; color:#21966b; }
+    .orange { background:#fff3e3; color:#d89432; }
+    .purple { background:#f0eaff; color:#8261c9; }
 
-    .stat-tag { color: var(--muted); font-size: 10px; }
-    .stat-card h2 { font-size: 25px; margin-bottom: 6px; font-weight: 800; }
-    .stat-card p { font-size: 11px; color: var(--muted); }
+    .stat-tag { color:var(--muted); font-size:10px; }
+    .stat-card h2 { font-size:21px; margin-bottom:6px; font-weight:800; }
+    .stat-card p { font-size:11px; color:var(--muted); }
 
     .content-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
-      margin-top: 22px;
+      display:grid;
+      grid-template-columns:1.35fr 1fr;
+      gap:16px;
+      margin-top:22px;
     }
 
     .panel {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      min-width: 0;
+      background:white;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:20px;
+      box-shadow:var(--shadow);
+      min-width:0;
     }
 
     .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:18px;
     }
 
-    .panel-header h3 { font-size: 13px; font-weight: 800; }
-    .panel-header span { font-size: 10px; color: var(--muted); }
+    .panel-header h3 { font-size:13px; font-weight:800; }
+    .panel-header span { font-size:10px; color:var(--muted); }
 
-    .empty-state { text-align: center; padding: 28px 10px; color: var(--muted); }
-    .empty-state i { font-size: 28px; color: #a9c6ec; margin-bottom: 12px; }
-    .empty-state h4 { color: #52637b; font-size: 12px; margin-bottom: 6px; }
-    .empty-state p { font-size: 10px; line-height: 1.6; }
+    .info-list { display:flex; flex-direction:column; gap:14px; }
+
+    .info-row {
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom:1px solid #f0f3f8;
+      padding-bottom:12px;
+      font-size:11px;
+    }
+
+    .info-row:last-child {
+      border-bottom:0;
+      padding-bottom:0;
+    }
+
+    .info-row span { color:var(--muted); }
+    .info-row strong {
+      text-align:right;
+      overflow-wrap:anywhere;
+    }
 
     .quick-links {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
     }
 
     .quick-link {
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 14px 12px;
-      transition: .2s;
+      border:1px solid var(--border);
+      border-radius:11px;
+      padding:14px 12px;
+      transition:.2s;
+      display:block;
     }
 
     .quick-link:hover {
-      border-color: #b7d1f5;
-      background: #f8fbff;
-      transform: translateY(-2px);
+      border-color:#b7d1f5;
+      background:#f8fbff;
+      transform:translateY(-2px);
     }
 
-    .quick-link i { color: var(--primary); font-size: 17px; margin-bottom: 11px; }
-    .quick-link strong { display: block; font-size: 11px; margin-bottom: 5px; }
-    .quick-link span { display: block; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .quick-link i {
+      color:var(--primary);
+      font-size:17px;
+      margin-bottom:11px;
+    }
+
+    .quick-link strong {
+      display:block;
+      font-size:11px;
+      margin-bottom:5px;
+    }
+
+    .quick-link span {
+      display:block;
+      color:var(--muted);
+      font-size:9px;
+      line-height:1.5;
+    }
+
+    .quick-link.disabled {
+      opacity:.45;
+      cursor:not-allowed;
+      background:#f7f9fc;
+    }
 
     .notice {
-      margin-top: 17px;
-      padding: 14px;
-      border-radius: 11px;
-      background: #f0f6ff;
-      border: 1px solid #e1edff;
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
+      margin-top:17px;
+      padding:14px;
+      border-radius:11px;
+      background:#f0f6ff;
+      border:1px solid #e1edff;
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
     }
 
-    .notice i { color: var(--primary); margin-top: 2px; }
-    .notice p { color: #63758e; font-size: 10px; line-height: 1.7; }
+    .notice i { color:var(--primary); margin-top:2px; }
+    .notice p { color:#63758e; font-size:10px; line-height:1.7; }
 
-    .footer { text-align: center; padding: 28px 10px 0; color: #98a5b7; font-size: 10px; }
+    .footer {
+      text-align:center;
+      padding:28px 10px 0;
+      color:#98a5b7;
+      font-size:10px;
+    }
 
     .screen-message {
-      position: fixed;
-      inset: 0;
-      background: var(--background);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 100;
-      padding: 25px;
-      text-align: center;
+      position:fixed;
+      inset:0;
+      background:var(--background);
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      z-index:100;
+      padding:25px;
+      text-align:center;
     }
 
-    .screen-message i { font-size: 30px; color: var(--primary); margin-bottom: 17px; }
-    .screen-message h2 { font-size: 17px; margin-bottom: 8px; }
-    .screen-message p { font-size: 12px; color: var(--muted); line-height: 1.7; max-width: 360px; }
+    .screen-message i {
+      font-size:30px;
+      color:var(--primary);
+      margin-bottom:17px;
+    }
+
+    .screen-message h2 { font-size:17px; margin-bottom:8px; }
+
+    .screen-message p {
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.7;
+      max-width:360px;
+    }
 
     .screen-message button {
-      border: 0;
-      border-radius: 9px;
-      background: var(--primary);
-      color: white;
-      padding: 11px 18px;
-      margin-top: 18px;
+      border:0;
+      border-radius:9px;
+      background:var(--primary);
+      color:white;
+      padding:11px 18px;
+      margin-top:18px;
     }
 
-    .hidden { display: none !important; }
-    .overlay { display: none; }
-
-    @media (max-width: 1100px) {
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .screen-message a {
+      display:inline-block;
+      margin-top:15px;
+      color:var(--primary);
+      font-size:12px;
     }
 
-    @media (max-width: 800px) {
+    .hidden { display:none !important; }
+    .overlay { display:none; }
+
+    @media(max-width:1100px) {
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
+    @media(max-width:800px) {
       .sidebar {
-        position: fixed;
-        inset: 0 auto 0 0;
-        height: 100vh;
-        transform: translateX(-100%);
+        position:fixed;
+        inset:0 auto 0 0;
+        height:100vh;
+        transform:translateX(-100%);
       }
 
-      .sidebar.open { transform: translateX(0); }
+      .sidebar.open { transform:translateX(0); }
 
       .overlay.show {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(15,31,53,.42);
-        z-index: 20;
+        display:block;
+        position:fixed;
+        inset:0;
+        background:rgba(15,31,53,.42);
+        z-index:20;
       }
 
-      .menu-btn { display: block; }
-      .main { padding: 22px 20px 30px; }
-      .content-grid { grid-template-columns: 1fr; }
+      .menu-btn { display:block; }
+      .main { padding:22px 20px 30px; }
+      .content-grid { grid-template-columns:1fr; }
     }
 
-    @media (max-width: 520px) {
-      .main { padding: 17px 14px 25px; }
-      .page-title { font-size: 19px; }
-      .page-subtitle { font-size: 10px; }
-      .date-chip { display: none; }
-      .welcome { padding: 21px; }
-      .welcome h2 { font-size: 17px; }
-      .welcome p { font-size: 10px; }
-      .welcome-icon { font-size: 39px; padding: 0; }
-      .stats-grid { gap: 10px; }
-      .stat-card { padding: 14px; }
-      .stat-card h2 { font-size: 21px; }
-      .stat-card p { font-size: 10px; }
-      .stat-icon { width: 34px; height: 34px; }
-      .quick-links { gap: 8px; }
+    @media(max-width:520px) {
+      .main { padding:17px 14px 25px; }
+      .page-title { font-size:19px; }
+      .page-subtitle { font-size:10px; }
+      .date-chip { display:none; }
+      .welcome { padding:21px; }
+      .welcome h2 { font-size:17px; }
+      .welcome p { font-size:10px; }
+      .welcome-icon { font-size:39px; padding:0; }
+      .stats-grid { gap:10px; }
+      .stat-card { padding:14px; }
+      .stat-card h2 { font-size:19px; }
+      .stat-card p { font-size:10px; }
+      .stat-icon { width:34px; height:34px; }
+      .quick-links { gap:8px; }
     }
   </style>
 </head>
@@ -433,19 +549,21 @@
   <div id="loadingScreen" class="screen-message">
     <i class="fa-solid fa-circle-notch fa-spin"></i>
     <h2>Memuat Dashboard</h2>
-    <p>Memeriksa akun dan hak akses...</p>
+    <p>Memeriksa akun, pendaftaran, dan hak akses...</p>
   </div>
 
   <div id="errorScreen" class="screen-message hidden">
     <i class="fa-solid fa-lock"></i>
     <h2 id="errorTitle">Akses Ditolak</h2>
-    <p id="errorMessage">Akun tidak memiliki izin untuk membuka halaman ini.</p>
-    <button id="errorLogoutBtn">Kembali / Keluar</button>
+    <p id="errorMessage"></p>
+    <button id="errorLogoutBtn">Keluar dari Akun</button>
+    <a href="./daftar-siswa.html" id="registrationLink">Buka Pendaftaran Siswa</a>
   </div>
 
   <div id="app" class="app hidden">
 
     <aside class="sidebar" id="sidebar">
+
       <div class="brand">
         <div class="brand-icon">
           <i class="fa-solid fa-school"></i>
@@ -459,9 +577,15 @@
       <div class="nav-label">MENU SISWA</div>
 
       <nav class="nav-menu">
+
         <a href="./dashboard-siswa.html" class="nav-link active">
           <i class="fa-solid fa-house"></i>
           <span>Dashboard</span>
+        </a>
+
+        <a href="./ruang-kelas.html" class="nav-link disabled" data-room-link>
+          <i class="fa-solid fa-door-open"></i>
+          <span>Ruang Kelas</span>
         </a>
 
         <a href="#" class="nav-link" data-placeholder>
@@ -488,6 +612,7 @@
           <i class="fa-solid fa-clock-rotate-left"></i>
           <span>Riwayat Kehadiran</span>
         </a>
+
       </nav>
 
       <div class="nav-label">AKUN</div>
@@ -500,10 +625,12 @@
       </nav>
 
       <div class="sidebar-bottom">
+
         <div class="sidebar-user">
           <div class="sidebar-avatar" id="sidebarAvatar">
             <i class="fa-solid fa-user"></i>
           </div>
+
           <div class="sidebar-user-info">
             <strong id="sidebarName">Memuat...</strong>
             <span id="sidebarRole">Siswa</span>
@@ -514,14 +641,17 @@
           <i class="fa-solid fa-right-from-bracket"></i>
           Keluar dari Akun
         </button>
+
       </div>
     </aside>
 
     <div class="overlay" id="overlay"></div>
 
     <main class="main">
+
       <header class="topbar">
         <div class="topbar-left">
+
           <button class="menu-btn" id="menuBtn" aria-label="Buka menu">
             <i class="fa-solid fa-bars"></i>
           </button>
@@ -530,13 +660,12 @@
             <h1 class="page-title">Dashboard Siswa</h1>
             <p class="page-subtitle">Pusat informasi dan aktivitas siswa</p>
           </div>
+
         </div>
 
-        <div class="topbar-right">
-          <div class="date-chip">
-            <i class="fa-regular fa-calendar"></i>
-            <span id="currentDate">Memuat tanggal...</span>
-          </div>
+        <div class="date-chip">
+          <i class="fa-regular fa-calendar"></i>
+          <span id="currentDate">Memuat tanggal...</span>
         </div>
       </header>
 
@@ -544,12 +673,26 @@
         <div>
           <h2>Selamat datang, <span id="welcomeName">Siswa</span></h2>
           <p>
-            Pantau kehadiran, lihat jadwal pelajaran,
-            dan akses materi serta tugas sekolah melalui dashboard ini.
+            Pantau informasi sekolah, data kelas, dan aktivitas
+            pembelajaran melalui dashboard ini.
           </p>
         </div>
+
         <div class="welcome-icon">
           <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+      </section>
+
+      <section class="status-panel">
+        <div class="status-icon status-locked" id="statusIcon">
+          <i class="fa-solid fa-circle-info"></i>
+        </div>
+
+        <div>
+          <h3 id="statusTitle">Memeriksa status akun</h3>
+          <p id="statusDescription">
+            Sistem sedang memeriksa pendaftaran dan keanggotaan kelas.
+          </p>
         </div>
       </section>
 
@@ -561,66 +704,88 @@
       </div>
 
       <section class="stats-grid">
+
         <div class="stat-card">
           <div class="stat-top">
             <div class="stat-icon blue">
-              <i class="fa-solid fa-calendar-check"></i>
+              <i class="fa-solid fa-id-card"></i>
             </div>
-            <span class="stat-tag">Kehadiran</span>
+            <span class="stat-tag">Status Akun</span>
           </div>
-          <h2>—</h2>
-          <p>Ringkasan kehadiran</p>
+          <h2 id="statAccount">—</h2>
+          <p>Status akun siswa</p>
         </div>
 
         <div class="stat-card">
           <div class="stat-top">
             <div class="stat-icon green">
-              <i class="fa-solid fa-book-open"></i>
+              <i class="fa-solid fa-door-open"></i>
             </div>
-            <span class="stat-tag">Materi</span>
+            <span class="stat-tag">Kelas</span>
           </div>
-          <h2>—</h2>
-          <p>Materi pembelajaran</p>
+          <h2 id="statClass">—</h2>
+          <p>Kelas terdaftar</p>
         </div>
 
         <div class="stat-card">
           <div class="stat-top">
             <div class="stat-icon orange">
-              <i class="fa-solid fa-file-pen"></i>
+              <i class="fa-solid fa-hashtag"></i>
             </div>
-            <span class="stat-tag">Tugas</span>
+            <span class="stat-tag">Nomor Absen</span>
           </div>
-          <h2>—</h2>
-          <p>Tugas yang diberikan</p>
+          <h2 id="statNumber">—</h2>
+          <p>Nomor absen siswa</p>
         </div>
 
         <div class="stat-card">
           <div class="stat-top">
             <div class="stat-icon purple">
-              <i class="fa-solid fa-calendar-days"></i>
+              <i class="fa-solid fa-calendar-check"></i>
             </div>
-            <span class="stat-tag">Jadwal</span>
+            <span class="stat-tag">Kehadiran</span>
           </div>
           <h2>—</h2>
-          <p>Jadwal pelajaran</p>
+          <p>Belum terhubung dengan data absensi</p>
         </div>
+
       </section>
 
       <section class="content-grid">
 
         <div class="panel">
           <div class="panel-header">
-            <h3>Informasi Pembelajaran</h3>
-            <span>Aktivitas Siswa</span>
+            <h3>Informasi Akun Siswa</h3>
+            <span>Data Profil</span>
           </div>
 
-          <div class="empty-state">
-            <i class="fa-solid fa-book-open"></i>
-            <h4>Belum ada informasi</h4>
-            <p>
-              Materi, tugas, jadwal, dan informasi pembelajaran
-              akan ditampilkan setelah modul terkait selesai dibuat.
-            </p>
+          <div class="info-list">
+
+            <div class="info-row">
+              <span>Nama Lengkap</span>
+              <strong id="infoName">—</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Email</span>
+              <strong id="infoEmail">—</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Kelas</span>
+              <strong id="infoClass">Belum tersedia</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Nomor Absen</span>
+              <strong id="infoNumber">Belum tersedia</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Status Keanggotaan</span>
+              <strong id="infoMembership">Belum diperiksa</strong>
+            </div>
+
           </div>
         </div>
 
@@ -631,6 +796,17 @@
           </div>
 
           <div class="quick-links">
+
+            <a href="./ruang-kelas.html"
+               class="quick-link disabled"
+               data-room-link>
+              <i class="fa-solid fa-door-open"></i>
+              <strong>Ruang Kelas</strong>
+              <span id="roomQuickDescription">
+                Menunggu pemeriksaan keanggotaan kelas
+              </span>
+            </a>
+
             <a href="#" class="quick-link" data-placeholder>
               <i class="fa-solid fa-calendar-check"></i>
               <strong>Absensi</strong>
@@ -654,6 +830,7 @@
               <strong>Tugas</strong>
               <span>Lihat tugas sekolah</span>
             </a>
+
           </div>
         </div>
 
@@ -662,15 +839,16 @@
       <div class="notice">
         <i class="fa-solid fa-circle-info"></i>
         <p>
-          Beberapa menu masih dalam tahap pengembangan.
-          Dashboard ini belum terhubung dengan seluruh data akademik
-          dan aktivitas siswa.
+          Modul absensi, jadwal, materi, dan tugas masih dalam tahap
+          pengembangan. Ruang Kelas hanya dapat dibuka oleh siswa yang
+          sudah memiliki keanggotaan kelas aktif.
         </p>
       </div>
 
       <footer class="footer">
         Sistem Absensi Sekolah &copy; 2026
       </footer>
+
     </main>
   </div>
 
@@ -689,21 +867,24 @@
 
     const loadingScreen = document.getElementById("loadingScreen");
     const errorScreen = document.getElementById("errorScreen");
-    const errorTitle = document.getElementById("errorTitle");
-    const errorMessage = document.getElementById("errorMessage");
     const app = document.getElementById("app");
 
     const sidebar = document.getElementById("sidebar");
     const overlay = document.getElementById("overlay");
 
     let sedangKeluar = false;
+    let statusPemeriksaanSelesai = false;
 
-    function tampilkanError(judul, pesan) {
+    function tampilkanError(judul, pesan, tampilkanDaftar = false) {
       loadingScreen.classList.add("hidden");
       app.classList.add("hidden");
 
-      errorTitle.textContent = judul;
-      errorMessage.textContent = pesan;
+      document.getElementById("errorTitle").textContent = judul;
+      document.getElementById("errorMessage").textContent = pesan;
+
+      document.getElementById("registrationLink").style.display =
+        tampilkanDaftar ? "inline-block" : "none";
+
       errorScreen.classList.remove("hidden");
     }
 
@@ -711,6 +892,44 @@
       loadingScreen.classList.add("hidden");
       errorScreen.classList.add("hidden");
       app.classList.remove("hidden");
+    }
+
+    function aturStatus(judul, pesan, jenis = "locked") {
+      const icon = document.getElementById("statusIcon");
+
+      icon.className = "status-icon status-" + jenis;
+
+      const ikon = {
+        pending: "fa-hourglass-half",
+        rejected: "fa-circle-xmark",
+        active: "fa-circle-check",
+        locked: "fa-lock"
+      };
+
+      icon.innerHTML =
+        '<i class="fa-solid ' + (ikon[jenis] || ikon.locked) + '"></i>';
+
+      document.getElementById("statusTitle").textContent = judul;
+      document.getElementById("statusDescription").textContent = pesan;
+    }
+
+    function aturAksesRuangKelas(bolehMasuk, pesan = "") {
+      document.querySelectorAll("[data-room-link]").forEach(link => {
+        if (bolehMasuk) {
+          link.classList.remove("disabled");
+          link.removeAttribute("aria-disabled");
+          link.href = "./ruang-kelas.html";
+        } else {
+          link.classList.add("disabled");
+          link.setAttribute("aria-disabled", "true");
+          link.href = "#";
+        }
+      });
+
+      document.getElementById("roomQuickDescription").textContent =
+        bolehMasuk
+          ? "Masuk ke kelas pembelajaran"
+          : (pesan || "Keanggotaan kelas belum aktif");
     }
 
     function namaPeran(peran) {
@@ -727,11 +946,23 @@
         user.displayName ||
         "Siswa";
 
+      const kelas = data.namaKelas || "Belum ditentukan";
+      const nomor = data.nomorAbsen ?? "—";
+
       document.getElementById("welcomeName").textContent = nama;
       document.getElementById("sidebarName").textContent = nama;
+      document.getElementById("sidebarRole").textContent =
+        namaPeran(Array.isArray(data.peran) ? data.peran : []);
 
-      const peran = Array.isArray(data.peran) ? data.peran : [];
-      document.getElementById("sidebarRole").textContent = namaPeran(peran);
+      document.getElementById("infoName").textContent = nama;
+      document.getElementById("infoEmail").textContent =
+        data.email || user.email || "—";
+      document.getElementById("infoClass").textContent = kelas;
+      document.getElementById("infoNumber").textContent = nomor;
+
+      document.getElementById("statAccount").textContent = "Aktif";
+      document.getElementById("statClass").textContent = kelas;
+      document.getElementById("statNumber").textContent = nomor;
 
       const avatar = document.getElementById("sidebarAvatar");
       const foto = data.fotoProfil || user.photoURL || "";
@@ -747,16 +978,212 @@
       }
     }
 
+    function tampilkanPengajuan(data, user) {
+      const nama =
+        data.namaLengkap ||
+        user.displayName ||
+        "Siswa";
+
+      document.getElementById("welcomeName").textContent = nama;
+      document.getElementById("sidebarName").textContent = nama;
+      document.getElementById("sidebarRole").textContent = "Siswa";
+
+      document.getElementById("infoName").textContent = nama;
+      document.getElementById("infoEmail").textContent =
+        data.email || user.email || "—";
+
+      document.getElementById("infoClass").textContent =
+        data.namaKelas || "Belum tersedia";
+
+      document.getElementById("infoNumber").textContent =
+        data.nomorAbsen ?? "Belum tersedia";
+
+      document.getElementById("statAccount").textContent = "Menunggu";
+      document.getElementById("statClass").textContent =
+        data.namaKelas || "—";
+
+      document.getElementById("statNumber").textContent =
+        data.nomorAbsen ?? "—";
+
+      document.getElementById("infoMembership").textContent =
+        "Belum aktif";
+
+      aturAksesRuangKelas(false, "Menunggu persetujuan pengelola");
+    }
+
+    async function periksaPengajuan(user) {
+      const pengajuanRef = doc(db, "pengajuanSiswa", user.uid);
+      const pengajuanSnap = await getDoc(pengajuanRef);
+
+      if (!pengajuanSnap.exists()) {
+        tampilkanError(
+          "Pendaftaran Belum Ditemukan",
+          "Akun ini belum memiliki profil siswa atau pengajuan pendaftaran. Silakan lakukan pendaftaran siswa terlebih dahulu.",
+          true
+        );
+        return;
+      }
+
+      const data = pengajuanSnap.data();
+      const status = String(data.statusPengajuan || "").toLowerCase();
+
+      tampilkanPengajuan(data, user);
+
+      if (status === "menunggu") {
+        aturStatus(
+          "Pendaftaran Sedang Menunggu",
+          "Pengajuan siswa sudah diterima sistem. Silakan menunggu pemeriksaan dan persetujuan dari pengelola sekolah.",
+          "pending"
+        );
+      } else if (status === "ditolak") {
+        aturStatus(
+          "Pendaftaran Ditolak",
+          data.alasanPenolakan ||
+          data.catatanPenolakan ||
+          "Pengajuan belum disetujui. Silakan hubungi pengelola sekolah untuk mengetahui informasi lebih lanjut.",
+          "rejected"
+        );
+      } else if (status === "disetujui") {
+        tampilkanError(
+          "Profil Belum Dibuat",
+          "Pengajuan sudah disetujui, tetapi profil siswa belum ditemukan. Pengelola perlu memeriksa kembali proses persetujuan di Firestore."
+        );
+        return;
+      } else {
+        aturStatus(
+          "Status Pendaftaran Tidak Dikenali",
+          "Status pengajuan belum dapat dikenali. Silakan hubungi pengelola sekolah.",
+          "locked"
+        );
+      }
+
+      tampilkanDashboard();
+    }
+
+    async function periksaKeanggotaan(user, profil) {
+      const idKelas = profil.idKelas;
+
+      if (!idKelas) {
+        document.getElementById("infoMembership").textContent =
+          "Belum terdaftar";
+
+        aturAksesRuangKelas(false, "Profil belum memiliki kelas");
+
+        aturStatus(
+          "Kelas Belum Ditentukan",
+          "Profil siswa aktif, tetapi belum memiliki ID kelas. Hubungi pengelola sekolah.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const anggotaRef = doc(db, "anggotaKelas", user.uid);
+      const anggotaSnap = await getDoc(anggotaRef);
+
+      if (!anggotaSnap.exists()) {
+        document.getElementById("infoMembership").textContent =
+          "Tidak ditemukan";
+
+        aturAksesRuangKelas(false, "Keanggotaan kelas belum ditemukan");
+
+        aturStatus(
+          "Keanggotaan Kelas Belum Ditemukan",
+          "Profil siswa sudah aktif, tetapi data keanggotaan kelas belum ditemukan. Pengelola perlu memeriksa data persetujuan siswa.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const anggota = anggotaSnap.data();
+
+      const anggotaAktif =
+        anggota.statusKeanggotaan === "aktif" &&
+        anggota.idKelas === idKelas &&
+        anggota.uid === user.uid;
+
+      if (!anggotaAktif) {
+        document.getElementById("infoMembership").textContent =
+          "Tidak aktif / tidak sesuai";
+
+        aturAksesRuangKelas(false, "Data keanggotaan kelas tidak sesuai");
+
+        aturStatus(
+          "Keanggotaan Kelas Tidak Aktif",
+          "Data keanggotaan kelas tidak cocok dengan profil siswa. Hubungi pengelola sekolah untuk pemeriksaan.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const kelasRef = doc(db, "sekolah", "utama", "kelas", idKelas);
+      const kelasSnap = await getDoc(kelasRef);
+
+      if (!kelasSnap.exists()) {
+        document.getElementById("infoMembership").textContent =
+          "Kelas tidak ditemukan";
+
+        aturAksesRuangKelas(false, "Data kelas tidak ditemukan");
+
+        aturStatus(
+          "Data Kelas Tidak Ditemukan",
+          "Keanggotaan siswa aktif, tetapi data kelas tidak ditemukan. Hubungi pengelola sekolah.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const kelas = kelasSnap.data();
+
+      if (kelas.statusKelas !== "aktif") {
+        document.getElementById("infoMembership").textContent =
+          "Kelas tidak aktif";
+
+        aturAksesRuangKelas(false, "Kelas sedang tidak aktif");
+
+        aturStatus(
+          "Kelas Tidak Aktif",
+          "Kelas siswa sedang tidak aktif sehingga Ruang Kelas belum dapat dibuka.",
+          "locked"
+        );
+
+        return;
+      }
+
+      document.getElementById("infoClass").textContent =
+        kelas.namaKelas || profil.namaKelas || "Kelas siswa";
+
+      document.getElementById("statClass").textContent =
+        kelas.namaKelas || profil.namaKelas || "Kelas siswa";
+
+      document.getElementById("infoMembership").textContent = "Aktif";
+
+      aturAksesRuangKelas(true);
+
+      aturStatus(
+        "Akun dan Keanggotaan Kelas Aktif",
+        "Data siswa dan keanggotaan kelas sudah cocok. Kamu sekarang dapat membuka Ruang Kelas.",
+        "active"
+      );
+    }
+
     async function periksaAkses(user) {
       try {
-        const profilRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
+        const profilRef = doc(
+          db,
+          "sekolah",
+          "utama",
+          "pengguna",
+          user.uid
+        );
+
         const profilSnap = await getDoc(profilRef);
 
         if (!profilSnap.exists()) {
-          tampilkanError(
-            "Profil Tidak Ditemukan",
-            "Data profil akun ini tidak ditemukan di sistem."
-          );
+          await periksaPengajuan(user);
           return;
         }
 
@@ -782,20 +1209,38 @@
         }
 
         tampilkanProfil(data, user);
+
+        if (siswaBiasa) {
+          await periksaKeanggotaan(user, data);
+        } else {
+          document.getElementById("infoMembership").textContent =
+            "Bukan akun siswa";
+
+          aturAksesRuangKelas(false, "Menu khusus siswa");
+          aturStatus(
+            "Akses Pengelola",
+            "Kamu masuk menggunakan akun pengelola. Data Ruang Kelas siswa tidak dibuka melalui akun ini.",
+            "active"
+          );
+        }
+
         tampilkanDashboard();
 
       } catch (error) {
-        console.error("Gagal memeriksa akses dashboard:", error);
+        console.error("Gagal memeriksa akses:", error);
 
         tampilkanError(
           "Gagal Memuat Dashboard",
-          "Terjadi masalah saat membaca profil akun. Periksa koneksi internet dan izin Firestore. Kode: " +
+          "Terjadi masalah saat membaca data Firebase. Periksa koneksi internet dan Firestore Rules. Kode: " +
           (error.code || "tidak diketahui")
         );
       }
     }
 
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(auth, async user => {
+      if (statusPemeriksaanSelesai) return;
+      statusPemeriksaanSelesai = true;
+
       if (!user) {
         tampilkanError(
           "Belum Login",
@@ -848,20 +1293,31 @@
 
     overlay.addEventListener("click", tutupMenu);
 
-    document.querySelectorAll("[data-placeholder]").forEach((link) => {
-      link.addEventListener("click", (event) => {
+    document.querySelectorAll("[data-placeholder]").forEach(link => {
+      link.addEventListener("click", event => {
         event.preventDefault();
         tutupMenu();
         alert("Menu ini masih dalam tahap pengembangan.");
       });
     });
 
+    document.querySelectorAll("[data-room-link]").forEach(link => {
+      link.addEventListener("click", event => {
+        if (link.classList.contains("disabled")) {
+          event.preventDefault();
+          alert("Ruang Kelas belum bisa dibuka karena keanggotaan kelas belum aktif.");
+        } else {
+          tutupMenu();
+        }
+      });
+    });
+
     document.getElementById("currentDate").textContent =
       new Intl.DateTimeFormat("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric"
+        weekday:"long",
+        day:"numeric",
+        month:"long",
+        year:"numeric"
       }).format(new Date());
   </script>
 
