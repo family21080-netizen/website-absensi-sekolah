@@ -4,379 +4,1122 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f3f7fd">
+  <meta name="theme-color" content="#eef4ff">
   <title>Ruang Kelas | Absensi Sekolah</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #3977d5;
+      --primary-dark: #2459ad;
+      --background: #f3f7fd;
+      --surface: #ffffff;
+      --text: #24344d;
+      --muted: #8290a5;
+      --border: #e8edf5;
+      --sidebar: #17345f;
+      --shadow: 0 8px 28px rgba(32,65,110,.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
-      font-family: Inter, sans-serif;
-      background: #f3f7fd;
-      color: #24344d;
+      font-family: 'Inter', sans-serif;
+      background: var(--background);
+      color: var(--text);
       min-height: 100vh;
     }
 
-    header {
-      background: #17345f;
-      color: white;
-      padding: 17px 22px;
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .topbar {
+      height: 70px;
+      background: white;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 15px;
+      justify-content: space-between;
+      padding: 0 5%;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
-    header a {
-      color: white;
-      text-decoration: none;
-      font-size: 18px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 14px;
     }
 
-    header h1 { font-size: 17px; }
-
-    main {
-      width: min(900px, 92%);
-      margin: 30px auto;
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: #e8f1ff;
+      color: var(--primary);
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
     }
 
-    .card {
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
       background: white;
-      padding: 25px;
-      border-radius: 16px;
-      border: 1px solid #e8edf5;
-      box-shadow: 0 8px 28px rgba(32,65,110,.06);
-      margin-bottom: 18px;
-    }
-
-    .label {
-      color: #8290a5;
+      color: #60718a;
       font-size: 11px;
-      margin-bottom: 7px;
+      font-weight: 600;
     }
 
-    h2 { font-size: 22px; margin-bottom: 10px; }
+    .back-btn:hover {
+      background: #f5f8fd;
+    }
 
-    .description {
-      color: #8290a5;
-      font-size: 13px;
+    .main {
+      width: min(1120px, 92%);
+      margin: 30px auto 45px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 19px;
+    }
+
+    .breadcrumb a {
+      color: var(--primary);
+    }
+
+    .class-banner {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(115deg, #244f91, #4785d9);
+      color: white;
+      border-radius: 17px;
+      padding: 30px;
+      min-height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 10px 25px rgba(57,119,213,.13);
+    }
+
+    .banner-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .banner-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 7px;
+      font-size: 10px;
+      margin-bottom: 16px;
+    }
+
+    .class-banner h1 {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -.6px;
+      margin-bottom: 9px;
+    }
+
+    .class-banner p {
+      color: #e0ebfb;
+      font-size: 12px;
       line-height: 1.7;
     }
 
-    .info-grid {
+    .banner-icon {
+      font-size: 75px;
+      opacity: .17;
+      padding-right: 25px;
+    }
+
+    .content-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 13px;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 20px;
       margin-top: 22px;
+      align-items: start;
     }
 
-    .info {
-      padding: 16px;
-      background: #f5f8fd;
-      border-radius: 11px;
+    .panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
     }
 
-    .info strong {
-      display: block;
-      font-size: 14px;
-      margin-top: 7px;
+    .panel-heading {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-heading h2 {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .student-profile {
+      text-align: center;
+      padding-bottom: 19px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .profile-avatar {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #e8f1ff;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 33px;
+      overflow: hidden;
+      margin: 0 auto 14px;
+      border: 4px solid #f2f6fc;
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .student-profile h2 {
+      font-size: 16px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      margin-bottom: 6px;
+    }
+
+    .student-profile p {
+      color: var(--muted);
+      font-size: 11px;
       overflow-wrap: anywhere;
     }
 
-    .status {
-      display: inline-block;
-      background: #e5f6ef;
-      color: #16835c;
-      padding: 7px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       margin-top: 12px;
+      padding: 7px 11px;
+      border-radius: 20px;
+      background: #e7f7ef;
+      color: #21865f;
+      font-size: 10px;
+      font-weight: 700;
     }
 
-    .message {
-      text-align: center;
-      padding: 45px 20px;
+    .profile-details {
+      padding-top: 17px;
     }
 
-    .message i {
-      font-size: 35px;
-      color: #3977d5;
+    .detail-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
       margin-bottom: 17px;
     }
 
-    .message p {
-      color: #8290a5;
-      font-size: 13px;
-      line-height: 1.7;
-      margin-top: 9px;
+    .detail-item:last-child {
+      margin-bottom: 0;
     }
 
-    .btn {
-      display: inline-block;
-      margin-top: 20px;
-      padding: 12px 18px;
+    .detail-icon {
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
-      background: #3977d5;
-      color: white;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
+      background: #edf4ff;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 13px;
     }
 
-    .hidden { display: none !important; }
+    .detail-text {
+      min-width: 0;
+      padding-top: 2px;
+    }
 
-    @media(max-width:550px) {
-      .info-grid { grid-template-columns: 1fr; }
-      .card { padding: 20px; }
+    .detail-text span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 5px;
+    }
+
+    .detail-text strong {
+      display: block;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .class-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+    }
+
+    .class-info {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 15px;
+      min-width: 0;
+    }
+
+    .class-info span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+
+    .class-info strong {
+      display: block;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .class-info i {
+      color: var(--primary);
+      margin-right: 6px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: thin;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #718198;
+      border-radius: 8px;
+      padding: 9px 12px;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: #eaf2ff;
+      border-color: #dce9fc;
+      color: var(--primary-dark);
+    }
+
+    .tab-content {
+      padding: 20px;
+      min-height: 185px;
+    }
+
+    .tab-content h3 {
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .tab-content > p {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 23px 10px;
+      color: var(--muted);
+    }
+
+    .empty-state i {
+      color: #a8c4e9;
+      font-size: 27px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h4 {
+      color: #52637b;
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+
+    .empty-state p {
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .announcement {
+      padding: 17px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .announcement-icon {
+      width: 36px;
+      height: 36px;
+      background: #fff4e5;
+      color: #c48b36;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .announcement h3 {
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .announcement p {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .footer {
+      text-align: center;
+      color: #98a5b7;
+      font-size: 10px;
+      padding: 27px 10px 0;
+    }
+
+    .screen-message {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 25px;
+    }
+
+    .screen-message i {
+      color: var(--primary);
+      font-size: 32px;
+      margin-bottom: 17px;
+    }
+
+    .screen-message h2 {
+      font-size: 17px;
+      margin-bottom: 9px;
+    }
+
+    .screen-message p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+      max-width: 370px;
+    }
+
+    .screen-message a,
+    .screen-message button {
+      display: inline-block;
+      border: 0;
+      border-radius: 9px;
+      background: var(--primary);
+      color: white;
+      padding: 11px 17px;
+      margin-top: 17px;
+      font-size: 11px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media(max-width:850px) {
+      .content-grid {
+        grid-template-columns: 270px minmax(0,1fr);
+      }
+    }
+
+    @media(max-width:700px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .student-panel {
+        max-width: none;
+      }
+
+      .class-banner {
+        padding: 23px;
+        min-height: 155px;
+      }
+
+      .class-banner h1 {
+        font-size: 22px;
+      }
+
+      .banner-icon {
+        font-size: 52px;
+        padding: 0;
+      }
+
+      .main {
+        margin-top: 22px;
+      }
+    }
+
+    @media(max-width:480px) {
+      .topbar {
+        height: 62px;
+        padding: 0 4%;
+      }
+
+      .brand {
+        font-size: 12px;
+      }
+
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .back-btn {
+        padding: 9px;
+        font-size: 10px;
+      }
+
+      .back-btn span {
+        display: none;
+      }
+
+      .main {
+        width: 92%;
+      }
+
+      .class-banner {
+        padding: 20px;
+      }
+
+      .class-banner h1 {
+        font-size: 19px;
+      }
+
+      .class-banner p {
+        font-size: 10px;
+      }
+
+      .class-info-grid {
+        gap: 9px;
+      }
+
+      .class-info {
+        padding: 12px;
+      }
+
+      .class-info strong {
+        font-size: 11px;
+      }
+
+      .panel-body,
+      .tab-content {
+        padding: 16px;
+      }
     }
   </style>
 </head>
 
 <body>
 
-<header>
-  <a href="./dashboard-siswa.html" aria-label="Kembali">
-    <i class="fa-solid fa-arrow-left"></i>
-  </a>
-  <h1>Ruang Kelas</h1>
-</header>
+  <div id="loadingScreen" class="screen-message">
+    <i class="fa-solid fa-circle-notch fa-spin"></i>
+    <h2>Memuat Ruang Kelas</h2>
+    <p>Memeriksa profil siswa dan keanggotaan kelas...</p>
+  </div>
 
-<main>
+  <div id="errorScreen" class="screen-message hidden">
+    <i class="fa-solid fa-lock"></i>
+    <h2 id="errorTitle">Akses Tidak Tersedia</h2>
+    <p id="errorMessage"></p>
+    <a href="./dashboard-siswa.html">Kembali ke Dashboard</a>
+  </div>
 
-  <section class="card" id="loading">
-    <div class="message">
-      <i class="fa-solid fa-circle-notch fa-spin"></i>
-      <h2>Memeriksa akses kelas</h2>
-      <p>Mohon tunggu sebentar.</p>
-    </div>
-  </section>
+  <div id="page" class="hidden">
 
-  <section class="card hidden" id="result">
-    <div class="message">
-      <i class="fa-solid fa-lock"></i>
-      <h2 id="resultTitle">Akses belum tersedia</h2>
-      <p id="resultText"></p>
-      <a href="./dashboard-siswa.html" class="btn">
-        Kembali ke Dashboard
-      </a>
-    </div>
-  </section>
-
-  <section class="card hidden" id="classContent">
-    <div class="label">INFORMASI KELAS</div>
-    <h2 id="className">Memuat kelas...</h2>
-    <p class="description">
-      Selamat datang di ruang kelas pembelajaran.
-    </p>
-
-    <span class="status">Keanggotaan Aktif</span>
-
-    <div class="info-grid">
-      <div class="info">
-        <div class="label">Nama Siswa</div>
-        <strong id="studentName">-</strong>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-school"></i>
+        </div>
+        <span>Absensi Sekolah</span>
       </div>
 
-      <div class="info">
-        <div class="label">Nomor Absen</div>
-        <strong id="studentNumber">-</strong>
+      <div class="top-actions">
+        <a href="./dashboard-siswa.html" class="back-btn">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Dashboard</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <div class="breadcrumb">
+        <a href="./dashboard-siswa.html">Dashboard</a>
+        <i class="fa-solid fa-chevron-right"></i>
+        <span>Ruang Kelas</span>
       </div>
 
-      <div class="info">
-        <div class="label">Nama Kelas</div>
-        <strong id="classNameInfo">-</strong>
+      <section class="class-banner">
+        <div class="banner-content">
+          <div class="banner-label">
+            <i class="fa-solid fa-door-open"></i>
+            RUANG KELAS SISWA
+          </div>
+
+          <h1 id="classTitle">Memuat Kelas...</h1>
+
+          <p>
+            Selamat datang di ruang kelas pembelajaran.
+            Informasi kelas dan profil keanggotaanmu ditampilkan di sini.
+          </p>
+        </div>
+
+        <div class="banner-icon">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+      </section>
+
+      <div class="content-grid">
+
+        <aside class="panel student-panel">
+
+          <div class="panel-heading">
+            <h2>Profil Siswa</h2>
+            <i class="fa-solid fa-user-graduate" style="color:#3977d5"></i>
+          </div>
+
+          <div class="panel-body">
+
+            <div class="student-profile">
+
+              <div class="profile-avatar" id="studentAvatar">
+                <i class="fa-solid fa-user"></i>
+              </div>
+
+              <h2 id="studentName">Memuat Nama...</h2>
+              <p id="studentEmail">Memuat email...</p>
+
+              <div class="role-badge">
+                <i class="fa-solid fa-circle-check"></i>
+                Siswa Aktif
+              </div>
+
+            </div>
+
+            <div class="profile-details">
+
+              <div class="detail-item">
+                <div class="detail-icon">
+                  <i class="fa-solid fa-school"></i>
+                </div>
+                <div class="detail-text">
+                  <span>Kelas</span>
+                  <strong id="studentClass">—</strong>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <div class="detail-icon">
+                  <i class="fa-solid fa-hashtag"></i>
+                </div>
+                <div class="detail-text">
+                  <span>Nomor Absen</span>
+                  <strong id="studentNumber">—</strong>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <div class="detail-icon">
+                  <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div class="detail-text">
+                  <span>Status Keanggotaan</span>
+                  <strong id="membershipStatus">Memeriksa...</strong>
+                </div>
+              </div>
+
+              <div class="detail-item">
+                <div class="detail-icon">
+                  <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div class="detail-text">
+                  <span>Guru Pengampu</span>
+                  <strong id="teacherName">Belum ditentukan</strong>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </aside>
+
+        <div class="right-column">
+
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Informasi Kelas</h2>
+              <i class="fa-solid fa-circle-info" style="color:#3977d5"></i>
+            </div>
+
+            <div class="panel-body">
+              <div class="class-info-grid">
+
+                <div class="class-info">
+                  <span><i class="fa-solid fa-door-open"></i> Nama Kelas</span>
+                  <strong id="infoClassName">—</strong>
+                </div>
+
+                <div class="class-info">
+                  <span><i class="fa-solid fa-users"></i> Jumlah Siswa</span>
+                  <strong id="infoStudentCount">Belum tersedia</strong>
+                </div>
+
+                <div class="class-info">
+                  <span><i class="fa-solid fa-user-tie"></i> Guru Pengampu</span>
+                  <strong id="infoTeacher">Belum ditentukan</strong>
+                </div>
+
+                <div class="class-info">
+                  <span><i class="fa-solid fa-circle-check"></i> Status Kelas</span>
+                  <strong id="infoClassStatus">Aktif</strong>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+
+            <div class="panel-heading">
+              <h2>Aktivitas Kelas</h2>
+              <span style="font-size:10px;color:#8290a5">Pembelajaran</span>
+            </div>
+
+            <div class="tabs">
+
+              <button class="tab-btn active" data-tab="ringkasan">
+                Ringkasan
+              </button>
+
+              <button class="tab-btn" data-tab="materi">
+                Materi
+              </button>
+
+              <button class="tab-btn" data-tab="tugas">
+                Tugas
+              </button>
+
+              <button class="tab-btn" data-tab="jadwal">
+                Jadwal
+              </button>
+
+              <button class="tab-btn" data-tab="anggota">
+                Anggota
+              </button>
+
+            </div>
+
+            <div class="tab-content" id="tabContent">
+              <h3>Ringkasan Ruang Kelas</h3>
+              <p>
+                Informasi kegiatan kelas akan ditampilkan di bagian ini.
+              </p>
+
+              <div class="empty-state">
+                <i class="fa-solid fa-book-open"></i>
+                <h4>Selamat datang di Ruang Kelas</h4>
+                <p>
+                  Pilih menu Materi, Tugas, Jadwal, atau Anggota
+                  untuk melihat bagian pembelajaran.
+                </p>
+              </div>
+            </div>
+
+          </section>
+
+          <section class="panel">
+
+            <div class="panel-heading">
+              <h2>Pengumuman Kelas</h2>
+              <i class="fa-solid fa-bullhorn" style="color:#c48b36"></i>
+            </div>
+
+            <div class="announcement">
+              <div class="announcement-icon">
+                <i class="fa-solid fa-bell"></i>
+              </div>
+
+              <div>
+                <h3>Belum Ada Pengumuman</h3>
+                <p>
+                  Pengumuman dari guru akan ditampilkan di bagian ini
+                  setelah fitur pengumuman kelas tersedia.
+                </p>
+              </div>
+            </div>
+
+          </section>
+
+        </div>
       </div>
 
-      <div class="info">
-        <div class="label">Guru Pengampu</div>
-        <strong id="teacherName">Belum tersedia</strong>
-      </div>
+      <footer class="footer">
+        Sistem Absensi Sekolah &copy; 2026
+      </footer>
 
-      <div class="info">
-        <div class="label">Jumlah Siswa</div>
-        <strong id="studentCount">-</strong>
-      </div>
+    </main>
+  </div>
 
-      <div class="info">
-        <div class="label">Status Kelas</div>
-        <strong id="classStatus">-</strong>
-      </div>
-    </div>
-  </section>
+  <script type="module">
+    import { auth, db } from "./js/firebase.js";
 
-</main>
+    import {
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
-<script type="module">
-  import { auth, db } from "./js/firebase.js";
+    import {
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
-  import {
-    onAuthStateChanged
-  } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+    const loadingScreen = document.getElementById("loadingScreen");
+    const errorScreen = document.getElementById("errorScreen");
+    const page = document.getElementById("page");
 
-  import {
-    doc,
-    getDoc
-  } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+    let sudahDiperiksa = false;
 
-  const loading = document.getElementById("loading");
-  const result = document.getElementById("result");
-  const content = document.getElementById("classContent");
+    function tampilkanError(judul, pesan) {
+      loadingScreen.classList.add("hidden");
+      page.classList.add("hidden");
 
-  function tampilkanPesan(judul, pesan) {
-    loading.classList.add("hidden");
-    content.classList.add("hidden");
-    result.classList.remove("hidden");
+      document.getElementById("errorTitle").textContent = judul;
+      document.getElementById("errorMessage").textContent = pesan;
 
-    document.getElementById("resultTitle").textContent = judul;
-    document.getElementById("resultText").textContent = pesan;
-  }
-
-  async function periksaKelas(user) {
-    try {
-      // 1. Periksa profil siswa
-      const profilRef = doc(
-        db, "sekolah", "utama", "pengguna", user.uid
-      );
-
-      const profilSnap = await getDoc(profilRef);
-
-      if (!profilSnap.exists()) {
-        tampilkanPesan(
-          "Profil Tidak Ditemukan",
-          "Profil siswa belum tersedia."
-        );
-        return;
-      }
-
-      const profil = profilSnap.data();
-      const peran = Array.isArray(profil.peran) ? profil.peran : [];
-
-      if (
-        profil.statusAkun !== "aktif" ||
-        !peran.includes("siswa")
-      ) {
-        tampilkanPesan(
-          "Akses Ditolak",
-          "Akun ini bukan akun siswa aktif."
-        );
-        return;
-      }
-
-      const idKelas = profil.idKelas;
-
-      if (!idKelas) {
-        tampilkanPesan(
-          "Belum Memiliki Kelas",
-          "Akun sudah aktif, tetapi belum terhubung dengan kelas."
-        );
-        return;
-      }
-
-      // 2. Periksa keanggotaan siswa
-      const anggotaRef = doc(db, "anggotaKelas", user.uid);
-      const anggotaSnap = await getDoc(anggotaRef);
-
-      if (!anggotaSnap.exists()) {
-        tampilkanPesan(
-          "Keanggotaan Tidak Ditemukan",
-          "Profil siswa aktif, tetapi data keanggotaan kelas belum tersedia. Hubungi pengelola."
-        );
-        return;
-      }
-
-      const anggota = anggotaSnap.data();
-
-      if (
-        anggota.statusKeanggotaan !== "aktif" ||
-        anggota.idKelas !== idKelas ||
-        anggota.uid !== user.uid
-      ) {
-        tampilkanPesan(
-          "Akses Kelas Terkunci",
-          "Keanggotaan kelas belum aktif atau tidak cocok dengan profil siswa."
-        );
-        return;
-      }
-
-      // 3. Periksa data kelas
-      const kelasRef = doc(
-        db, "sekolah", "utama", "kelas", idKelas
-      );
-
-      const kelasSnap = await getDoc(kelasRef);
-
-      if (!kelasSnap.exists()) {
-        tampilkanPesan(
-          "Kelas Tidak Ditemukan",
-          "Data kelas tidak ditemukan. Hubungi pengelola sekolah."
-        );
-        return;
-      }
-
-      const kelas = kelasSnap.data();
-
-      if (kelas.statusKelas !== "aktif") {
-        tampilkanPesan(
-          "Kelas Tidak Aktif",
-          "Kelas sedang tidak aktif. Hubungi guru atau pengelola."
-        );
-        return;
-      }
-
-      // 4. Tampilkan informasi kelas
-      document.getElementById("className").textContent =
-        kelas.namaKelas || profil.namaKelas || "Kelas Siswa";
-
-      document.getElementById("classNameInfo").textContent =
-        kelas.namaKelas || profil.namaKelas || "-";
-
-      document.getElementById("studentName").textContent =
-        profil.namaLengkap || anggota.namaSiswa || "Siswa";
-
-      document.getElementById("studentNumber").textContent =
-        profil.nomorAbsen ?? anggota.nomorAbsen ?? "-";
-
-      document.getElementById("teacherName").textContent =
-        kelas.guruPengampu || "Belum ditentukan";
-
-      document.getElementById("studentCount").textContent =
-        (kelas.jumlahTerisi ?? 0) + " / " +
-        (kelas.kapasitasSiswa ?? 50) + " siswa";
-
-      document.getElementById("classStatus").textContent =
-        kelas.statusKelas || "-";
-
-      loading.classList.add("hidden");
-      result.classList.add("hidden");
-      content.classList.remove("hidden");
-
-    } catch (error) {
-      console.error("Kesalahan akses kelas:", error);
-
-      tampilkanPesan(
-        "Gagal Memuat Ruang Kelas",
-        "Terjadi kesalahan saat membaca data. Kode: " +
-        (error.code || "tidak diketahui")
-      );
+      errorScreen.classList.remove("hidden");
     }
-  }
 
-  onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      tampilkanPesan(
-        "Belum Login",
-        "Silakan login terlebih dahulu menggunakan akun Google."
-      );
-      return;
+    function tampilkanHalaman() {
+      loadingScreen.classList.add("hidden");
+      errorScreen.classList.add("hidden");
+      page.classList.remove("hidden");
     }
 
-    periksaKelas(user);
-  });
-</script>
+    function isi(id, value) {
+      document.getElementById(id).textContent =
+        value === undefined || value === null || value === ""
+          ? "Belum tersedia"
+          : String(value);
+    }
+
+    async function periksaRuangKelas(user) {
+      try {
+        // 1. Periksa profil siswa
+        const profilRef = doc(
+          db,
+          "sekolah",
+          "utama",
+          "pengguna",
+          user.uid
+        );
+
+        const profilSnap = await getDoc(profilRef);
+
+        if (!profilSnap.exists()) {
+          tampilkanError(
+            "Profil Siswa Tidak Ditemukan",
+            "Profil siswa belum ditemukan. Silakan kembali ke Dashboard dan periksa status pendaftaran."
+          );
+          return;
+        }
+
+        const profil = profilSnap.data();
+        const peran = Array.isArray(profil.peran) ? profil.peran : [];
+
+        if (
+          profil.statusAkun !== "aktif" ||
+          !peran.includes("siswa")
+        ) {
+          tampilkanError(
+            "Akses Tidak Diizinkan",
+            "Akun ini bukan akun siswa aktif."
+          );
+          return;
+        }
+
+        if (!profil.idKelas) {
+          tampilkanError(
+            "Kelas Belum Ditentukan",
+            "Profil siswa belum memiliki ID kelas. Hubungi pengelola sekolah."
+          );
+          return;
+        }
+
+        // 2. Periksa keanggotaan kelas
+        const anggotaRef = doc(db, "anggotaKelas", user.uid);
+        const anggotaSnap = await getDoc(anggotaRef);
+
+        if (!anggotaSnap.exists()) {
+          tampilkanError(
+            "Keanggotaan Tidak Ditemukan",
+            "Data keanggotaan kelas belum ditemukan. Hubungi pengelola sekolah."
+          );
+          return;
+        }
+
+        const anggota = anggotaSnap.data();
+
+        const anggotaValid =
+          anggota.uid === user.uid &&
+          anggota.idKelas === profil.idKelas &&
+          anggota.statusKeanggotaan === "aktif";
+
+        if (!anggotaValid) {
+          tampilkanError(
+            "Keanggotaan Tidak Aktif",
+            "Data keanggotaan kelas tidak cocok dengan profil siswa."
+          );
+          return;
+        }
+
+        // 3. Periksa dokumen kelas
+        const kelasRef = doc(
+          db,
+          "sekolah",
+          "utama",
+          "kelas",
+          profil.idKelas
+        );
+
+        const kelasSnap = await getDoc(kelasRef);
+
+        if (!kelasSnap.exists()) {
+          tampilkanError(
+            "Data Kelas Tidak Ditemukan",
+            "Dokumen kelas tidak ditemukan di Firestore."
+          );
+          return;
+        }
+
+        const kelas = kelasSnap.data();
+
+        if (kelas.statusKelas !== "aktif") {
+          tampilkanError(
+            "Kelas Tidak Aktif",
+            "Kelas ini sedang tidak aktif. Hubungi pengelola sekolah."
+          );
+          return;
+        }
+
+        // 4. Tampilkan profil siswa
+        const nama =
+          profil.namaLengkap ||
+          profil["Nama lengkap "] ||
+          user.displayName ||
+          "Siswa";
+
+        const namaKelas =
+          kelas.namaKelas ||
+          profil.namaKelas ||
+          anggota.namaKelas ||
+          "Kelas Siswa";
+
+        const nomor =
+          profil.nomorAbsen ??
+          anggota.nomorAbsen ??
+          "—";
+
+        isi("studentName", nama);
+        isi("studentEmail", profil.email || user.email);
+        isi("studentClass", namaKelas);
+        isi("studentNumber", nomor);
+        isi("membershipStatus", "Aktif");
+
+        isi("classTitle", namaKelas);
+        isi("infoClassName", namaKelas);
+        isi("infoStudentCount",
+          kelas.jumlahTerisi !== undefined
+            ? kelas.jumlahTerisi + " siswa"
+            : "Belum tersedia"
+        );
+
+        isi("infoClassStatus", "Aktif");
+
+        // Guru Pengampu ditampilkan hanya jika nama tersedia.
+        const namaGuru =
+          kelas.namaGuru ||
+          kelas.guruPengampuNama ||
+          profil.namaGuru ||
+          "Belum ditentukan";
+
+        isi("teacherName", namaGuru);
+        isi("infoTeacher", namaGuru);
+
+        // Foto profil
+        const foto = profil.fotoProfil || user.photoURL || "";
+
+        if (foto) {
+          const img = document.createElement("img");
+          img.src = foto;
+          img.alt = "Foto profil siswa";
+          img.referrerPolicy = "no-referrer";
+          document.getElementById("studentAvatar").replaceChildren(img);
+        }
+
+        tampilkanHalaman();
+
+      } catch (error) {
+        console.error("Kesalahan Ruang Kelas:", error);
+
+        tampilkanError(
+          "Gagal Memuat Ruang Kelas",
+          "Terjadi masalah saat membaca data Firestore. Periksa koneksi dan izin akses. Kode: " +
+          (error.code || "tidak diketahui")
+        );
+      }
+    }
+
+    onAuthStateChanged(auth, async user => {
+      if (sudahDiperiksa) return;
+      sudahDiperiksa = true;
+
+      if (!user) {
+        tampilkanError(
+          "Belum Login",
+          "Silakan login menggunakan akun Google terlebih dahulu."
+        );
+        return;
+      }
+
+      await periksaRuangKelas(user);
+    });
+
+    // Navigasi tab aktivitas kelas
+    const isiTab = {
+      ringkasan: {
+        judul: "Ringkasan Ruang Kelas",
+        pesan: "Informasi kegiatan kelas akan ditampilkan di bagian ini.",
+        ikon: "fa-book-open",
+        kosong: "Selamat datang di Ruang Kelas",
+        keterangan: "Pilih menu Materi, Tugas, Jadwal, atau Anggota untuk melihat bagian pembelajaran."
+      },
+      materi: {
+        judul: "Materi Pembelajaran",
+        pesan: "Daftar materi yang dibagikan guru akan tersedia di sini.",
+        ikon: "fa-book",
+        kosong: "Belum Ada Materi",
+        keterangan: "Materi pelajaran akan muncul setelah guru mengunggahnya."
+      },
+      tugas: {
+        judul: "Tugas Kelas",
+        pesan: "Informasi tugas yang diberikan guru akan tersedia di sini.",
+        ikon: "fa-file-pen",
+        kosong: "Belum Ada Tugas",
+        keterangan: "Tugas dari guru akan ditampilkan di bagian ini."
+      },
+      jadwal: {
+        judul: "Jadwal Pelajaran",
+        pesan: "Jadwal kegiatan belajar kelas akan tersedia di sini.",
+        ikon: "fa-calendar-days",
+        kosong: "Jadwal Belum Tersedia",
+        keterangan: "Jadwal pelajaran akan ditampilkan setelah fitur jadwal dibuat."
+      },
+      anggota: {
+        judul: "Anggota Kelas",
+        pesan: "Daftar anggota kelas akan tersedia di sini.",
+        ikon: "fa-users",
+        kosong: "Daftar Anggota Belum Tersedia",
+        keterangan: "Daftar siswa dan guru akan ditampilkan setelah fitur anggota kelas dibuat."
+      }
+    };
+
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach(tab => {
+          tab.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        const data = isiTab[button.dataset.tab];
+
+        if (!data) return;
+
+        document.getElementById("tabContent").innerHTML = `
+          <h3>${data.judul}</h3>
+          <p>${data.pesan}</p>
+          <div class="empty-state">
+            <i class="fa-solid ${data.ikon}"></i>
+            <h4>${data.kosong}</h4>
+            <p>${data.keterangan}</p>
+          </div>
+        `;
+      });
+    });
+  </script>
 
 </body>
 </html>
