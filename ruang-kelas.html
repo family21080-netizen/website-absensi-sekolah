@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -21,7 +20,6 @@
       --text: #24344d;
       --muted: #8290a5;
       --border: #e8edf5;
-      --sidebar: #17345f;
       --shadow: 0 8px 28px rgba(32,65,110,.06);
     }
 
@@ -78,12 +76,6 @@
       display: grid;
       place-items: center;
       font-size: 17px;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
     }
 
     .back-btn {
@@ -321,6 +313,7 @@
       border-radius: 11px;
       padding: 15px;
       min-width: 0;
+      background: #fff;
     }
 
     .class-info span {
@@ -339,6 +332,43 @@
     .class-info i {
       color: var(--primary);
       margin-right: 6px;
+    }
+
+    .summary-intro {
+      margin-bottom: 17px;
+    }
+
+    .summary-intro h3 {
+      font-size: 14px;
+      margin-bottom: 7px;
+    }
+
+    .summary-intro p {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .summary-note {
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-radius: 10px;
+      background: #f2f7ff;
+      border: 1px solid #e2edfc;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .summary-note i {
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .summary-note p {
+      color: #60718a;
+      font-size: 10px;
+      line-height: 1.7;
     }
 
     .tabs {
@@ -473,8 +503,7 @@
       max-width: 370px;
     }
 
-    .screen-message a,
-    .screen-message button {
+    .screen-message a {
       display: inline-block;
       border: 0;
       border-radius: 9px;
@@ -498,10 +527,6 @@
     @media(max-width:700px) {
       .content-grid {
         grid-template-columns: 1fr;
-      }
-
-      .student-panel {
-        max-width: none;
       }
 
       .class-banner {
@@ -745,7 +770,7 @@
 
                 <div class="class-info">
                   <span><i class="fa-solid fa-circle-check"></i> Status Kelas</span>
-                  <strong id="infoClassStatus">Aktif</strong>
+                  <strong id="infoClassStatus">Memeriksa...</strong>
                 </div>
 
               </div>
@@ -761,41 +786,32 @@
 
             <div class="tabs">
 
-              <button class="tab-btn active" data-tab="ringkasan">
+              <button type="button" class="tab-btn active" data-tab="ringkasan">
                 Ringkasan
               </button>
 
-              <button class="tab-btn" data-tab="materi">
+              <button type="button" class="tab-btn" data-tab="materi">
                 Materi
               </button>
 
-              <button class="tab-btn" data-tab="tugas">
+              <button type="button" class="tab-btn" data-tab="tugas">
                 Tugas
               </button>
 
-              <button class="tab-btn" data-tab="jadwal">
+              <button type="button" class="tab-btn" data-tab="jadwal">
                 Jadwal
               </button>
 
-              <button class="tab-btn" data-tab="anggota">
+              <button type="button" class="tab-btn" data-tab="anggota">
                 Anggota
               </button>
 
             </div>
 
             <div class="tab-content" id="tabContent">
-              <h3>Ringkasan Ruang Kelas</h3>
-              <p>
-                Informasi kegiatan kelas akan ditampilkan di bagian ini.
-              </p>
-
-              <div class="empty-state">
-                <i class="fa-solid fa-book-open"></i>
-                <h4>Selamat datang di Ruang Kelas</h4>
-                <p>
-                  Pilih menu Materi, Tugas, Jadwal, atau Anggota
-                  untuk melihat bagian pembelajaran.
-                </p>
+              <div class="summary-intro">
+                <h3>Ringkasan Ruang Kelas</h3>
+                <p>Memuat informasi kelas...</p>
               </div>
             </div>
 
@@ -849,8 +865,12 @@
     const loadingScreen = document.getElementById("loadingScreen");
     const errorScreen = document.getElementById("errorScreen");
     const page = document.getElementById("page");
+    const tabContent = document.getElementById("tabContent");
 
     let sudahDiperiksa = false;
+
+    // Menyimpan data kelas dan profil untuk Ringkasan.
+    let dataRingkasan = null;
 
     function tampilkanError(judul, pesan) {
       loadingScreen.classList.add("hidden");
@@ -875,9 +895,94 @@
           : String(value);
     }
 
+    function amanHTML(teks) {
+      return String(teks ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function tampilkanRingkasan() {
+      if (!dataRingkasan) return;
+
+      const d = dataRingkasan;
+
+      tabContent.innerHTML = `
+        <div class="summary-intro">
+          <h3>Ringkasan Ruang Kelas</h3>
+          <p>
+            Informasi kelas dan keanggotaan siswa berdasarkan
+            data yang tersimpan di Firestore.
+          </p>
+        </div>
+
+        <div class="class-info-grid">
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-school"></i>
+              Nama Kelas
+            </span>
+            <strong>${amanHTML(d.namaKelas)}</strong>
+          </div>
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-users"></i>
+              Jumlah Siswa
+            </span>
+            <strong>${amanHTML(d.jumlahSiswa)}</strong>
+          </div>
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-chalkboard-user"></i>
+              Guru Pengampu
+            </span>
+            <strong>${amanHTML(d.namaGuru)}</strong>
+          </div>
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-circle-check"></i>
+              Status Kelas
+            </span>
+            <strong>${amanHTML(d.statusKelas)}</strong>
+          </div>
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-hashtag"></i>
+              Nomor Absen Saya
+            </span>
+            <strong>${amanHTML(d.nomorAbsen)}</strong>
+          </div>
+
+          <div class="class-info">
+            <span>
+              <i class="fa-solid fa-user-check"></i>
+              Keanggotaan Saya
+            </span>
+            <strong>${amanHTML(d.statusKeanggotaan)}</strong>
+          </div>
+
+        </div>
+
+        <div class="summary-note">
+          <i class="fa-solid fa-circle-info"></i>
+          <p>
+            Data ini ditampilkan berdasarkan profil dan kelas
+            yang terhubung dengan akun siswa.
+          </p>
+        </div>
+      `;
+    }
+
     async function periksaRuangKelas(user) {
       try {
-        // 1. Periksa profil siswa
+        // 1. Periksa profil siswa.
         const profilRef = doc(
           db,
           "sekolah",
@@ -918,7 +1023,7 @@
           return;
         }
 
-        // 2. Periksa keanggotaan kelas
+        // 2. Periksa keanggotaan kelas.
         const anggotaRef = doc(db, "anggotaKelas", user.uid);
         const anggotaSnap = await getDoc(anggotaRef);
 
@@ -945,7 +1050,7 @@
           return;
         }
 
-        // 3. Periksa dokumen kelas
+        // 3. Periksa dokumen kelas.
         const kelasRef = doc(
           db,
           "sekolah",
@@ -966,7 +1071,9 @@
 
         const kelas = kelasSnap.data();
 
-        if (kelas.statusKelas !== "aktif") {
+        if (
+          String(kelas.statusKelas || "").toLowerCase() !== "aktif"
+        ) {
           tampilkanError(
             "Kelas Tidak Aktif",
             "Kelas ini sedang tidak aktif. Hubungi pengelola sekolah."
@@ -974,7 +1081,7 @@
           return;
         }
 
-        // 4. Tampilkan profil siswa
+        // 4. Ambil data profil dan kelas.
         const nama =
           profil.namaLengkap ||
           profil["Nama lengkap "] ||
@@ -990,46 +1097,78 @@
         const nomor =
           profil.nomorAbsen ??
           anggota.nomorAbsen ??
-          "—";
+          "Belum tersedia";
 
-        isi("studentName", nama);
-        isi("studentEmail", profil.email || user.email);
-        isi("studentClass", namaKelas);
-        isi("studentNumber", nomor);
-        isi("membershipStatus", "Aktif");
-
-        isi("classTitle", namaKelas);
-        isi("infoClassName", namaKelas);
-        isi("infoStudentCount",
-          kelas.jumlahTerisi !== undefined
-            ? kelas.jumlahTerisi + " siswa"
-            : "Belum tersedia"
-        );
-
-        isi("infoClassStatus", "Aktif");
-
-        // Guru Pengampu ditampilkan hanya jika nama tersedia.
         const namaGuru =
           kelas.namaGuru ||
           kelas.guruPengampuNama ||
           profil.namaGuru ||
           "Belum ditentukan";
 
+        const foto = profil.fotoProfil || user.photoURL || "";
+
+        // Format jumlah siswa berdasarkan data kelas.
+        const jumlah = kelas.jumlahTerisi;
+        const kapasitas = kelas.kapasitasSiswa;
+
+        let jumlahSiswa = "Belum tersedia";
+
+        if (
+          typeof jumlah === "number" &&
+          typeof kapasitas === "number"
+        ) {
+          jumlahSiswa = `${jumlah} / ${kapasitas} siswa`;
+        } else if (typeof jumlah === "number") {
+          jumlahSiswa = `${jumlah} siswa`;
+        }
+
+        // Simpan data untuk Ringkasan.
+        dataRingkasan = {
+          namaKelas,
+          jumlahSiswa,
+          namaGuru,
+          statusKelas: "Aktif",
+          nomorAbsen: nomor,
+          statusKeanggotaan: "Aktif"
+        };
+
+        // Tampilkan profil siswa.
+        isi("studentName", nama);
+        isi("studentEmail", profil.email || user.email);
+        isi("studentClass", namaKelas);
+        isi("studentNumber", nomor);
+        isi("membershipStatus", "Aktif");
+
+        // Tampilkan informasi kelas.
+        isi("classTitle", namaKelas);
+        isi("infoClassName", namaKelas);
+        isi("infoStudentCount", jumlahSiswa);
+        isi("infoClassStatus", "Aktif");
+
         isi("teacherName", namaGuru);
         isi("infoTeacher", namaGuru);
 
-        // Foto profil
-        const foto = profil.fotoProfil || user.photoURL || "";
-
+        // Tampilkan foto profil.
         if (foto) {
           const img = document.createElement("img");
           img.src = foto;
           img.alt = "Foto profil siswa";
           img.referrerPolicy = "no-referrer";
+
+          img.onerror = () => {
+            img.remove();
+            document.getElementById("studentAvatar").innerHTML =
+              '<i class="fa-solid fa-user"></i>';
+          };
+
           document.getElementById("studentAvatar").replaceChildren(img);
         }
 
+        // Tampilkan halaman setelah pemeriksaan berhasil.
         tampilkanHalaman();
+
+        // Tampilkan Ringkasan pertama kali.
+        tampilkanRingkasan();
 
       } catch (error) {
         console.error("Kesalahan Ruang Kelas:", error);
@@ -1042,6 +1181,7 @@
       }
     }
 
+    // Pemeriksaan login.
     onAuthStateChanged(auth, async user => {
       if (sudahDiperiksa) return;
       sudahDiperiksa = true;
@@ -1057,15 +1197,8 @@
       await periksaRuangKelas(user);
     });
 
-    // Navigasi tab aktivitas kelas
+    // Konten sementara untuk fitur yang belum dibuat.
     const isiTab = {
-      ringkasan: {
-        judul: "Ringkasan Ruang Kelas",
-        pesan: "Informasi kegiatan kelas akan ditampilkan di bagian ini.",
-        ikon: "fa-book-open",
-        kosong: "Selamat datang di Ruang Kelas",
-        keterangan: "Pilih menu Materi, Tugas, Jadwal, atau Anggota untuk melihat bagian pembelajaran."
-      },
       materi: {
         judul: "Materi Pembelajaran",
         pesan: "Daftar materi yang dibagikan guru akan tersedia di sini.",
@@ -1073,6 +1206,7 @@
         kosong: "Belum Ada Materi",
         keterangan: "Materi pelajaran akan muncul setelah guru mengunggahnya."
       },
+
       tugas: {
         judul: "Tugas Kelas",
         pesan: "Informasi tugas yang diberikan guru akan tersedia di sini.",
@@ -1080,6 +1214,7 @@
         kosong: "Belum Ada Tugas",
         keterangan: "Tugas dari guru akan ditampilkan di bagian ini."
       },
+
       jadwal: {
         judul: "Jadwal Pelajaran",
         pesan: "Jadwal kegiatan belajar kelas akan tersedia di sini.",
@@ -1087,6 +1222,7 @@
         kosong: "Jadwal Belum Tersedia",
         keterangan: "Jadwal pelajaran akan ditampilkan setelah fitur jadwal dibuat."
       },
+
       anggota: {
         judul: "Anggota Kelas",
         pesan: "Daftar anggota kelas akan tersedia di sini.",
@@ -1096,21 +1232,32 @@
       }
     };
 
+    // Navigasi tab.
     document.querySelectorAll("[data-tab]").forEach(button => {
       button.addEventListener("click", () => {
+
         document.querySelectorAll("[data-tab]").forEach(tab => {
           tab.classList.remove("active");
         });
 
         button.classList.add("active");
 
-        const data = isiTab[button.dataset.tab];
+        const tabDipilih = button.dataset.tab;
+
+        // Ringkasan dapat dibuka kembali.
+        if (tabDipilih === "ringkasan") {
+          tampilkanRingkasan();
+          return;
+        }
+
+        const data = isiTab[tabDipilih];
 
         if (!data) return;
 
-        document.getElementById("tabContent").innerHTML = `
+        tabContent.innerHTML = `
           <h3>${data.judul}</h3>
           <p>${data.pesan}</p>
+
           <div class="empty-state">
             <i class="fa-solid ${data.ikon}"></i>
             <h4>${data.kosong}</h4>
