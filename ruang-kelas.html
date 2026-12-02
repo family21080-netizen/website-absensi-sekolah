@@ -66,7 +66,6 @@
       border-radius:11px;
       display:grid;
       place-items:center;
-      font-size:17px;
     }
 
     .back-btn {
@@ -132,7 +131,11 @@
       line-height:1.7;
     }
 
-    .banner-icon {font-size:75px;opacity:.17;padding-right:25px}
+    .banner-icon {
+      font-size:75px;
+      opacity:.17;
+      padding-right:25px;
+    }
 
     .content-grid {
       display:grid;
@@ -159,7 +162,11 @@
       gap:10px;
     }
 
-    .panel-heading h2 {font-size:13px;font-weight:800}
+    .panel-heading h2 {
+      font-size:13px;
+      font-weight:800;
+    }
+
     .panel-body {padding:20px}
 
     .student-profile {
@@ -182,9 +189,23 @@
       border:4px solid #f2f6fc;
     }
 
-    .profile-avatar img {width:100%;height:100%;object-fit:cover}
-    .student-profile h2 {font-size:16px;margin-bottom:6px;overflow-wrap:anywhere}
-    .student-profile p {color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+    .profile-avatar img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    .student-profile h2 {
+      font-size:16px;
+      margin-bottom:6px;
+      overflow-wrap:anywhere;
+    }
+
+    .student-profile p {
+      color:var(--muted);
+      font-size:11px;
+      overflow-wrap:anywhere;
+    }
 
     .role-badge {
       display:inline-flex;
@@ -217,11 +238,30 @@
       flex-shrink:0;
     }
 
-    .detail-text {min-width:0;padding-top:2px}
-    .detail-text span {display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
-    .detail-text strong {display:block;font-size:11px;overflow-wrap:anywhere}
+    .detail-text {
+      min-width:0;
+      padding-top:2px;
+    }
 
-    .right-column {display:flex;flex-direction:column;gap:18px;min-width:0}
+    .detail-text span {
+      display:block;
+      color:var(--muted);
+      font-size:10px;
+      margin-bottom:5px;
+    }
+
+    .detail-text strong {
+      display:block;
+      font-size:11px;
+      overflow-wrap:anywhere;
+    }
+
+    .right-column {
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      min-width:0;
+    }
 
     .class-info-grid {
       display:grid;
@@ -236,9 +276,23 @@
       min-width:0;
     }
 
-    .class-info span {display:block;color:var(--muted);font-size:10px;margin-bottom:8px}
-    .class-info strong {display:block;font-size:13px;overflow-wrap:anywhere}
-    .class-info i {color:var(--primary);margin-right:6px}
+    .class-info span {
+      display:block;
+      color:var(--muted);
+      font-size:10px;
+      margin-bottom:8px;
+    }
+
+    .class-info strong {
+      display:block;
+      font-size:13px;
+      overflow-wrap:anywhere;
+    }
+
+    .class-info i {
+      color:var(--primary);
+      margin-right:6px;
+    }
 
     .tabs {
       display:flex;
@@ -265,13 +319,34 @@
       color:var(--primary-dark);
     }
 
-    .tab-content {padding:20px;min-height:185px}
-    .tab-content h3 {font-size:13px;margin-bottom:8px}
-    .tab-content > p {color:var(--muted);font-size:11px;line-height:1.7}
+    .tab-content {
+      padding:20px;
+      min-height:185px;
+    }
+
+    .tab-content h3 {
+      font-size:13px;
+      margin-bottom:8px;
+    }
+
+    .tab-content > p {
+      color:var(--muted);
+      font-size:11px;
+      line-height:1.7;
+    }
 
     .summary-intro {margin-bottom:17px}
-    .summary-intro h3 {font-size:14px;margin-bottom:7px}
-    .summary-intro p {color:var(--muted);font-size:11px;line-height:1.7}
+
+    .summary-intro h3 {
+      font-size:14px;
+      margin-bottom:7px;
+    }
+
+    .summary-intro p {
+      color:var(--muted);
+      font-size:11px;
+      line-height:1.7;
+    }
 
     .summary-note {
       margin-top:16px;
@@ -286,52 +361,161 @@
     .summary-note i {color:var(--primary);margin-top:2px}
     .summary-note p {color:#60718a;font-size:10px;line-height:1.7}
 
-    .empty-state {text-align:center;padding:23px 10px;color:var(--muted)}
-    .empty-state i {color:#a8c4e9;font-size:27px;margin-bottom:12px}
-    .empty-state h4 {color:#52637b;font-size:12px;margin-bottom:7px}
-    .empty-state p {font-size:10px;line-height:1.7}
-
-    .announcement {padding:17px 20px;display:flex;gap:12px}
-    .announcement-icon {
-      width:36px;height:36px;background:#fff4e5;color:#c48b36;
-      border-radius:10px;display:grid;place-items:center;flex-shrink:0;
-    }
-    .announcement h3 {font-size:12px;margin-bottom:5px}
-    .announcement p {color:var(--muted);font-size:10px;line-height:1.7}
-
-    .footer {text-align:center;color:#98a5b7;font-size:10px;padding:27px 10px 0}
-
-    .screen-message {
-      position:fixed;
-      inset:0;
-      z-index:100;
-      background:var(--background);
-      display:flex;
-      flex-direction:column;
-      justify-content:center;
-      align-items:center;
+    .empty-state {
       text-align:center;
-      padding:25px;
+      padding:28px 10px;
+      color:var(--muted);
     }
 
-    .screen-message i {color:var(--primary);font-size:32px;margin-bottom:17px}
-    .screen-message h2 {font-size:17px;margin-bottom:9px}
-    .screen-message p {color:var(--muted);font-size:12px;line-height:1.7;max-width:370px}
-    .screen-message a {
-      display:inline-block;
-      border-radius:9px;
-      background:var(--primary);
-      color:white;
-      padding:11px 17px;
+    .empty-state i {
+      color:#a8c4e9;
+      font-size:27px;
+      margin-bottom:12px;
+    }
+
+    .empty-state h4 {
+      color:#52637b;
+      font-size:12px;
+      margin-bottom:7px;
+    }
+
+    .empty-state p {
+      font-size:10px;
+      line-height:1.7;
+    }
+
+    .announcement-list {
+      display:grid;
+      gap:12px;
+      padding:16px 20px;
+    }
+
+    .announcement-item {
+      display:flex;
+      gap:12px;
+      padding:14px;
+      border:1px solid var(--border);
+      border-radius:11px;
+    }
+
+    .announcement-icon {
+      width:36px;
+      height:36px;
+      background:#fff4e5;
+      color:#c48b36;
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      flex-shrink:0;
+    }
+
+    .announcement-content {min-width:0;flex:1}
+
+    .announcement-content h3 {
+      font-size:12px;
+      margin-bottom:6px;
+      overflow-wrap:anywhere;
+    }
+
+    .announcement-content p {
+      color:var(--muted);
+      font-size:10px;
+      line-height:1.7;
+      overflow-wrap:anywhere;
+      white-space:pre-wrap;
+    }
+
+    .announcement-meta {
+      margin-top:9px;
+      color:#91a0b4;
+      font-size:9px;
+    }
+
+    .record-list {
+      display:grid;
+      gap:12px;
       margin-top:17px;
-      font-size:11px;
     }
 
-    .hidden {display:none!important}
+    .record-card {
+      border:1px solid var(--border);
+      border-radius:11px;
+      padding:15px;
+      min-width:0;
+      transition:.2s;
+    }
 
-    /* Tampilan anggota */
+    .record-card:hover {
+      border-color:#c8dcfa;
+      box-shadow:0 5px 15px rgba(32,65,110,.05);
+    }
+
+    .record-top {
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .record-title {
+      font-size:12px;
+      font-weight:700;
+      line-height:1.6;
+      overflow-wrap:anywhere;
+    }
+
+    .record-description {
+      color:#718198;
+      font-size:10px;
+      line-height:1.8;
+      margin-top:9px;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+
+    .record-meta {
+      display:flex;
+      flex-wrap:wrap;
+      gap:9px 14px;
+      margin-top:12px;
+      color:#8998ac;
+      font-size:9px;
+    }
+
+    .record-meta span {
+      display:inline-flex;
+      align-items:center;
+      gap:5px;
+    }
+
+    .status-label {
+      display:inline-block;
+      padding:6px 9px;
+      border-radius:20px;
+      background:#edf4ff;
+      color:#3977d5;
+      font-size:9px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .file-link {
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      margin-top:13px;
+      padding:9px 12px;
+      border-radius:8px;
+      background:#edf4ff;
+      color:var(--primary-dark);
+      font-size:10px;
+      font-weight:700;
+    }
+
     .member-toolbar {margin:15px 0}
+
     .member-search-wrap {position:relative}
+
     .member-search-wrap i {
       position:absolute;
       left:13px;
@@ -353,7 +537,12 @@
     }
 
     .member-search:focus {border-color:var(--primary)}
-    .member-count {font-size:10px;color:var(--muted);margin-top:9px}
+
+    .member-count {
+      font-size:10px;
+      color:var(--muted);
+      margin-top:9px;
+    }
 
     .member-list {display:grid;gap:10px}
 
@@ -380,10 +569,26 @@
       font-size:16px;
     }
 
-    .member-avatar img {width:100%;height:100%;object-fit:cover}
+    .member-avatar img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
     .member-info {min-width:0;flex:1}
-    .member-info strong {display:block;font-size:12px;overflow-wrap:anywhere}
-    .member-info span {display:block;font-size:10px;color:var(--muted);margin-top:5px}
+
+    .member-info strong {
+      display:block;
+      font-size:12px;
+      overflow-wrap:anywhere;
+    }
+
+    .member-info span {
+      display:block;
+      font-size:10px;
+      color:var(--muted);
+      margin-top:5px;
+    }
 
     .member-status {
       padding:6px 9px;
@@ -395,8 +600,67 @@
       white-space:nowrap;
     }
 
-    .loading-inline {padding:25px;text-align:center;color:var(--muted);font-size:11px}
-    .loading-inline i {margin-right:7px;color:var(--primary)}
+    .loading-inline {
+      padding:25px;
+      text-align:center;
+      color:var(--muted);
+      font-size:11px;
+    }
+
+    .loading-inline i {
+      margin-right:7px;
+      color:var(--primary);
+    }
+
+    .footer {
+      text-align:center;
+      color:#98a5b7;
+      font-size:10px;
+      padding:27px 10px 0;
+    }
+
+    .screen-message {
+      position:fixed;
+      inset:0;
+      z-index:100;
+      background:var(--background);
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      padding:25px;
+    }
+
+    .screen-message i {
+      color:var(--primary);
+      font-size:32px;
+      margin-bottom:17px;
+    }
+
+    .screen-message h2 {
+      font-size:17px;
+      margin-bottom:9px;
+    }
+
+    .screen-message p {
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.7;
+      max-width:370px;
+    }
+
+    .screen-message a {
+      display:inline-block;
+      border-radius:9px;
+      background:var(--primary);
+      color:white;
+      padding:11px 17px;
+      margin-top:17px;
+      font-size:11px;
+    }
+
+    .hidden {display:none!important}
 
     @media(max-width:850px) {
       .content-grid {grid-template-columns:270px minmax(0,1fr)}
@@ -446,7 +710,9 @@
   <div id="page" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon"><i class="fa-solid fa-school"></i></div>
+        <div class="brand-icon">
+          <i class="fa-solid fa-school"></i>
+        </div>
         <span>Absensi Sekolah</span>
       </div>
 
@@ -470,9 +736,11 @@
             RUANG KELAS SISWA
           </div>
           <h1 id="classTitle">Memuat Kelas...</h1>
-          <p>Informasi kelas dan profil keanggotaanmu ditampilkan di sini.</p>
+          <p>Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
         </div>
-        <div class="banner-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="banner-icon">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
       </section>
 
       <div class="content-grid">
@@ -497,7 +765,9 @@
 
             <div class="profile-details">
               <div class="detail-item">
-                <div class="detail-icon"><i class="fa-solid fa-school"></i></div>
+                <div class="detail-icon">
+                  <i class="fa-solid fa-school"></i>
+                </div>
                 <div class="detail-text">
                   <span>Kelas</span>
                   <strong id="studentClass">—</strong>
@@ -505,7 +775,9 @@
               </div>
 
               <div class="detail-item">
-                <div class="detail-icon"><i class="fa-solid fa-hashtag"></i></div>
+                <div class="detail-icon">
+                  <i class="fa-solid fa-hashtag"></i>
+                </div>
                 <div class="detail-text">
                   <span>Nomor Absen</span>
                   <strong id="studentNumber">—</strong>
@@ -513,7 +785,9 @@
               </div>
 
               <div class="detail-item">
-                <div class="detail-icon"><i class="fa-solid fa-user-check"></i></div>
+                <div class="detail-icon">
+                  <i class="fa-solid fa-user-check"></i>
+                </div>
                 <div class="detail-text">
                   <span>Status Keanggotaan</span>
                   <strong id="membershipStatus">Memeriksa...</strong>
@@ -521,7 +795,9 @@
               </div>
 
               <div class="detail-item">
-                <div class="detail-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+                <div class="detail-icon">
+                  <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
                 <div class="detail-text">
                   <span>Guru Pengampu</span>
                   <strong id="teacherName">Belum ditentukan</strong>
@@ -584,18 +860,19 @@
               <h2>Pengumuman Kelas</h2>
               <i class="fa-solid fa-bullhorn" style="color:#c48b36"></i>
             </div>
-            <div class="announcement">
-              <div class="announcement-icon"><i class="fa-solid fa-bell"></i></div>
-              <div>
-                <h3>Belum Ada Pengumuman</h3>
-                <p>Pengumuman dari guru akan ditampilkan setelah fitur tersedia.</p>
+            <div id="announcementList">
+              <div class="loading-inline">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                Memuat pengumuman...
               </div>
             </div>
           </section>
         </div>
       </div>
 
-      <footer class="footer">Sistem Absensi Sekolah &copy; 2026</footer>
+      <footer class="footer">
+        Sistem Absensi Sekolah &copy; 2026
+      </footer>
     </main>
   </div>
 
@@ -616,6 +893,10 @@
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 
+    // ==========================================
+    // ELEMEN DAN VARIABEL
+    // ==========================================
+
     const loadingScreen = document.getElementById("loadingScreen");
     const errorScreen = document.getElementById("errorScreen");
     const page = document.getElementById("page");
@@ -625,12 +906,25 @@
     let dataRingkasan = null;
     let semuaAnggotaKelas = [];
 
+    const cacheData = {
+      materi:null,
+      tugas:null,
+      jadwal:null,
+      pengumuman:null
+    };
+
+
+    // ==========================================
+    // FUNGSI UMUM
+    // ==========================================
 
     function tampilkanError(judul,pesan) {
       loadingScreen.classList.add("hidden");
       page.classList.add("hidden");
+
       document.getElementById("errorTitle").textContent = judul;
       document.getElementById("errorMessage").textContent = pesan;
+
       errorScreen.classList.remove("hidden");
     }
 
@@ -654,6 +948,76 @@
         .replace(/>/g,"&gt;")
         .replace(/"/g,"&quot;")
         .replace(/'/g,"&#039;");
+    }
+
+    function formatTanggal(nilai) {
+      if (!nilai) return "Tanggal belum tersedia";
+
+      let tanggal = null;
+
+      if (typeof nilai.toDate === "function") {
+        tanggal = nilai.toDate();
+      } else if (nilai instanceof Date) {
+        tanggal = nilai;
+      } else if (typeof nilai === "number") {
+        tanggal = new Date(nilai);
+      } else if (typeof nilai === "string") {
+        tanggal = new Date(nilai);
+      }
+
+      if (!tanggal || Number.isNaN(tanggal.getTime())) {
+        return "Tanggal belum tersedia";
+      }
+
+      return new Intl.DateTimeFormat("id-ID", {
+        day:"2-digit",
+        month:"long",
+        year:"numeric"
+      }).format(tanggal);
+    }
+
+    function formatJam(nilai) {
+      if (!nilai) return "—";
+
+      if (typeof nilai === "string") return nilai;
+
+      return String(nilai);
+    }
+
+    function urlAman(nilai) {
+      if (!nilai || typeof nilai !== "string") return "";
+
+      try {
+        const url = new URL(nilai);
+
+        if (url.protocol === "https:" || url.protocol === "http:") {
+          return url.href;
+        }
+
+        return "";
+      } catch {
+        return "";
+      }
+    }
+
+    function tampilkanKosong(ikon,judul,pesan) {
+      tabContent.innerHTML = `
+        <div class="empty-state">
+          <i class="fa-solid ${ikon}"></i>
+          <h4>${amanHTML(judul)}</h4>
+          <p>${amanHTML(pesan)}</p>
+        </div>
+      `;
+    }
+
+    function tampilkanErrorTab(judul,error) {
+      tabContent.innerHTML = `
+        <div class="empty-state">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <h4>${amanHTML(judul)}</h4>
+          <p>${amanHTML(error.code || error.message || "Terjadi kesalahan.")}</p>
+        </div>
+      `;
     }
 
 
@@ -709,6 +1073,368 @@
           <p>Data ditampilkan berdasarkan profil dan kelas yang terhubung dengan akun siswa.</p>
         </div>
       `;
+    }
+
+
+    // ==========================================
+    // PENGAMBILAN DATA BERDASARKAN KELAS
+    // ==========================================
+
+    async function ambilDataKelas(namaKoleksi) {
+      if (!dataRingkasan?.idKelas) {
+        throw new Error("ID kelas tidak ditemukan.");
+      }
+
+      const dataQuery = query(
+        collection(db,namaKoleksi),
+        where("idKelas","==",dataRingkasan.idKelas)
+      );
+
+      const snapshot = await getDocs(dataQuery);
+
+      return snapshot.docs.map(d => ({
+        id:d.id,
+        ...d.data()
+      }));
+    }
+
+
+    // ==========================================
+    // MATERI
+    // ==========================================
+
+    async function tampilkanMateri() {
+      tabContent.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat materi...
+        </div>
+      `;
+
+      try {
+        const data = cacheData.materi ??
+          await ambilDataKelas("materi");
+
+        cacheData.materi = data;
+
+        if (!data.length) {
+          tampilkanKosong(
+            "fa-book",
+            "Belum Ada Materi",
+            "Belum ada materi pembelajaran untuk kelas ini."
+          );
+          return;
+        }
+
+        data.sort((a,b) => {
+          const waktuA = a.dibuatPada?.toMillis?.() || 0;
+          const waktuB = b.dibuatPada?.toMillis?.() || 0;
+          return waktuB - waktuA;
+        });
+
+        tabContent.innerHTML = `
+          <h3>Materi Pembelajaran</h3>
+          <p>Materi yang dibagikan untuk kelas ${amanHTML(dataRingkasan.namaKelas)}.</p>
+
+          <div class="record-list">
+            ${data.map(item => {
+              const judul = item.judulMateri || "Materi tanpa judul";
+              const deskripsi = item.deskripsi || "Tidak ada deskripsi.";
+              const guru = item.namaGuru || "Guru belum dicantumkan";
+              const status = item.statusMateri || "Belum ditentukan";
+              const jenis = item.jenisFile || "File tidak diketahui";
+              const tanggal = formatTanggal(item.dibuatPada);
+              const file = urlAman(item.fileMateri);
+
+              return `
+                <article class="record-card">
+                  <div class="record-top">
+                    <div class="record-title">${amanHTML(judul)}</div>
+                    <span class="status-label">${amanHTML(status)}</span>
+                  </div>
+
+                  <div class="record-description">${amanHTML(deskripsi)}</div>
+
+                  <div class="record-meta">
+                    <span><i class="fa-solid fa-user"></i>${amanHTML(guru)}</span>
+                    <span><i class="fa-solid fa-file"></i>${amanHTML(jenis)}</span>
+                    <span><i class="fa-solid fa-calendar"></i>${amanHTML(tanggal)}</span>
+                  </div>
+
+                  ${
+                    file
+                      ? `<a class="file-link" href="${amanHTML(file)}" target="_blank" rel="noopener noreferrer">
+                          <i class="fa-solid fa-download"></i> Buka Materi
+                        </a>`
+                      : ""
+                  }
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+      } catch(error) {
+        console.error("Gagal memuat materi:",error);
+        tampilkanErrorTab("Gagal Memuat Materi",error);
+      }
+    }
+
+
+    // ==========================================
+    // TUGAS
+    // ==========================================
+
+    async function tampilkanTugas() {
+      tabContent.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat tugas...
+        </div>
+      `;
+
+      try {
+        const data = cacheData.tugas ??
+          await ambilDataKelas("tugas");
+
+        cacheData.tugas = data;
+
+        if (!data.length) {
+          tampilkanKosong(
+            "fa-file-pen",
+            "Belum Ada Tugas",
+            "Belum ada tugas yang diberikan untuk kelas ini."
+          );
+          return;
+        }
+
+        data.sort((a,b) => {
+          const waktuA = a.dibuatPada?.toMillis?.() || 0;
+          const waktuB = b.dibuatPada?.toMillis?.() || 0;
+          return waktuB - waktuA;
+        });
+
+        tabContent.innerHTML = `
+          <h3>Tugas Kelas</h3>
+          <p>Daftar tugas yang diberikan oleh guru.</p>
+
+          <div class="record-list">
+            ${data.map(item => {
+              const judul = item.judulTugas || "Tugas tanpa judul";
+              const deskripsi = item.deskripsiTugas || "Tidak ada deskripsi.";
+              const status = item.statusTugas || "Belum ditentukan";
+              const tanggal = formatTanggal(item.dibuatPada);
+              const batas = formatTanggal(item.batasPengumpulan);
+              const file = urlAman(item.fileTugas);
+
+              return `
+                <article class="record-card">
+                  <div class="record-top">
+                    <div class="record-title">${amanHTML(judul)}</div>
+                    <span class="status-label">${amanHTML(status)}</span>
+                  </div>
+
+                  <div class="record-description">${amanHTML(deskripsi)}</div>
+
+                  <div class="record-meta">
+                    <span><i class="fa-solid fa-calendar-plus"></i>Dibuat: ${amanHTML(tanggal)}</span>
+                    <span><i class="fa-solid fa-clock"></i>Batas: ${amanHTML(batas)}</span>
+                  </div>
+
+                  ${
+                    file
+                      ? `<a class="file-link" href="${amanHTML(file)}" target="_blank" rel="noopener noreferrer">
+                          <i class="fa-solid fa-download"></i> Buka File Tugas
+                        </a>`
+                      : ""
+                  }
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+      } catch(error) {
+        console.error("Gagal memuat tugas:",error);
+        tampilkanErrorTab("Gagal Memuat Tugas",error);
+      }
+    }
+
+
+    // ==========================================
+    // JADWAL PELAJARAN
+    // ==========================================
+
+    async function tampilkanJadwal() {
+      tabContent.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat jadwal...
+        </div>
+      `;
+
+      try {
+        const data = cacheData.jadwal ??
+          await ambilDataKelas("jadwalPelajaran");
+
+        cacheData.jadwal = data;
+
+        if (!data.length) {
+          tampilkanKosong(
+            "fa-calendar-days",
+            "Jadwal Belum Tersedia",
+            "Belum ada jadwal pelajaran untuk kelas ini."
+          );
+          return;
+        }
+
+        const urutanHari = {
+          "senin":1,
+          "selasa":2,
+          "rabu":3,
+          "kamis":4,
+          "jumat":5,
+          "sabtu":6,
+          "minggu":7
+        };
+
+        data.sort((a,b) => {
+          const hariA = urutanHari[String(a.Hari || "").toLowerCase()] || 99;
+          const hariB = urutanHari[String(b.Hari || "").toLowerCase()] || 99;
+
+          if (hariA !== hariB) return hariA - hariB;
+
+          return String(a.jamMulai || "").localeCompare(
+            String(b.jamMulai || "")
+          );
+        });
+
+        tabContent.innerHTML = `
+          <h3>Jadwal Pelajaran</h3>
+          <p>Jadwal kegiatan belajar kelas ${amanHTML(dataRingkasan.namaKelas)}.</p>
+
+          <div class="record-list">
+            ${data.map(item => {
+              const hari = item.Hari || "Hari belum ditentukan";
+              const mapel = item.namaMataPelajaran || "Mata pelajaran belum ditentukan";
+              const mulai = formatJam(item.jamMulai);
+              const selesai = formatJam(item.jamSelesai);
+              const ruang = item.ruangKelas || dataRingkasan.namaKelas;
+              const status = item.statusJadwal || "Belum ditentukan";
+
+              return `
+                <article class="record-card">
+                  <div class="record-top">
+                    <div class="record-title">${amanHTML(mapel)}</div>
+                    <span class="status-label">${amanHTML(status)}</span>
+                  </div>
+
+                  <div class="record-meta">
+                    <span><i class="fa-solid fa-calendar-day"></i>${amanHTML(hari)}</span>
+                    <span><i class="fa-solid fa-clock"></i>${amanHTML(mulai)} - ${amanHTML(selesai)}</span>
+                    <span><i class="fa-solid fa-location-dot"></i>${amanHTML(ruang)}</span>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+      } catch(error) {
+        console.error("Gagal memuat jadwal:",error);
+        tampilkanErrorTab("Gagal Memuat Jadwal",error);
+      }
+    }
+
+
+    // ==========================================
+    // PENGUMUMAN
+    // ==========================================
+
+    async function tampilkanPengumuman() {
+      const wadah = document.getElementById("announcementList");
+
+      wadah.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat pengumuman...
+        </div>
+      `;
+
+      try {
+        const data = cacheData.pengumuman ??
+          await ambilDataKelas("pengumuman");
+
+        cacheData.pengumuman = data;
+
+        if (!data.length) {
+          wadah.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-solid fa-bullhorn"></i>
+              <h4>Belum Ada Pengumuman</h4>
+              <p>Belum ada pengumuman untuk kelas ini.</p>
+            </div>
+          `;
+          return;
+        }
+
+        data.sort((a,b) => {
+          const waktuA = a.dibuatPada?.toMillis?.() || 0;
+          const waktuB = b.dibuatPada?.toMillis?.() || 0;
+          return waktuB - waktuA;
+        });
+
+        wadah.innerHTML = `
+          <div class="announcement-list">
+            ${data.map(item => {
+              const judul =
+                item.Judul_pengumuman ||
+                item.judulPengumuman ||
+                "Pengumuman";
+
+              const isi =
+                item.isiPengumuman ||
+                "Tidak ada isi pengumuman.";
+
+              const pembuat = item.dibuatOleh || "Pengelola";
+              const tanggal = formatTanggal(item.dibuatPada);
+              const status = item.statusPengumuman || "Informasi";
+              const sasaran = item.sasaranPengumuman || "Kelas";
+
+              return `
+                <article class="announcement-item">
+                  <div class="announcement-icon">
+                    <i class="fa-solid fa-bullhorn"></i>
+                  </div>
+
+                  <div class="announcement-content">
+                    <h3>${amanHTML(judul)}</h3>
+                    <p>${amanHTML(isi)}</p>
+
+                    <div class="announcement-meta">
+                      ${amanHTML(pembuat)}
+                      · ${amanHTML(tanggal)}
+                      · ${amanHTML(status)}
+                      · ${amanHTML(sasaran)}
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+      } catch(error) {
+        console.error("Gagal memuat pengumuman:",error);
+
+        wadah.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <h4>Gagal Memuat Pengumuman</h4>
+            <p>${amanHTML(error.code || error.message)}</p>
+          </div>
+        `;
+      }
     }
 
 
@@ -783,6 +1509,7 @@
       input.addEventListener("input",event => {
         const nilai = event.target.value;
         renderAnggota(nilai);
+
         const inputBaru = document.getElementById("cariAnggota");
         inputBaru.focus();
         inputBaru.setSelectionRange(nilai.length,nilai.length);
@@ -794,13 +1521,11 @@
       const kelasId = dataRingkasan?.idKelas;
 
       if (!kelasId) {
-        tabContent.innerHTML = `
-          <div class="empty-state">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <h4>ID Kelas Tidak Ditemukan</h4>
-            <p>Profil siswa belum memiliki ID kelas.</p>
-          </div>
-        `;
+        tampilkanKosong(
+          "fa-circle-exclamation",
+          "ID Kelas Tidak Ditemukan",
+          "Profil siswa belum memiliki ID kelas."
+        );
         return;
       }
 
@@ -831,14 +1556,7 @@
 
       } catch(error) {
         console.error("Gagal memuat anggota:",error);
-
-        tabContent.innerHTML = `
-          <div class="empty-state">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            <h4>Gagal Memuat Anggota</h4>
-            <p>${amanHTML(error.code || error.message)}</p>
-          </div>
-        `;
+        tampilkanErrorTab("Gagal Memuat Anggota",error);
       }
     }
 
@@ -1014,6 +1732,9 @@
         tampilkanHalaman();
         tampilkanRingkasan();
 
+        // Muat pengumuman setelah akses kelas dinyatakan valid.
+        tampilkanPengumuman();
+
       } catch(error) {
         console.error("Kesalahan Ruang Kelas:",error);
 
@@ -1029,30 +1750,6 @@
     // ==========================================
     // NAVIGASI TAB
     // ==========================================
-
-    const isiTab = {
-      materi:{
-        judul:"Materi Pembelajaran",
-        pesan:"Daftar materi yang dibagikan guru akan tersedia di sini.",
-        ikon:"fa-book",
-        kosong:"Belum Ada Materi",
-        keterangan:"Materi pelajaran akan muncul setelah guru mengunggahnya."
-      },
-      tugas:{
-        judul:"Tugas Kelas",
-        pesan:"Informasi tugas yang diberikan guru akan tersedia di sini.",
-        ikon:"fa-file-pen",
-        kosong:"Belum Ada Tugas",
-        keterangan:"Tugas dari guru akan ditampilkan di bagian ini."
-      },
-      jadwal:{
-        judul:"Jadwal Pelajaran",
-        pesan:"Jadwal kegiatan belajar kelas akan tersedia di sini.",
-        ikon:"fa-calendar-days",
-        kosong:"Jadwal Belum Tersedia",
-        keterangan:"Jadwal pelajaran akan ditampilkan setelah fitur dibuat."
-      }
-    };
 
     document.querySelectorAll("[data-tab]").forEach(button => {
       button.addEventListener("click",async () => {
@@ -1074,18 +1771,20 @@
           return;
         }
 
-        const data = isiTab[tabDipilih];
-        if (!data) return;
+        if (tabDipilih === "materi") {
+          await tampilkanMateri();
+          return;
+        }
 
-        tabContent.innerHTML = `
-          <h3>${data.judul}</h3>
-          <p>${data.pesan}</p>
-          <div class="empty-state">
-            <i class="fa-solid ${data.ikon}"></i>
-            <h4>${data.kosong}</h4>
-            <p>${data.keterangan}</p>
-          </div>
-        `;
+        if (tabDipilih === "tugas") {
+          await tampilkanTugas();
+          return;
+        }
+
+        if (tabDipilih === "jadwal") {
+          await tampilkanJadwal();
+          return;
+        }
       });
     });
 
