@@ -397,6 +397,7 @@ function renderClasses() {
           ${editable ? `
             <div class="actions">
               <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Buat / hubungkan folder Drive"><i class="fa-brands fa-google-drive"></i></button>
+              <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Ubah akses siswa">Akses siswa</button>
               <button class="btn-small btn-secondary" data-edit="${safeText(item.id)}"><i class="fa-solid fa-pen"></i></button>
               <button class="btn-small ${active ? "btn-danger" : ""}" data-toggle="${safeText(item.id)}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
             </div>
@@ -410,6 +411,10 @@ function renderClasses() {
     button.addEventListener("click", () =>
       startEdit(button.dataset.edit)
     );
+  });
+
+  document.querySelectorAll("[data-access]").forEach(button => {
+    button.addEventListener("click", () => ubahAksesSiswa(button.dataset.access));
   });
 
   document.querySelectorAll("[data-drive]").forEach(button => {
@@ -535,6 +540,37 @@ $("classForm").addEventListener("submit", async event => {
 });
 
 
+async function ubahAksesSiswa(id) {
+  const item = kelasData.find(x => x.id === id);
+  if (!item || !canManage(item)) throw new Error("Tidak memiliki akses ke kelas ini.");
+  if (!item.driveFolderId) {
+    showMessage("Buat folder Drive kelas terlebih dahulu.", "error");
+    return;
+  }
+  const current = item.driveAccessMode === "writer" ? "writer" : "reader";
+  const next = current === "reader" ? "writer" : "reader";
+  const label = next === "writer" ? "Editor (dapat menambah dan mengubah file)" : "Pembaca (hanya melihat dan mengunduh)";
+  if (!confirm("Ubah akses semua siswa aktif di kelas " + item.namaKelas + " menjadi " + label + "?")) return;
+  try {
+    const members = await getDocs(query(
+      collection(db, "profilAnggotaKelas"),
+      where("idKelas", "==", id)
+    ));
+    const emails = members.docs.map(d => d.data().email).filter(Boolean);
+    const result = await setFolderMemberAccess(item.driveFolderId, emails, next);
+    await updateDoc(doc(kelasRef, id), {
+      driveAccessMode: next,
+      driveAccessUpdatedAt: serverTimestamp(),
+      diperbaruiPada: serverTimestamp()
+    });
+    showMessage("Akses siswa diperbarui. " + result.updated + " izin diubah, " + result.created + " izin baru dibuat.", "success");
+    await loadClasses();
+  } catch (error) {
+    console.error(error);
+    showMessage("Gagal mengubah akses Drive: " + error.message, "error");
+  }
+}
+
 async function buatFolderDrive(id, fromCreate = false) {
   const item = kelasData.find(x => x.id === id);
   if (!item && !fromCreate) throw new Error("Data kelas tidak ditemukan.");
@@ -542,14 +578,16 @@ async function buatFolderDrive(id, fromCreate = false) {
   const button = document.querySelector('[data-drive="' + CSS.escape(id) + '"]');
   if (button) button.disabled = true;
   try {
-    const folder = await createClassFolder(className, id);
+    const folder = item?.driveFolderId
+      ? { folderId: item.driveFolderId, folderName: item.driveFolderName || ("Materi Kelas - " + className), folderUrl: item.driveFolderUrl || ("https://drive.google.com/drive/folders/" + item.driveFolderId) }
+      : await createClassFolder(className, id);
     await updateDoc(doc(kelasRef, id), {
       driveFolderId: folder.folderId,
       driveFolderName: folder.folderName,
       driveFolderUrl: folder.folderUrl,
       driveOwnerUid: currentUser.uid,
       driveOwnerEmail: currentUser.email || "",
-      driveAccessMode: "reader",
+      driveAccessMode: item?.driveAccessMode || "reader",
       driveDibuatPada: serverTimestamp(),
       diperbaruiPada: serverTimestamp()
     });
@@ -558,7 +596,7 @@ async function buatFolderDrive(id, fromCreate = false) {
       where("idKelas", "==", id)
     ));
     const emails = members.docs.map(d => d.data().email).filter(Boolean);
-    const access = await setFolderMemberAccess(folder.folderId, emails, "reader");
+    const access = await setFolderMemberAccess(folder.folderId, emails, item?.driveAccessMode || "reader");
     showMessage("Folder Drive kelas berhasil dibuat. " + access.created + " akses siswa diberikan sebagai pembaca.", "success");
     await loadClasses();
     return folder;
