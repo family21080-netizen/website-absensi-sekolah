@@ -938,7 +938,8 @@
       collection,
       query,
       where,
-      getDocs
+      getDocs,
+      onSnapshot
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 
@@ -954,6 +955,7 @@
     let sudahDiperiksa = false;
     let dataRingkasan = null;
     let semuaAnggotaKelas = [];
+    let hentikanPantauanMateri = null;
 
     const cacheData = {
       materi:null,
@@ -1829,6 +1831,33 @@
         } else if (typeof jumlah === "number") {
           jumlahSiswa = `${jumlah} siswa`;
         }
+
+        if (typeof hentikanPantauanMateri === "function") {
+          hentikanPantauanMateri();
+          hentikanPantauanMateri = null;
+        }
+
+        const materiKelasQuery = query(
+          collection(db, "materi"),
+          where("idKelas", "==", profil.idKelas)
+        );
+
+        hentikanPantauanMateri = onSnapshot(
+          materiKelasQuery,
+          snapshot => {
+            cacheData.materi = snapshot.docs.map(item => ({
+              id: item.id,
+              ...item.data()
+            }));
+            const tabMateriAktif = document.querySelector('[data-tab="materi"]');
+            if (tabMateriAktif && tabMateriAktif.classList.contains("active")) {
+              tampilkanMateri();
+            }
+          },
+          error => {
+            console.error("Pantauan materi realtime gagal:", error);
+          }
+        );
 
         dataRingkasan = {
           idKelas:profil.idKelas,
