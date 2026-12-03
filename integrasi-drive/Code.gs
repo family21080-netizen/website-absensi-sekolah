@@ -8,7 +8,7 @@
 const CONFIG = Object.freeze({
   PROJECT_ID: "website-absensi-2ec99",
   API_KEY: "AIzaSyAihfDaXPkFg55muOccKVWn4lv6WxUuIiQ",
-  ROOT_FOLDER_ID: "1Lyn5fWlj5pkXYSQ5S2f3q7T_sh7wX1GR",
+  ROOT_FOLDER_ID: "18k_1hQi2HU8F70A9PDCm2we2VIZU_LuZ",
   MAX_BYTES: 5 * 1024 * 1024 * 1024 * 1024,
   ALLOWED_MIME: [
     "application/pdf",
