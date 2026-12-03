@@ -151,7 +151,8 @@ $("uploadBtn").addEventListener("click",async()=>{
    mimeType:uploaded.mimeType,ukuranFile:uploaded.size,
    fileMateri:uploaded.webViewLink,driveFileId:uploaded.id,
    driveFolderId:kelas.driveFolderId,
-   pengunggahUid:userAktif.uid,pengunggahEmail:userAktif.email||"",
+   diunggahOleh:userAktif.uid,
+    pengunggahUid:userAktif.uid,pengunggahEmail:userAktif.email||"",
    namaGuru:profil.namaLengkap||profil["Nama lengkap "]||userAktif.displayName||"Guru",
    dibuatPada:serverTimestamp()
   };
