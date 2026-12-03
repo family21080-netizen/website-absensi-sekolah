@@ -86,13 +86,13 @@ function closeSidebar(){sidebar.classList.remove("open");overlay.classList.remov
 $("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
 overlay.addEventListener("click",closeSidebar);
 document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",closeSidebar));
-function teacherName(uid){const t=teachers.find(x=>x.uid===uid);return t?(t.namaLengkap||t.email||"Guru"):"Guru tidak ditemukan";}
+function teacherName(uid){const t=teachers.find(x=>x.uid===uid);return t?(t.namaLengkap||t["Nama lengkap "]||t.email||"Guru"):"Guru tidak ditemukan";}
 function render(){
  if(!classes.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada kelas. Buat kelas terlebih dahulu melalui Manajemen Kelas.</td></tr>';return;}
  if(!teachers.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada akun Guru aktif. Setujui pendaftaran Guru terlebih dahulu.</td></tr>';return;}
  $("classTable").innerHTML=classes.map(c=>{
   const assigned=c.guruPengampu||"";
-  const options='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>'<option value="'+escapeHTML(t.uid)+'" '+(assigned===t.uid?'selected':'')+'>'+escapeHTML(t.namaLengkap||t.email||t.uid)+'</option>').join("");
+  const options='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>'<option value="'+escapeHTML(t.uid)+'" '+(assigned===t.uid?'selected':'')+'>'+escapeHTML(t.namaLengkap||t["Nama lengkap "]||t.email||t.uid)+'</option>').join("");
   return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select data-teacher-for="'+escapeHTML(c.id)+'">'+options+'</select><button class="btn btn-primary" data-save="'+escapeHTML(c.id)+'"><i class="fa-solid fa-floppy-disk"></i>Simpan</button></div></td></tr>';
  }).join("");
  document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>saveAssignment(b.dataset.save,b)));
@@ -110,7 +110,7 @@ async function loadData(){
    const roles=Array.isArray(u.peran)?u.peran:[u.peran];
    const status=String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase();
    return roles.includes("guru")&&status==="aktif";
-  }).sort((a,b)=>String(a.namaLengkap||a.email||"").localeCompare(String(b.namaLengkap||b.email||""),"id"));
+  }).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
   $("summary").textContent=classes.length+" kelas · "+teachers.length+" Guru aktif";
   render();
  }catch(e){
