@@ -31,9 +31,20 @@ function loadGoogleIdentity() {
   return gisPromise;
 }
 
+// Muat Google Identity Services lebih awal saat halaman dibuka.
+ // Dengan begitu, permintaan token saat tombol Drive ditekan tidak perlu
+ // menunggu unduhan skrip eksternal terlebih dahulu.
+export function prepareDriveConnection() {
+  return loadGoogleIdentity();
+}
+
 export async function getDriveAccessToken(forcePrompt = false) {
   ensureConfigured();
-  await loadGoogleIdentity();
+  // Hindari await jika GIS sudah siap agar requestAccessToken dapat
+  // dipanggil langsung dalam konteks klik pengguna.
+  if (!window.google?.accounts?.oauth2) {
+    await loadGoogleIdentity();
+  }
   if (!forcePrompt && accessToken && Date.now() < tokenExpiresAt - 60000) {
     return accessToken;
   }
