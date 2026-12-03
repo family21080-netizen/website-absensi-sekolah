@@ -272,7 +272,7 @@ th {color:var(--muted);font-weight:bold}
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
-import { createClassFolder, setFolderMemberAccess } from "./js/google-drive.js";
+import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess } from "./js/google-drive.js";
 
 import {
   onAuthStateChanged
@@ -518,14 +518,18 @@ $("classForm").addEventListener("submit", async event => {
         diperbaruiPada: serverTimestamp()
       });
 
-      showMessage("Ruang kelas berhasil dibuat. Menyiapkan folder Google Drive...", "success");
       $("classForm").reset();
       $("kapasitas").value = 50;
-      try {
-        await buatFolderDrive(newClass.id, true);
-      } catch (driveError) {
-        console.error("Folder Drive belum dibuat:", driveError);
-        showMessage("Kelas sudah tersimpan, tetapi folder Drive belum dibuat: " + driveError.message + ". Gunakan tombol Drive pada daftar kelas setelah OAuth dikonfigurasi.");
+      if (currentRole.includes("guru") && !isManager()) {
+        showMessage("Kelas berhasil dibuat. Menyiapkan folder Google Drive milik akun guru...", "success");
+        try {
+          await buatFolderDrive(newClass.id, true);
+        } catch (driveError) {
+          console.error("Folder Drive belum dibuat:", driveError);
+          showMessage("Kelas sudah tersimpan, tetapi folder Drive belum dibuat: " + driveError.message + ". Periksa konfigurasi OAuth lalu tekan tombol Drive pada kelas.");
+        }
+      } else {
+        showMessage("Kelas berhasil dibuat. Setelah guru pengampu ditetapkan, guru tersebut harus membuat folder Drive dari akunnya sendiri.", "success");
       }
     }
 
@@ -543,6 +547,7 @@ $("classForm").addEventListener("submit", async event => {
 async function ubahAksesSiswa(id) {
   const item = kelasData.find(x => x.id === id);
   if (!item || !canManage(item)) throw new Error("Tidak memiliki akses ke kelas ini.");
+  if (item.driveOwnerUid !== currentUser.uid) throw new Error("Hanya guru pemilik folder Drive yang dapat mengubah izin berbagi. Minta guru pemilik folder melakukan perubahan.");
   if (!item.driveFolderId) {
     showMessage("Buat folder Drive kelas terlebih dahulu.", "error");
     return;
@@ -575,9 +580,19 @@ async function buatFolderDrive(id, fromCreate = false) {
   const item = kelasData.find(x => x.id === id);
   if (!item && !fromCreate) throw new Error("Data kelas tidak ditemukan.");
   const className = item?.namaKelas || $("namaKelas").value.trim();
+  if (item?.driveFolderId && item.driveOwnerUid !== currentUser.uid) {
+    throw new Error("Folder kelas ini dimiliki akun guru lain. Setiap guru harus mengelola folder Drive miliknya sendiri.");
+  }
+  if (!currentRole.includes("guru") || (!isManager() && item && item.guruPengampu !== currentUser.uid && item.dibuatOleh !== currentUser.uid)) {
+    throw new Error("Folder Drive harus dibuat oleh guru yang ditugaskan pada kelas ini.");
+  }
   const button = document.querySelector('[data-drive="' + CSS.escape(id) + '"]');
   if (button) button.disabled = true;
   try {
+    const driveEmail = await getDriveAccountEmail();
+    if (currentUser.email && driveEmail !== currentUser.email.toLowerCase()) {
+      throw new Error("Akun Drive yang dipilih berbeda dari email login guru. Pilih akun Google yang sama dengan akun guru.");
+    }
     const folder = item?.driveFolderId
       ? { folderId: item.driveFolderId, folderName: item.driveFolderName || ("Materi Kelas - " + className), folderUrl: item.driveFolderUrl || ("https://drive.google.com/drive/folders/" + item.driveFolderId) }
       : await createClassFolder(className, id);
@@ -586,7 +601,7 @@ async function buatFolderDrive(id, fromCreate = false) {
       driveFolderName: folder.folderName,
       driveFolderUrl: folder.folderUrl,
       driveOwnerUid: currentUser.uid,
-      driveOwnerEmail: currentUser.email || "",
+      driveOwnerEmail: driveEmail,
       driveAccessMode: item?.driveAccessMode || "reader",
       driveDibuatPada: serverTimestamp(),
       diperbaruiPada: serverTimestamp()
@@ -597,7 +612,7 @@ async function buatFolderDrive(id, fromCreate = false) {
     ));
     const emails = members.docs.map(d => d.data().email).filter(Boolean);
     const access = await setFolderMemberAccess(folder.folderId, emails, item?.driveAccessMode || "reader");
-    showMessage("Folder Drive kelas berhasil dibuat. " + access.created + " akses siswa diberikan sebagai pembaca.", "success");
+    showMessage("Folder Drive kelas siap. " + access.created + " izin siswa baru diberikan; mode akses: " + (item?.driveAccessMode === "writer" ? "Editor" : "Pembaca") + ".", "success");
     await loadClasses();
     return folder;
   } finally {
