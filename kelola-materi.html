@@ -55,12 +55,12 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
   <div class="grid">
     <section class="card">
       <h2><i class="fa-solid fa-cloud-arrow-up"></i> Unggah Materi Baru</h2>
-      <p class="hint">Pilih kelas, lengkapi informasi materi, lalu unggah berkas. Maksimum ukuran berkas 2 GB. Unggahan dikirim langsung ke Google Drive secara bertahap.</p>
+      <p class="hint">Pilih kelas, lengkapi informasi materi, lalu unggah berkas. Maksimum 5 TB per berkas (mengikuti batas Google Drive dan kapasitas akun). Unggahan dikirim langsung ke Google Drive secara bertahap.</p>
       <form id="materiForm">
         <div class="field"><label for="kelas">Kelas tujuan</label><select id="kelas" required><option value="">Memuat daftar kelas...</option></select><small>Guru hanya dapat memilih kelas yang ditugaskan kepadanya.</small></div>
         <div class="field"><label for="judul">Judul materi</label><input id="judul" maxlength="120" required placeholder="Contoh: Dasar-Dasar Jaringan Komputer"></div>
         <div class="field"><label for="deskripsi">Deskripsi</label><textarea id="deskripsi" maxlength="1500" placeholder="Tuliskan ringkasan atau petunjuk materi..."></textarea></div>
-        <div class="field"><label for="file">Berkas materi</label><input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png" required><small>Format: PDF, Word, PowerPoint, Excel, JPG, atau PNG. Batas 2 GB per berkas.</small></div>
+        <div class="field"><label for="file">Berkas materi</label><input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png" required><small>Format: PDF, Word, PowerPoint, Excel, JPG, atau PNG. Maksimum 5 TB per berkas. Kapasitas penyimpanan akun Google Drive harus mencukupi.</small></div>
         <div class="progress" id="progress"><span id="progressBar"></span></div>
         <div class="actions"><button class="btn" id="submitBtn" type="submit"><i class="fa-solid fa-upload"></i> Unggah Materi</button><button class="btn secondary" type="reset">Bersihkan</button></div>
       </form>
@@ -82,7 +82,7 @@ const $ = id => document.getElementById(id);
 const DRIVE_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxnuBhjHEDmjiYzQqDrPnns8d2-xrV0JgzpMwNA29jx_gGJIwHLcfP6u9X5N3Ztss6MOg/exec";
 const kelasRef = collection(db,"sekolah","utama","kelas");
 const materiRef = collection(db,"materi");
-const maxBytes = 2 * 1024 * 1024 * 1024;
+const maxBytes = 5 * 1024 * 1024 * 1024 * 1024;
 const chunkBytes = 8 * 1024 * 1024;
 const allowed = new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","image/jpeg","image/png"]);
 let userAktif = null, profilAktif = null, roles = [], kelasTersedia = [];
@@ -228,7 +228,7 @@ $("materiForm").addEventListener("submit",async e=>{
  if(!kelas){pesan("Pilih kelas aktif yang dapat kamu kelola.");return;}
  if(!judul){pesan("Judul materi wajib diisi.");return;}
  if(!file){pesan("Pilih berkas materi terlebih dahulu.");return;}
- if(file.size>maxBytes){pesan("Ukuran berkas melebihi batas 2 GB.");return;}
+ if(file.size>maxBytes){pesan("Ukuran berkas melebihi batas maksimum Google Drive, yaitu 5 TB.");return;}
  if(!allowed.has(file.type)){pesan("Jenis berkas tidak didukung. Gunakan PDF, Office, JPG, atau PNG.");return;}
  $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="8%";
  try{
