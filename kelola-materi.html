@@ -48,22 +48,20 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 </aside>
 <main class="main">
   <header class="top">
-    <div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah dan bagikan materi ke kelas yang menjadi tanggung jawabmu.</p></div>
+    <div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Buka folder Drive kelas dan pantau materi yang sudah tersinkron.</p></div>
     <div class="account" id="accountInfo">Memeriksa akun...</div>
   </header>
   <div id="notice" class="notice"></div>
   <div class="grid">
     <section class="card">
-      <h2><i class="fa-solid fa-cloud-arrow-up"></i> Unggah Materi Baru</h2>
-      <p class="hint">Pilih kelas, lengkapi informasi materi, lalu unggah berkas. Maksimum 5 TB per berkas (mengikuti batas Google Drive dan kapasitas akun). Unggahan dikirim langsung ke Google Drive secara bertahap.</p>
+      <h2><i class="fa-brands fa-google-drive"></i> Unggah melalui Google Drive</h2>
+      <p class="hint">Pilih kelas lalu buka folder Google Drive. Unggah file langsung di Google Drive. Website akan mendeteksi file baru dan mencatatnya ke ruang kelas secara otomatis.</p>
       <form id="materiForm">
-        <div class="field"><label for="kelas">Kelas tujuan</label><select id="kelas" required><option value="">Memuat daftar kelas...</option></select><small>Guru hanya dapat memilih kelas yang ditugaskan kepadanya.</small></div>
-        <div class="field"><label for="judul">Judul materi</label><input id="judul" maxlength="120" required placeholder="Contoh: Dasar-Dasar Jaringan Komputer"></div>
-        <div class="field"><label for="deskripsi">Deskripsi</label><textarea id="deskripsi" maxlength="1500" placeholder="Tuliskan ringkasan atau petunjuk materi..."></textarea></div>
-        <div class="field"><label for="file">Berkas materi</label><input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png" required><small>Format: PDF, Word, PowerPoint, Excel, JPG, atau PNG. Maksimum 5 TB per berkas. Kapasitas penyimpanan akun Google Drive harus mencukupi.</small></div>
-        <div class="progress" id="progress"><span id="progressBar"></span></div>
-        <div class="actions"><button class="btn" id="submitBtn" type="submit"><i class="fa-solid fa-upload"></i> Unggah Materi</button><button class="btn secondary" type="reset">Bersihkan</button></div>
+        <div class="field"><label for="kelas">Kelas tujuan</label><select id="kelas" required><option value="">Memuat daftar kelas...</option></select><small>Folder yang dibuka sudah ditautkan ke kelas yang dipilih. Jangan memindahkan file ke folder kelas lain.</small></div>
+        <div class="actions"><button class="btn" id="submitBtn" type="submit"><i class="fa-brands fa-google-drive"></i> Buka Folder Google Drive</button></div>
       </form>
+      <div id="driveInstructions" class="hint" style="margin-top:16px">Setelah folder terbuka, unggah file yang didukung: PDF, Word, PowerPoint, Excel, JPG, atau PNG. Sinkronisasi website berjalan otomatis di server, termasuk saat tidak ada pengguna yang membuka website.</div>
+      <div id="syncNotice" class="notice" style="margin-top:14px"></div>
     </section>
     <section class="card">
       <h2><i class="fa-solid fa-folder-open"></i> Materi yang Diunggah</h2>
@@ -82,11 +80,6 @@ const $ = id => document.getElementById(id);
 const DRIVE_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxibIew6a_Sl-iPGctBZt9h6SGckPFWKjhSGqvI9f435DsFxR-XciB78KGX-5IUuDjYAQ/exec";
 const kelasRef = collection(db,"sekolah","utama","kelas");
 const materiRef = collection(db,"materi");
-const maxBytes = 5 * 1024 * 1024 * 1024 * 1024;
-const batasSekaliKirim = 500 * 1024 * 1024;
-const maksimalPotongan = 1024 * 1024 * 1024;
-const kelipatanChunkDrive = 256 * 1024;
-const allowed = new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","image/jpeg","image/png"]);
 let userAktif = null, profilAktif = null, roles = [], kelasTersedia = [];
 
 function pesan(teks,jenis="error"){const el=$("notice");el.textContent=teks;el.className="notice show "+jenis;}
@@ -228,44 +221,58 @@ async function unggahLangsungKeDrive(sessionUrl,file){
  if(!hasil)throw new Error("Google Drive belum mengonfirmasi penyelesaian unggahan.");
  return hasil;
 }
-$("materiForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const kelas=kelasTersedia.find(k=>k.id===$("kelas").value);
- const judul=$("judul").value.trim(),deskripsi=$("deskripsi").value.trim(),file=$("file").files[0];
- if(!kelas){pesan("Pilih kelas aktif yang dapat kamu kelola.");return;}
- if(!judul){pesan("Judul materi wajib diisi.");return;}
- if(!file){pesan("Pilih berkas materi terlebih dahulu.");return;}
- if(file.size>maxBytes){pesan("Ukuran berkas melebihi batas maksimum Google Drive, yaitu 5 TB.");return;}
- if(!allowed.has(file.type)){pesan("Jenis berkas tidak didukung. Gunakan PDF, Office, JPG, atau PNG.");return;}
- $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="0%";
+function bukaFolderDrive(payload){
+ return new Promise((resolve,reject)=>{
+  const requestId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(16).slice(2);
+  payload.requestId=requestId;
+  const frame=document.createElement("iframe");
+  const frameName="driveFolderFrame_"+requestId.replace(/[^a-zA-Z0-9]/g,"");
+  frame.name=frameName;frame.style.display="none";
+  const form=document.createElement("form");
+  form.method="POST";form.action=DRIVE_WEB_APP_URL;form.target=frameName;
+  const field=document.createElement("input");
+  field.type="hidden";field.name="payload";field.value=JSON.stringify(payload);
+  form.appendChild(field);
+  let selesai=false;
+  const timer=setTimeout(()=>finish(new Error("Server tidak merespons. Coba lagi.")),60000);
+  function finish(error,value){
+   if(selesai)return;selesai=true;clearTimeout(timer);
+   window.removeEventListener("message",onMessage);form.remove();frame.remove();
+   error?reject(error):resolve(value);
+  }
+  function onMessage(event){
+   const data=event.data;
+   if(!data||data.source!=="absensi-drive-upload"||data.requestId!==requestId)return;
+   if(data.result?.ok)finish(null,data.result);
+   else finish(new Error(data.result?.message||"Folder Drive gagal disiapkan."));
+  }
+  window.addEventListener("message",onMessage);
+  document.body.append(frame,form);form.submit();
+ });
+}
+
+$("materiForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const kelas=kelasTersedia.find(item=>item.id===$("kelas").value);
+ if(!kelas){pesan("Pilih kelas aktif terlebih dahulu.");return;}
+ const tab=window.open("about:blank","_blank");
+ $("submitBtn").disabled=true;
+ pesan("Memeriksa izin dan menyiapkan folder Google Drive...","success");
  try{
-   pesan("Memverifikasi akun dan menyiapkan sesi Google Drive...","success");
-   const idToken=await userAktif.getIdToken(true);
-   const mulai=await kirimKeDrive({
-     action:"start",idToken,uid:userAktif.uid,idKelas:kelas.id,
-     judulMateri:judul,deskripsi,fileName:file.name,
-     mimeType:file.type,fileSize:file.size
-   });
-   if(!mulai.sessionId||!mulai.sessionUrl)throw new Error("Sesi unggahan Google Drive tidak berhasil dibuat.");
-   const driveFile=await unggahLangsungKeDrive(mulai.sessionUrl,file);
-   if(!driveFile||!driveFile.id)throw new Error("Google Drive tidak mengembalikan ID berkas.");
-   pesan("Berkas selesai dikirim. Menyimpan izin akses dan data materi...","success");
-   const tokenSelesai=await userAktif.getIdToken(true);
-   const result=await kirimKeDrive({
-     action:"finish",idToken:tokenSelesai,uid:userAktif.uid,
-     sessionId:mulai.sessionId,driveFileId:driveFile.id,fileSize:file.size
-   });
-   if(!result||!result.ok)throw new Error(result?.message||"Metadata materi gagal disimpan.");
-   $("progressBar").style.width="100%";
-   pesan("Materi berhasil disimpan ke Google Drive dan Firestore. "+result.fileName,"success");
-   $("materiForm").reset();
-   await muatMateri();
- }catch(err){
-   console.error("Unggah Google Drive gagal:",err);
-   pesan("Gagal mengunggah materi: "+(err.message||err.code||"Kesalahan tidak diketahui"));
+  const idToken=await userAktif.getIdToken();
+  const result=await bukaFolderDrive({
+   action:"folder",idToken,uid:userAktif.uid,idKelas:kelas.id
+  });
+  if(!result.folderUrl)throw new Error("Tautan folder tidak diterima dari server.");
+  if(tab&&!tab.closed)tab.location.href=result.folderUrl;
+  else window.location.href=result.folderUrl;
+  pesan("Folder kelas "+(kelas.namaKelas||"") +" berhasil disiapkan. Unggah file melalui Google Drive. Sinkronisasi berjalan otomatis di server.","success");
+ }catch(error){
+  if(tab&&!tab.closed)tab.close();
+  console.error("Gagal membuka folder Drive:",error);
+  pesan("Tidak dapat membuka folder: "+(error.message||"Kesalahan tidak diketahui"));
  }finally{
-   $("submitBtn").disabled=false;
-   setTimeout(()=>{$("progress").classList.remove("show");$("progressBar").style.width="0";},1000);
+  $("submitBtn").disabled=false;
  }
 });
 onAuthStateChanged(auth,async user=>{
