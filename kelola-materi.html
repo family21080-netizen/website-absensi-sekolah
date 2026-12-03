@@ -76,11 +76,10 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 <script type="module">
 import { auth, db, app } from "./js/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-storage.js";
+import { collection, doc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-const storage = getStorage(app);
+const DRIVE_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxnuBhjHEDmjiYzQqDrPnns8d2-xrV0JgzpMwNA29jx_gGJIwHLcfP6u9X5N3Ztss6MOg/exec";
 const kelasRef = collection(db,"sekolah","utama","kelas");
 const materiRef = collection(db,"materi");
 const maxBytes = 20 * 1024 * 1024;
@@ -124,40 +123,82 @@ async function muatMateri(){
    }).join(""):'<div class="empty"><i class="fa-solid fa-folder-open"></i>Belum ada materi yang diunggah ke kelas yang kamu kelola.</div>';
  }catch(e){console.error(e);$("materiList").innerHTML='<div class="empty">Gagal memuat daftar materi. '+aman(e.code||e.message)+'</div>';}
 }
+function kirimKeDrive(payload){
+ return new Promise((resolve,reject)=>{
+   const requestId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(16).slice(2);
+   payload.requestId=requestId;
+   const frame=document.createElement("iframe");
+   const frameName="driveUploadFrame_"+requestId.replace(/[^a-zA-Z0-9]/g,"");
+   frame.name=frameName;
+   frame.style.display="none";
+   const form=document.createElement("form");
+   form.method="POST";form.action=DRIVE_WEB_APP_URL;form.target=frameName;
+   const field=document.createElement("input");
+   field.type="hidden";field.name="payload";field.value=JSON.stringify(payload);
+   form.appendChild(field);
+   let selesai=false;
+   const timer=setTimeout(()=>finish(new Error("Waktu unggah habis. Periksa koneksi dan coba lagi.")),150000);
+   function finish(error,value){
+     if(selesai)return;selesai=true;clearTimeout(timer);
+     window.removeEventListener("message",onMessage);
+     form.remove();frame.remove();
+     error?reject(error):resolve(value);
+   }
+   function onMessage(event){
+     const data=event.data;
+     if(!data||data.source!=="absensi-drive-upload"||data.requestId!==requestId)return;
+     if(data.result?.ok)finish(null,data.result);
+     else finish(new Error(data.result?.message||"Apps Script gagal memproses unggahan."));
+   }
+   window.addEventListener("message",onMessage);
+   document.body.append(frame,form);
+   form.submit();
+ });
+}
+function bacaFileBase64(file){
+ return new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onerror=()=>reject(new Error("Berkas tidak dapat dibaca oleh perangkat."));
+   reader.onload=()=>{
+     const result=String(reader.result||"");
+     const comma=result.indexOf(",");
+     if(comma<0)return reject(new Error("Format data berkas tidak valid."));
+     resolve(result.slice(comma+1));
+   };
+   reader.readAsDataURL(file);
+ });
+}
 $("materiForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const kelas=kelasTersedia.find(k=>k.id===$("kelas").value);
- const judul=$("judul").value.trim(), deskripsi=$("deskripsi").value.trim(), file=$("file").files[0];
+ const judul=$("judul").value.trim(),deskripsi=$("deskripsi").value.trim(),file=$("file").files[0];
  if(!kelas){pesan("Pilih kelas aktif yang dapat kamu kelola.");return;}
  if(!judul){pesan("Judul materi wajib diisi.");return;}
  if(!file){pesan("Pilih berkas materi terlebih dahulu.");return;}
  if(file.size>maxBytes){pesan("Ukuran berkas melebihi batas 20 MB.");return;}
  if(!allowed.has(file.type)){pesan("Jenis berkas tidak didukung. Gunakan PDF, Office, JPG, atau PNG.");return;}
- const ext=(file.name.split(".").pop()||"file").toLowerCase().replace(/[^a-z0-9]/g,"");
- const safeName=judul.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)||"materi";
- const objectPath="materi/"+kelas.id+"/"+userAktif.uid+"/"+Date.now()+"-"+safeName+"."+ext;
- const objectRef=ref(storage,objectPath);
- $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="15%";
- let uploaded=false;
+ $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="8%";
  try{
-   await uploadBytes(objectRef,file,{contentType:file.type,customMetadata:{uploadedBy:userAktif.uid,idKelas:kelas.id}});
-   uploaded=true;$("progressBar").style.width="75%";
-   const url=await getDownloadURL(objectRef);
-   const namaGuru=profilAktif.namaLengkap||profilAktif["Nama lengkap "]||userAktif.displayName||"Guru";
-   const jenisFile=(file.name.split(".").pop()||"File").toUpperCase();
-   await addDoc(materiRef,{idKelas:kelas.id,judulMateri:judul,deskripsi,namaGuru,statusMateri:"aktif",jenisFile,fileMateri:url,namaFile:file.name,pathStorage:objectPath,ukuranFile:file.size,diunggahOleh:userAktif.uid,dibuatPada:serverTimestamp()});
-   $("progressBar").style.width="100%";pesan("Materi berhasil diunggah dan disimpan untuk kelas "+kelas.namaKelas+".","success");
-   $("materiForm").reset();await muatMateri();
+   pesan("Membaca berkas sebelum dikirim ke Google Drive...","success");
+   const fileBase64=await bacaFileBase64(file);
+   $("progressBar").style.width="25%";
+   const idToken=await userAktif.getIdToken(true);
+   const result=await kirimKeDrive({
+     idToken,uid:userAktif.uid,idKelas:kelas.id,
+     judulMateri:judul,deskripsi,fileName:file.name,
+     mimeType:file.type,fileBase64
+   });
+   $("progressBar").style.width="100%";
+   pesan("Materi berhasil disimpan ke Google Drive dan metadata Firestore. "+result.fileName,"success");
+   $("materiForm").reset();
+   await muatMateri();
  }catch(err){
-   console.error("Unggah materi gagal:",err);
-   if(uploaded){try{await deleteObject(objectRef);}catch(cleanErr){console.warn("Pembersihan file gagal:",cleanErr);}}
-   const code=err.code||"";
-   let detail=err.message||"Terjadi kesalahan.";
-   if(code==="storage/unauthorized")detail="Firebase Storage menolak unggahan. Periksa Storage Rules.";
-   if(code==="storage/bucket-not-found")detail="Bucket Firebase Storage belum tersedia atau konfigurasi bucket salah.";
-   if(code==="permission-denied")detail="Firestore menolak penyimpanan metadata. Periksa Firestore Rules untuk koleksi materi.";
-   pesan("Gagal mengunggah materi: "+detail);
- }finally{$("submitBtn").disabled=false;setTimeout(()=>{$("progress").classList.remove("show");$("progressBar").style.width="0";},900);}
+   console.error("Unggah Google Drive gagal:",err);
+   pesan("Gagal mengunggah materi: "+(err.message||err.code||"Kesalahan tidak diketahui"));
+ }finally{
+   $("submitBtn").disabled=false;
+   setTimeout(()=>{$("progress").classList.remove("show");$("progressBar").style.width="0";},1000);
+ }
 });
 onAuthStateChanged(auth,async user=>{
  if(!user){pesan("Silakan login terlebih dahulu.");$("accountInfo").textContent="Belum login";return;}
