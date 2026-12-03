@@ -332,13 +332,11 @@ function finishUpload_(request) {
       fileUrl: file.getUrl()
     };
   } catch (error) {
-    try {
-      file.setTrashed(true);
-    } catch (cleanupError) {
-      console.error("Gagal membersihkan file setelah proses gagal: " + cleanupError);
-    }
+    // Jangan menghapus file Drive jika penulisan metadata gagal.
+    // File dipertahankan agar sinkronisasi latar belakang dapat memulihkannya.
+    console.error("File Drive dipertahankan; metadata gagal: " + safeMessage_(error));
     throw new Error(
-      "Berkas sudah diunggah tetapi penyimpanan metadata gagal. " +
+      "Berkas sudah diunggah tetapi penyimpanan metadata gagal. File tetap aman di Drive. " +
       safeMessage_(error)
     );
   }
@@ -562,9 +560,35 @@ function ensureClassFolderAccess_(folder, classId, emails) {
     if (email) knownAccess[email] = true;
   });
 
-  Object.keys(desired).forEach(function(email) {
-    if (!knownAccess[email]) folder.addViewer(email);
+  var missingEmails = Object.keys(desired).filter(function(email) {
+    return !knownAccess[email];
   });
+  if (missingEmails.length) {
+    var oauthToken = ScriptApp.getOAuthToken();
+    var requests = missingEmails.map(function(email) {
+      return {
+        url: "https://www.googleapis.com/drive/v3/files/" +
+          encodeURIComponent(folder.getId()) +
+          "/permissions?supportsAllDrives=true&sendNotificationEmail=false&fields=id",
+        method: "post",
+        contentType: "application/json",
+        headers: { Authorization: "Bearer " + oauthToken },
+        payload: JSON.stringify({ type: "user", role: "reader", emailAddress: email }),
+        muteHttpExceptions: true
+      };
+    });
+    for (var offset = 0; offset < requests.length; offset += 20) {
+      var batch = requests.slice(offset, offset + 20);
+      var responses = UrlFetchApp.fetchAll(batch);
+      responses.forEach(function(response, index) {
+        var status = response.getResponseCode();
+        if (status !== 200 && status !== 201 && status !== 409) {
+          console.warn("Izin Drive untuk anggota gagal (" + status + "): " +
+            missingEmails[offset + index] + " " + safeMessage_(response.getContentText()));
+        }
+      });
+    }
+  }
 
   // Cabut izin langsung yang pernah dikelola sistem jika siswa sudah keluar kelas.
   previous.forEach(function(email) {
