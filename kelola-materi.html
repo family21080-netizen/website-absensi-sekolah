@@ -192,7 +192,7 @@ async function unggahLangsungKeDrive(sessionUrl,file){
      }
      if(response.status===308){
        const next=bacaRangeDiterima(response);
-       start=next===null?end:next;
+       start=next===null?0:next;
        percobaan=0;
      }else if(response.status>=500){
        const status=await cekStatusUpload(sessionUrl,file.size);
