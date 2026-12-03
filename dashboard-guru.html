@@ -799,7 +799,7 @@
         const data = profilSnap.data();
         const peran = Array.isArray(data.peran) ? data.peran : [];
 
-        const akunAktif = data.statusAkun === "aktif";
+        const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
 
         const guruBiasa = peran.includes("guru");
         const pengembang = peran.includes("developer_admin");
