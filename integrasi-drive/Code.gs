@@ -9,7 +9,7 @@ const CONFIG = Object.freeze({
   PROJECT_ID: "website-absensi-2ec99",
   API_KEY: "AIzaSyAihfDaXPkFg55muOccKVWn4lv6WxUuIiQ",
   ROOT_FOLDER_ID: "18k_1hQi2HU8F70A9PDCm2we2VIZU_LuZ",
-  MAX_BYTES: 2 * 1024 * 1024 * 1024,
+  MAX_BYTES: 5 * 1024 * 1024 * 1024 * 1024,
   ALLOWED_MIME: [
     "application/pdf",
     "application/msword",
@@ -73,7 +73,7 @@ function startUploadSession_(request) {
     throw new Error("Data unggahan belum lengkap.");
   }
   if (fileSize < 1 || fileSize > CONFIG.MAX_BYTES) {
-    throw new Error("Ukuran berkas harus 1 byte sampai 2 GB.");
+    throw new Error("Ukuran berkas harus 1 byte sampai 5 TB, dan kapasitas Google Drive harus mencukupi.");
   }
   if (title.length > 120 || description.length > 1500) {
     throw new Error("Judul atau deskripsi terlalu panjang.");
