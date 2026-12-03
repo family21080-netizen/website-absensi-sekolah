@@ -540,7 +540,7 @@ function ensureClassFolderAccess_(folder, classId, emails) {
   var desired = {};
   emails.forEach(function(email) {
     var normalized = String(email || "").trim().toLowerCase();
-    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
       desired[normalized] = true;
     }
   });
