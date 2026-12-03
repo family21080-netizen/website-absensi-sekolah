@@ -39,7 +39,8 @@ function doPost(e) {
     if (!raw) throw new Error("Payload permintaan tidak ditemukan.");
     var request = JSON.parse(raw);
     requestId = String(request.requestId || "");
-    if (request.action === "start") result = startUploadSession_(request);
+    if (request.action === "folder") result = getClassFolderForTeacher_(request);
+    else if (request.action === "start") result = startUploadSession_(request);
     else if (request.action === "finish") result = finishUpload_(request);
     else throw new Error("Aksi unggahan tidak dikenal.");
   } catch (error) {
@@ -57,6 +58,54 @@ function doPost(e) {
     'window.parent.postMessage(' + message + ',"*");' +
     '</script></body></html>'
   );
+}
+
+
+function getClassFolderForTeacher_(request) {
+  var token = String(request.idToken || "");
+  var uid = String(request.uid || "");
+  var classId = String(request.idKelas || "");
+  if (!token || !uid || !classId) throw new Error("Data kelas belum lengkap.");
+
+  var identity = verifyFirebaseToken_(token, uid);
+  var profile = getFirestoreDocument_("sekolah/utama/pengguna/" + encodeURIComponent(uid), token);
+  if (!profile) throw new Error("Profil akun tidak ditemukan.");
+  var roles = Array.isArray(profile.peran) ? profile.peran : [];
+  var status = String(profile.statusAkun || profile["Status akun "] || "").trim().toLowerCase();
+  var isManager = roles.some(function(role) {
+    return ["developer_admin", "super_admin", "admin"].indexOf(role) !== -1;
+  });
+  if (status !== "aktif" || (!isManager && roles.indexOf("guru") === -1)) {
+    throw new Error("Akun tidak memiliki izin mengelola folder materi.");
+  }
+
+  var classData = getFirestoreDocument_("sekolah/utama/kelas/" + encodeURIComponent(classId), token);
+  if (!classData || String(classData.statusKelas || "").trim().toLowerCase() !== "aktif") {
+    throw new Error("Kelas tidak aktif atau tidak ditemukan.");
+  }
+  if (!isManager && classData.guruPengampu !== uid && classData.dibuatOleh !== uid) {
+    throw new Error("Guru tidak ditugaskan pada kelas ini.");
+  }
+
+  var root = DriveApp.getFolderById(CONFIG.ROOT_FOLDER_ID);
+  var folder = getOrCreateClassFolder_(root, classId, classData.namaKelas);
+  var memberEmails = getActiveClassMemberEmails_(classId, token);
+  var requesterEmail = String(identity.email || "").trim().toLowerCase();
+  var teacherProfile = classData.guruPengampu
+    ? getFirestoreDocument_("sekolah/utama/pengguna/" + encodeURIComponent(classData.guruPengampu), token)
+    : null;
+  var teacherEmail = String(teacherProfile && teacherProfile.email || "").trim().toLowerCase();
+  var desired = [requesterEmail, teacherEmail].concat(memberEmails);
+  ensureClassFolderAccess_(folder, classId, desired);
+
+  var props = PropertiesService.getScriptProperties();
+  if (requesterEmail) props.setProperty("CLASS_REQUESTER_EMAIL_" + classId, requesterEmail);
+  return {
+    ok: true,
+    folderId: folder.getId(),
+    folderName: folder.getName(),
+    folderUrl: "https://drive.google.com/drive/folders/" + folder.getId()
+  };
 }
 
 function startUploadSession_(request) {
@@ -496,6 +545,13 @@ function ensureClassFolderAccess_(folder, classId, emails) {
     }
   });
 
+  var desiredList = Object.keys(desired).sort();
+  var previousList = previous.map(function(email) { return String(email).toLowerCase(); }).sort();
+  var checkedKey = "CLASS_ACCESS_CHECKED_" + classId;
+  var lastChecked = Number(properties.getProperty(checkedKey) || 0);
+  if (JSON.stringify(desiredList) === JSON.stringify(previousList) &&
+      Date.now() - lastChecked < 10 * 60 * 1000) return;
+
   var knownAccess = {};
   folder.getViewers().forEach(function(user) {
     var email = String(user.getEmail() || "").trim().toLowerCase();
@@ -521,6 +577,7 @@ function ensureClassFolderAccess_(folder, classId, emails) {
   });
 
   properties.setProperty(key, JSON.stringify(Object.keys(desired)));
+  properties.setProperty(checkedKey, String(Date.now()));
 }
 
 function decodeFirestoreFields_(fields) {
@@ -561,4 +618,212 @@ function sanitizeFolderName_(name) {
 function safeMessage_(error) {
   return String(error && error.message ? error.message : error)
     .replace(/[\r\n]+/g, " ").slice(0, 500);
+}
+
+
+/**
+ * Pasang pemicu sinkronisasi otomatis. Jalankan fungsi ini satu kali
+ * dari editor Apps Script setelah memberikan izin yang diminta.
+ * Apps Script mendukung interval satu menit, bukan 15 detik.
+ */
+function pasangPemicuSinkronisasiDrive() {
+  ScriptApp.getProjectTriggers().forEach(function(trigger) {
+    if (trigger.getHandlerFunction() === "sinkronkanMateriDrive") {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+  ScriptApp.newTrigger("sinkronkanMateriDrive").timeBased().everyMinutes(1).create();
+  console.log("Pemicu sinkronisasi Google Drive berhasil dipasang (setiap 1 menit).");
+}
+
+/**
+ * Sinkronisasi berjalan di server Google walaupun tidak ada pengguna
+ * yang membuka website. File tidak dipindahkan atau dihapus.
+ */
+function sinkronkanMateriDrive() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    var root = DriveApp.getFolderById(CONFIG.ROOT_FOLDER_ID);
+    var folders = root.getFolders();
+    var token = ScriptApp.getOAuthToken();
+    while (folders.hasNext()) {
+      var folder = folders.next();
+      var marker = String(folder.getDescription() || "").match(/ABSENSI_CLASS_ID:([A-Za-z0-9_-]+)/);
+      if (!marker) continue;
+      var classId = marker[1];
+      try {
+        sinkronkanSatuFolderKelas_(folder, classId, token);
+      } catch (folderError) {
+        console.error("Sinkronisasi kelas " + classId + " gagal: " + safeMessage_(folderError));
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sinkronkanSatuFolderKelas_(folder, classId, oauthToken) {
+  var classData = getFirestoreDocumentOAuth_(
+    "sekolah/utama/kelas/" + encodeURIComponent(classId), oauthToken
+  );
+  if (!classData || String(classData.statusKelas || "").trim().toLowerCase() !== "aktif") return;
+
+  var memberEmails = getActiveClassMemberEmailsOAuth_(classId, oauthToken);
+  var teacherProfile = classData.guruPengampu
+    ? getFirestoreDocumentOAuth_(
+        "sekolah/utama/pengguna/" + encodeURIComponent(classData.guruPengampu), oauthToken
+      )
+    : null;
+  var requesterEmail = PropertiesService.getScriptProperties()
+    .getProperty("CLASS_REQUESTER_EMAIL_" + classId) || "";
+  var teacherEmail = String(teacherProfile && teacherProfile.email || "").trim().toLowerCase();
+  ensureClassFolderAccess_(folder, classId, [requesterEmail, teacherEmail].concat(memberEmails));
+
+  var props = PropertiesService.getScriptProperties();
+  var checkpointKey = "DRIVE_SYNC_CHECKPOINT_" + classId;
+  var checkpoint = props.getProperty(checkpointKey) || "1970-01-01T00:00:00.000Z";
+  var overlap = new Date(new Date(checkpoint).getTime() - 2000).toISOString();
+  var pageToken = "";
+  var latest = checkpoint;
+  var processed = 0;
+
+  do {
+    var query = "'" + folder.getId() + "' in parents and trashed = false and createdTime > '" + overlap + "'";
+    var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(query) +
+      "&pageSize=1000&orderBy=createdTime&fields=" +
+      encodeURIComponent("nextPageToken,files(id,name,mimeType,size,webViewLink,createdTime,description,owners(displayName,emailAddress))");
+    if (pageToken) url += "&pageToken=" + encodeURIComponent(pageToken);
+    var response = UrlFetchApp.fetch(url, {
+      method: "get",
+      headers: { Authorization: "Bearer " + oauthToken },
+      muteHttpExceptions: true
+    });
+    if (response.getResponseCode() !== 200) {
+      throw new Error("Drive API gagal membaca folder (" + response.getResponseCode() + ").");
+    }
+    var data = JSON.parse(response.getContentText() || "{}");
+    (data.files || []).forEach(function(file) {
+      var created = file.createdTime || new Date().toISOString();
+      if (created > latest) latest = created;
+      if (CONFIG.ALLOWED_MIME.indexOf(file.mimeType) === -1) return;
+      var size = Number(file.size || 0);
+      if (!size || size > CONFIG.MAX_BYTES) return;
+
+      var owner = file.owners && file.owners.length ? file.owners[0] : {};
+      var email = String(owner.emailAddress || "").trim().toLowerCase();
+      var name = String(file.name || "Materi");
+      var extension = name.indexOf(".") >= 0 ? name.split(".").pop().toUpperCase() : "FILE";
+      var metadata = {
+        idKelas: classId,
+        judulMateri: name.replace(/\.[^.]+$/, ""),
+        deskripsi: String(file.description || "Materi yang diunggah melalui Google Drive."),
+        namaGuru: String(owner.displayName || classData.namaGuru || "Guru kelas"),
+        statusMateri: "aktif",
+        jenisFile: extension,
+        fileMateri: file.webViewLink || ("https://drive.google.com/file/d/" + file.id + "/view"),
+        namaFile: name,
+        pathStorage: "google-drive/" + classId + "/" + file.id,
+        ukuranFile: size,
+        diunggahOleh: email || "google-drive",
+        pengunggahEmail: email,
+        dibuatPada: created,
+        driveFileId: file.id,
+        driveFolderId: folder.getId(),
+        penyimpanan: "google_drive"
+      };
+      simpanMateriDriveFirestore_(file.id, metadata, oauthToken);
+      processed++;
+    });
+    pageToken = data.nextPageToken || "";
+  } while (pageToken);
+
+  if (latest > checkpoint) props.setProperty(checkpointKey, latest);
+  if (processed) console.log("Kelas " + classId + ": " + processed + " file materi disinkronkan.");
+}
+
+function getFirestoreDocumentOAuth_(documentPath, oauthToken) {
+  var url = "https://firestore.googleapis.com/v1/projects/" +
+    CONFIG.PROJECT_ID + "/databases/(default)/documents/" + documentPath;
+  var response = UrlFetchApp.fetch(url, {
+    method: "get",
+    headers: { Authorization: "Bearer " + oauthToken },
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() === 404) return null;
+  if (response.getResponseCode() !== 200) {
+    throw new Error("Firestore gagal membaca dokumen (" + response.getResponseCode() + ").");
+  }
+  return decodeFirestoreFields_(JSON.parse(response.getContentText()).fields || {});
+}
+
+function getActiveClassMemberEmailsOAuth_(classId, oauthToken) {
+  var url = "https://firestore.googleapis.com/v1/projects/" +
+    CONFIG.PROJECT_ID + "/databases/(default)/documents:runQuery";
+  var body = {
+    structuredQuery: {
+      from: [{ collectionId: "anggotaKelas" }],
+      where: {
+        compositeFilter: {
+          op: "AND",
+          filters: [
+            { fieldFilter: { field: { fieldPath: "idKelas" }, op: "EQUAL", value: { stringValue: classId } } },
+            { fieldFilter: { field: { fieldPath: "statusKeanggotaan" }, op: "EQUAL", value: { stringValue: "aktif" } } }
+          ]
+        }
+      }
+    }
+  };
+  var response = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + oauthToken },
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true
+  });
+  if (response.getResponseCode() !== 200) {
+    throw new Error("Firestore gagal membaca anggota kelas (" + response.getResponseCode() + ").");
+  }
+  var rows = JSON.parse(response.getContentText() || "[]");
+  var emails = [];
+  rows.forEach(function(row) {
+    if (!row.document || !row.document.fields) return;
+    var member = decodeFirestoreFields_(row.document.fields);
+    var email = String(member.email || "").trim().toLowerCase();
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) emails.push(email);
+  });
+  return emails.filter(function(email, index, all) { return all.indexOf(email) === index; });
+}
+
+function simpanMateriDriveFirestore_(fileId, data, oauthToken) {
+  var documentId = "drive_" + String(fileId).replace(/[^A-Za-z0-9_-]/g, "_");
+  var fields = {};
+  Object.keys(data).forEach(function(key) {
+    var value = data[key];
+    if (key === "dibuatPada") fields[key] = { timestampValue: new Date(value).toISOString() };
+    else if (typeof value === "number") fields[key] = { integerValue: String(value) };
+    else fields[key] = { stringValue: String(value == null ? "" : value) };
+  });
+  var base = "https://firestore.googleapis.com/v1/projects/" +
+    CONFIG.PROJECT_ID + "/databases/(default)/documents";
+  var create = UrlFetchApp.fetch(base + "/materi?documentId=" + encodeURIComponent(documentId), {
+    method: "post",
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + oauthToken },
+    payload: JSON.stringify({ fields: fields }),
+    muteHttpExceptions: true
+  });
+  if (create.getResponseCode() === 200) return;
+  if (create.getResponseCode() === 409) {
+    var patch = UrlFetchApp.fetch(base + "/materi/" + encodeURIComponent(documentId), {
+      method: "patch",
+      contentType: "application/json",
+      headers: { Authorization: "Bearer " + oauthToken },
+      payload: JSON.stringify({ fields: fields }),
+      muteHttpExceptions: true
+    });
+    if (patch.getResponseCode() === 200) return;
+    throw new Error("Pembaruan metadata gagal (" + patch.getResponseCode() + ").");
+  }
+  throw new Error("Pembuatan metadata gagal (" + create.getResponseCode() + ").");
 }
