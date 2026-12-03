@@ -1,7 +1,7 @@
 // Integrasi Google Drive per akun guru.
 // Ganti nilai ini dengan OAuth 2.0 Client ID tipe Web dari Google Cloud Console.
 const GOOGLE_OAUTH_CLIENT_ID = "ISI_CLIENT_ID_OAUTH_WEB_DI_SINI";
-const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email";
 
 let tokenClient = null;
 let accessToken = "";
@@ -77,7 +77,7 @@ async function driveRequest(token, url, options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
-export async function createClassFolder(className, classId) {
+export async function getDriveAccountEmail() {\n  const token = await getDriveAccessToken();\n  const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + token } });\n  if (!response.ok) throw new Error("Tidak dapat memeriksa akun Google Drive.");\n  const data = await response.json();\n  return String(data.email || "").trim().toLowerCase();\n}\n\nexport async function createClassFolder(className, classId) {
   const token = await getDriveAccessToken();
   const data = await driveRequest(token,
     "https://www.googleapis.com/drive/v3/files?fields=id,name,mimeType,webViewLink",
