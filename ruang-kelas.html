@@ -450,6 +450,20 @@
       box-shadow:0 5px 15px rgba(32,65,110,.05);
     }
 
+    .materi-thumb {
+      width:100%;
+      height:150px;
+      margin-bottom:12px;
+      border-radius:9px;
+      overflow:hidden;
+      display:grid;
+      place-items:center;
+      background:#eaf1fb;
+      color:var(--primary);
+    }
+    .materi-thumb img {width:100%;height:100%;object-fit:cover}
+    .materi-thumb i {font-size:34px}
+
     .record-top {
       display:flex;
       align-items:flex-start;
@@ -1260,9 +1274,14 @@
             const jenis = item.jenisFile || "File tidak diketahui";
             const tanggal = formatTanggal(item.dibuatPada);
             const file = urlAman(item.fileMateri);
+            const thumbnail = urlAman(item.thumbnailMateri);
+            const thumbnailView = thumbnail
+              ? `<div class="materi-thumb"><img src="${amanHTML(thumbnail)}" alt="Thumbnail ${amanHTML(judul)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML='<i class=&quot;fa-solid fa-file-lines&quot;></i>'"></div>`
+              : `<div class="materi-thumb"><i class="fa-solid fa-file-lines"></i></div>`;
 
             return `
               <article class="record-card">
+                ${thumbnailView}
                 <div class="record-top">
                   <div class="record-title">${amanHTML(judul)}</div>
                   <span class="status-label">${amanHTML(status)}</span>
