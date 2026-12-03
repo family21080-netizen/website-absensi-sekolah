@@ -660,6 +660,11 @@
 
       </section>
 
+      <section id="driveSyncPanel" style="display:none;margin:0 0 18px;padding:16px 18px;background:#fff;border:1px solid #dce8f8;border-radius:13px;box-shadow:0 5px 18px rgba(32,65,110,.04)">
+        <div style="display:flex;align-items:center;gap:10px;color:#2459ad;font-weight:700;font-size:13px"><i class="fa-brands fa-google-drive"></i> Sinkronisasi materi Google Drive</div>
+        <p id="driveSyncText" style="font-size:12px;color:#64748b;line-height:1.6;margin-top:7px">Memantau materi yang diunggah melalui folder kelas.</p>
+      </section>
+
       <div class="notice">
         <i class="fa-solid fa-circle-info"></i>
         <p>
@@ -688,6 +693,7 @@
       getDoc,
       collection,
       getDocs,
+      onSnapshot,
       query,
       where
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -783,6 +789,55 @@
       }
     }
 
+
+    let driveSyncUnsubscribe = null;
+    let driveSyncInitialized = false;
+    let driveSyncSeen = new Set();
+
+    function pantauSinkronisasiDrive(user) {
+      if (typeof driveSyncUnsubscribe === "function") driveSyncUnsubscribe();
+      const panel = document.getElementById("driveSyncPanel");
+      const text = document.getElementById("driveSyncText");
+      if (!user.email) {
+        panel.style.display = "block";
+        text.textContent = "Email akun tidak tersedia; status sinkronisasi belum dapat ditampilkan.";
+        return;
+      }
+      const materiGuru = query(
+        collection(db, "materi"),
+        where("pengunggahEmail", "==", user.email.toLowerCase())
+      );
+      driveSyncInitialized = false;
+      driveSyncSeen = new Set();
+      driveSyncUnsubscribe = onSnapshot(materiGuru, snapshot => {
+        const docs = snapshot.docs;
+        if (!driveSyncInitialized) {
+          docs.forEach(item => driveSyncSeen.add(item.id));
+          driveSyncInitialized = true;
+          panel.style.display = "block";
+          text.textContent = docs.length
+            ? docs.length + " materi dari akun ini sudah tercatat di ruang kelas."
+            : "Belum ada materi baru yang tersinkron. Kamu dapat kembali ke dashboard; sistem memeriksa folder secara otomatis.";
+          return;
+        }
+        const added = snapshot.docChanges().filter(change =>
+          change.type === "added" && !driveSyncSeen.has(change.doc.id)
+        );
+        docs.forEach(item => driveSyncSeen.add(item.id));
+        if (added.length) {
+          const latest = added[added.length - 1].doc.data();
+          panel.style.display = "block";
+          text.textContent = "Materi berhasil tersinkron: " +
+            (latest.judulMateri || latest.namaFile || "Materi baru") +
+            ". Materi sekarang tersedia di ruang kelas.";
+        }
+      }, error => {
+        console.error("Pantauan sinkronisasi Drive gagal:", error);
+        panel.style.display = "block";
+        text.textContent = "Status sinkronisasi belum dapat dimuat. Kode: " + (error.code || "unknown");
+      });
+    }
+
     async function periksaAkses(user) {
       try {
         const profilRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
@@ -819,6 +874,7 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
+        pantauSinkronisasiDrive(user);
         await muatKelasGuru(user.uid);
 
       } catch (error) {
