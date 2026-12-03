@@ -83,7 +83,9 @@ const DRIVE_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-h61uEpbVAY
 const kelasRef = collection(db,"sekolah","utama","kelas");
 const materiRef = collection(db,"materi");
 const maxBytes = 5 * 1024 * 1024 * 1024 * 1024;
-const chunkBytes = 8 * 1024 * 1024;
+const batasSekaliKirim = 500 * 1024 * 1024;
+const maksimalPotongan = 1024 * 1024 * 1024;
+const kelipatanChunkDrive = 256 * 1024;
 const allowed = new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","image/jpeg","image/png"]);
 let userAktif = null, profilAktif = null, roles = [], kelasTersedia = [];
 
@@ -176,6 +178,11 @@ async function cekStatusUpload(sessionUrl,totalBytes){
 }
 async function unggahLangsungKeDrive(sessionUrl,file){
  let start=0, hasil=null, percobaan=0;
+ let chunkBytes = file.size;
+ if(file.size>batasSekaliKirim){
+   const jumlahBagian=Math.max(2,Math.ceil(file.size/maksimalPotongan));
+   chunkBytes=Math.ceil(file.size/jumlahBagian/kelipatanChunkDrive)*kelipatanChunkDrive;
+ }
  while(start<file.size){
    const end=Math.min(start+chunkBytes,file.size);
    const potongan=file.slice(start,end);
@@ -230,7 +237,7 @@ $("materiForm").addEventListener("submit",async e=>{
  if(!file){pesan("Pilih berkas materi terlebih dahulu.");return;}
  if(file.size>maxBytes){pesan("Ukuran berkas melebihi batas maksimum Google Drive, yaitu 5 TB.");return;}
  if(!allowed.has(file.type)){pesan("Jenis berkas tidak didukung. Gunakan PDF, Office, JPG, atau PNG.");return;}
- $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="8%";
+ $("submitBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="0%";
  try{
    pesan("Memverifikasi akun dan menyiapkan sesi Google Drive...","success");
    const idToken=await userAktif.getIdToken(true);
