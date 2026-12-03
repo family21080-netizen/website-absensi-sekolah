@@ -558,10 +558,13 @@ async function ubahAksesSiswa(id) {
   if (!confirm("Ubah akses semua siswa aktif di kelas " + item.namaKelas + " menjadi " + label + "?")) return;
   try {
     const members = await getDocs(query(
-      collection(db, "profilAnggotaKelas"),
-      where("idKelas", "==", id)
+      collection(db, "anggotaKelas"),
+      where("idKelas", "==", id),
+      where("statusKeanggotaan", "==", "aktif")
     ));
-    const emails = members.docs.map(d => d.data().email).filter(Boolean);
+    const emails = [...new Set(members.docs
+      .map(d => String(d.data().email || "").trim().toLowerCase())
+      .filter(Boolean))];
     const result = await setFolderMemberAccess(item.driveFolderId, emails, next);
     await updateDoc(doc(kelasRef, id), {
       driveAccessMode: next,
@@ -607,10 +610,13 @@ async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
       diperbaruiPada: serverTimestamp()
     });
     const members = await getDocs(query(
-      collection(db, "profilAnggotaKelas"),
-      where("idKelas", "==", id)
+      collection(db, "anggotaKelas"),
+      where("idKelas", "==", id),
+      where("statusKeanggotaan", "==", "aktif")
     ));
-    const emails = members.docs.map(d => d.data().email).filter(Boolean);
+    const emails = [...new Set(members.docs
+      .map(d => String(d.data().email || "").trim().toLowerCase())
+      .filter(Boolean))];
     const access = await setFolderMemberAccess(folder.folderId, emails, item?.driveAccessMode || "reader");
     showMessage("Folder Drive kelas siap. " + access.created + " izin siswa baru diberikan; mode akses: " + (item?.driveAccessMode === "writer" ? "Editor" : "Pembaca") + ".", "success");
     await loadClasses();
