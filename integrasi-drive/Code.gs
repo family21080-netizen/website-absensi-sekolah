@@ -116,6 +116,11 @@ function startUploadSession_(request) {
 
   var root = DriveApp.getFolderById(CONFIG.ROOT_FOLDER_ID);
   var classFolder = getOrCreateClassFolder_(root, classId, classData.namaKelas);
+
+  // Izin diberikan pada folder kelas, bukan diulang pada setiap file.
+  var memberEmails = getActiveClassMemberEmails_(classId, token);
+  ensureClassFolderAccess_(classFolder, classId, [identity.email].concat(memberEmails));
+
   var sessionUrl = createDriveResumableSession_(
     fileName, mimeType, fileSize, classFolder.getId()
   );
@@ -246,14 +251,7 @@ function finishUpload_(request) {
       "\nDiunggah oleh UID: " + uid
     );
 
-    var recipients = {};
-    recipients[identity.email.toLowerCase()] = true;
-    getActiveClassMemberEmails_(state.classId, token).forEach(function(email) {
-      recipients[email.toLowerCase()] = true;
-    });
-    Object.keys(recipients).forEach(function(email) {
-      file.addViewer(email);
-    });
+    // File berada di dalam folder kelas dan mewarisi izin folder tersebut.
 
     var metadata = {
       idKelas: state.classId,
@@ -429,7 +427,10 @@ function createFirestoreMateri_(documentId, data, idToken) {
 function getOrCreateClassFolder_(root, classId, className) {
   var properties = PropertiesService.getScriptProperties();
   var key = "CLASS_FOLDER_" + classId;
+  var marker = "ABSENSI_CLASS_ID:" + classId;
+  var folderName = sanitizeFolderName_(className || classId);
   var savedId = properties.getProperty(key);
+
   if (savedId) {
     try {
       var savedFolder = DriveApp.getFolderById(savedId);
@@ -438,13 +439,88 @@ function getOrCreateClassFolder_(root, classId, className) {
         if (parents.next().getId() === root.getId()) return savedFolder;
       }
     } catch (error) {
-      // Cache folder tidak valid; buat folder baru.
+      // Cache tidak valid; lanjutkan pencarian berdasarkan penanda/nama.
     }
     properties.deleteProperty(key);
   }
-  var folder = root.createFolder(sanitizeFolderName_(className || classId));
+
+  // Cari folder kelas yang sudah ada agar tidak membuat folder duplikat.
+  var folders = root.getFolders();
+  var legacyMatches = [];
+  while (folders.hasNext()) {
+    var candidate = folders.next();
+    var description = String(candidate.getDescription() || "");
+    if (description.indexOf(marker) !== -1) {
+      properties.setProperty(key, candidate.getId());
+      return candidate;
+    }
+    if (candidate.getName() === folderName) legacyMatches.push(candidate);
+  }
+
+  // Adopsi folder lama berdasarkan nama jika hanya ada satu yang cocok.
+  if (legacyMatches.length === 1) {
+    var existing = legacyMatches[0];
+    existing.setDescription(
+      (String(existing.getDescription() || "") + "\n" + marker).trim()
+    );
+    properties.setProperty(key, existing.getId());
+    return existing;
+  }
+
+  // Nama sama untuk kelas berbeda dibuat dengan akhiran ID agar tidak tertukar.
+  var uniqueName = legacyMatches.length
+    ? folderName + " (" + String(classId).slice(0, 8) + ")"
+    : folderName;
+  var folder = root.createFolder(uniqueName);
+  folder.setDescription("Folder materi kelas " + folderName + "\n" + marker);
   properties.setProperty(key, folder.getId());
   return folder;
+}
+
+function ensureClassFolderAccess_(folder, classId, emails) {
+  var properties = PropertiesService.getScriptProperties();
+  var key = "CLASS_ACCESS_" + classId;
+  var previous = [];
+  try {
+    previous = JSON.parse(properties.getProperty(key) || "[]");
+    if (!Array.isArray(previous)) previous = [];
+  } catch (error) {
+    previous = [];
+  }
+
+  var desired = {};
+  emails.forEach(function(email) {
+    var normalized = String(email || "").trim().toLowerCase();
+    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) {
+      desired[normalized] = true;
+    }
+  });
+
+  var knownAccess = {};
+  folder.getViewers().forEach(function(user) {
+    var email = String(user.getEmail() || "").trim().toLowerCase();
+    if (email) knownAccess[email] = true;
+  });
+  folder.getEditors().forEach(function(user) {
+    var email = String(user.getEmail() || "").trim().toLowerCase();
+    if (email) knownAccess[email] = true;
+  });
+
+  Object.keys(desired).forEach(function(email) {
+    if (!knownAccess[email]) folder.addViewer(email);
+  });
+
+  // Cabut izin langsung yang pernah dikelola sistem jika siswa sudah keluar kelas.
+  previous.forEach(function(email) {
+    if (desired[email]) return;
+    try {
+      folder.removeViewer(email);
+    } catch (error) {
+      console.warn("Izin folder tidak dapat dicabut untuk " + email + ": " + error);
+    }
+  });
+
+  properties.setProperty(key, JSON.stringify(Object.keys(desired)));
 }
 
 function decodeFirestoreFields_(fields) {
