@@ -71,12 +71,14 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 </div>
 <script type="module">
 import { auth, db } from "./js/firebase.js";
-import { getDriveAccessToken, getDriveAccountEmail, uploadFileToDrive, setFolderMemberAccess } from "./js/google-drive.js";
+import { getDriveAccountEmail, uploadFileToDrive, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
+// Muat Google Identity Services lebih awal agar izin diminta dari klik pengguna.
+prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
 let userAktif=null, profil=null, roles=[], kelasList=[];
 const manager=()=>roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
