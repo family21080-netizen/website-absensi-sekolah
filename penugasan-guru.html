@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6fb">
+<title>Penugasan Guru | Absensi Sekolah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--primary:#3978c8;--sidebar:#17365d;--bg:#f3f6fb;--white:#fff;--text:#26364a;--muted:#8290a3;--border:#e5eaf1;--green:#198754;--red:#dc3545;--shadow:0 5px 20px rgba(25,55,90,.07)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:var(--bg);color:var(--text)}
+button,select{font:inherit}
+.sidebar{position:fixed;inset:0 auto 0 0;width:255px;background:var(--sidebar);color:white;padding:22px 15px;z-index:1000;overflow-y:auto;transition:transform .25s}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 10px 25px;border-bottom:1px solid #ffffff22}
+.brand-icon{width:42px;height:42px;border-radius:12px;background:#ffffff26;display:grid;place-items:center;font-size:20px}
+.brand h2{font-size:16px}.brand small{display:block;margin-top:4px;color:#bdcde0;font-size:11px}
+.nav-title{color:#a9bed6;font-size:10px;font-weight:bold;letter-spacing:1px;margin:25px 10px 10px}
+.nav-link{display:flex;align-items:center;gap:13px;padding:13px 12px;margin:5px 0;color:#d7e3f1;text-decoration:none;border-radius:9px;font-size:13px}
+.nav-link i{width:19px;text-align:center}.nav-link:hover,.nav-link.active{background:#ffffff26;color:white}
+.sidebar-bottom{margin-top:35px;border-top:1px solid #ffffff22;padding-top:15px}
+.main{margin-left:255px;min-height:100vh}
+.topbar{height:70px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:500}
+.top-left{display:flex;align-items:center;gap:15px}.topbar h3{font-size:17px}.topbar small{color:var(--muted);font-size:12px}
+.menu-btn{display:none;border:0;background:none;color:var(--text);font-size:20px}
+.user-area{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.user-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e5effd;color:var(--primary)}
+.content{padding:28px 30px;max-width:1450px;margin:auto}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.heading h1{font-size:23px;margin-bottom:7px}.heading p{font-size:13px;color:var(--muted);line-height:1.6}
+.btn{border:0;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:bold;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn-primary{background:var(--primary);color:white}.btn-light{background:#edf2f8;color:var(--text)}.btn:disabled{opacity:.6;cursor:not-allowed}
+.notice{background:#eaf2ff;color:#315d91;padding:13px 15px;border-radius:9px;font-size:12px;line-height:1.7;margin-bottom:18px}
+.panel{background:white;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.panel-header{padding:18px 20px;border-bottom:1px solid var(--border)}.panel-header h3{font-size:14px}.panel-header p{font-size:11px;color:var(--muted);margin-top:5px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--border);font-size:12px}
+th{background:#fafbfd;color:var(--muted);font-size:10px;text-transform:uppercase}
+td strong{display:block;color:var(--text);margin-bottom:4px}td small{color:var(--muted);font-size:11px}
+select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);border-radius:8px;background:white;color:var(--text);font-size:12px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:bold;background:#e3f5eb;color:#167347}
+.status.unassigned{background:#fff2d8;color:#a56b0a}
+.empty,.loading{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+.toast{position:fixed;bottom:22px;right:22px;z-index:2000;max-width:360px;background:#26364a;color:white;padding:13px 17px;border-radius:9px;font-size:12px;display:none;line-height:1.5}
+.toast.show{display:block}.overlay{display:none;position:fixed;inset:0;background:#0a192d73;z-index:900}.overlay.show{display:block}
+@media(max-width:850px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.menu-btn{display:block}.topbar{padding:0 18px}.content{padding:22px 17px}}
+@media(max-width:550px){.heading{align-items:flex-start;flex-direction:column}.user-area span{display:none}.topbar h3{font-size:14px}}
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-icon"><i class="fa-solid fa-school"></i></div><div><h2>Absensi Sekolah</h2><small>Panel Pengelola</small></div></div>
+ <div class="nav-title">MENU UTAMA</div>
+ <a href="./dashboard-pengelola.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i>Dashboard</a>
+ <a href="./persetujuan-guru.html" class="nav-link"><i class="fa-solid fa-user-check"></i>Persetujuan Guru</a>
+ <a href="./penugasan-guru.html" class="nav-link active"><i class="fa-solid fa-chalkboard-user"></i>Penugasan Guru</a>
+ <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-door-open"></i>Manajemen Kelas</a>
+ <a href="./buat-undangan.html" class="nav-link"><i class="fa-solid fa-ticket"></i>Buat Kode Undangan</a>
+ <div class="nav-title">LAINNYA</div>
+ <a href="./index.html" class="nav-link"><i class="fa-solid fa-house"></i>Halaman Utama</a>
+ <div class="sidebar-bottom"><a href="#" class="nav-link" id="logoutButton"><i class="fa-solid fa-right-from-bracket"></i>Keluar Akun</a></div>
+</aside>
+<div class="overlay" id="sidebarOverlay"></div>
+<main class="main">
+<header class="topbar">
+ <div class="top-left"><button class="menu-btn" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button><div><h3>Penugasan Guru</h3><small>Atur Guru pengampu untuk setiap kelas</small></div></div>
+ <div class="user-area"><div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div><span id="managerName">Memeriksa akun...</span></div>
+</header>
+<section class="content">
+ <div class="heading"><div><h1>Penugasan Guru ke Kelas</h1><p>Pilih Guru aktif untuk ditetapkan sebagai pengampu kelas. Satu kelas memiliki satu Guru pengampu.</p></div><button class="btn btn-light" id="refreshButton"><i class="fa-solid fa-rotate"></i>Muat Ulang</button></div>
+ <div class="notice"><i class="fa-solid fa-circle-info"></i> Penugasan disimpan pada field <b>guruPengampu</b> di dokumen kelas. Setelah ditugaskan, Guru dapat melihat kelas tersebut pada Manajemen Kelas dan mengunggah materi sesuai izin Firestore.</div>
+ <section class="panel"><div class="panel-header"><h3>Daftar Kelas dan Guru Pengampu</h3><p id="summary">Memuat data kelas dan akun Guru...</p></div>
+ <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Status</th><th>Guru Pengampu</th><th>Penugasan</th></tr></thead><tbody id="classTable"><tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr></tbody></table></div></section>
+</section></main><div class="toast" id="toast"></div>
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {logout} from "./js/auth.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {collection,doc,getDoc,getDocs,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+const sidebar=$("sidebar"),overlay=$("sidebarOverlay");
+let currentUser=null,classes=[],teachers=[],busy=false;
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),4500);}
+function closeSidebar(){sidebar.classList.remove("open");overlay.classList.remove("show");}
+$("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
+overlay.addEventListener("click",closeSidebar);
+document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",closeSidebar));
+function teacherName(uid){const t=teachers.find(x=>x.uid===uid);return t?(t.namaLengkap||t.email||"Guru"):"Guru tidak ditemukan";}
+function render(){
+ if(!classes.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada kelas. Buat kelas terlebih dahulu melalui Manajemen Kelas.</td></tr>';return;}
+ if(!teachers.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada akun Guru aktif. Setujui pendaftaran Guru terlebih dahulu.</td></tr>';return;}
+ $("classTable").innerHTML=classes.map(c=>{
+  const assigned=c.guruPengampu||"";
+  const options='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>'<option value="'+escapeHTML(t.uid)+'" '+(assigned===t.uid?'selected':'')+'>'+escapeHTML(t.namaLengkap||t.email||t.uid)+'</option>').join("");
+  return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select data-teacher-for="'+escapeHTML(c.id)+'">'+options+'</select><button class="btn btn-primary" data-save="'+escapeHTML(c.id)+'"><i class="fa-solid fa-floppy-disk"></i>Simpan</button></div></td></tr>';
+ }).join("");
+ document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>saveAssignment(b.dataset.save,b)));
+}
+async function loadData(){
+ if(busy)return;busy=true;
+ $("classTable").innerHTML='<tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+ try{
+  const [classSnap,userSnap]=await Promise.all([
+   getDocs(collection(db,"sekolah","utama","kelas")),
+   getDocs(collection(db,"sekolah","utama","pengguna"))
+  ]);
+  classes=classSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
+  teachers=userSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>{
+   const roles=Array.isArray(u.peran)?u.peran:[u.peran];
+   const status=String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase();
+   return roles.includes("guru")&&status==="aktif";
+  }).sort((a,b)=>String(a.namaLengkap||a.email||"").localeCompare(String(b.namaLengkap||b.email||""),"id"));
+  $("summary").textContent=classes.length+" kelas · "+teachers.length+" Guru aktif";
+  render();
+ }catch(e){
+  console.error(e);
+  $("classTable").innerHTML='<tr><td colspan="4" class="empty">Gagal memuat data. '+escapeHTML(e.code||e.message||"Periksa Firestore Rules.")+'</td></tr>';
+  $("summary").textContent="Data gagal dimuat";
+ }finally{busy=false;}
+}
+async function saveAssignment(classId,button){
+ const select=document.querySelector('[data-teacher-for="'+CSS.escape(classId)+'"]');
+ const teacherUid=select?.value||null;
+ const cls=classes.find(c=>c.id===classId);
+ if(!cls)return;
+ const chosen=teachers.find(t=>t.uid===teacherUid);
+ if(teacherUid&&!chosen){toast("Akun Guru yang dipilih tidak ditemukan.");return;}
+ const label=chosen?(chosen.namaLengkap||chosen.email||"Guru"):"tanpa Guru pengampu";
+ if(!confirm("Tetapkan kelas "+(cls.namaKelas||"ini")+" kepada "+label+"?"))return;
+ button.disabled=true;
+ try{
+  await updateDoc(doc(db,"sekolah","utama","kelas",classId),{guruPengampu:teacherUid,diperbaruiPada:serverTimestamp()});
+  cls.guruPengampu=teacherUid;
+  toast("Penugasan Guru berhasil disimpan.");
+  render();
+ }catch(e){
+  console.error(e);
+  toast("Gagal menyimpan penugasan: "+(e.code||e.message||"Periksa Firestore Rules."));
+ }finally{button.disabled=false;}
+}
+$("refreshButton").addEventListener("click",loadData);
+$("logoutButton").addEventListener("click",async e=>{e.preventDefault();if(!confirm("Keluar dari akun?"))return;try{await logout();location.replace("./index.html");}catch(err){toast("Gagal keluar: "+err.message);}});
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./index.html");return;}
+ currentUser=user;
+ try{
+  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
+  if(!snap.exists())throw new Error("Profil Pengelola tidak ditemukan.");
+  const p=snap.data(),roles=Array.isArray(p.peran)?p.peran:[p.peran];
+  const status=String(p.statusAkun??p["Status akun "]??"").trim().toLowerCase();
+  if(status!=="aktif"||!roles.some(r=>["developer_admin","super_admin"].includes(r)))throw new Error("Akses hanya untuk Pengembang dan Admin Utama aktif.");
+  $("managerName").textContent=p.namaLengkap||p["Nama lengkap "]||user.email||"Pengelola";
+  await loadData();
+ }catch(e){console.error(e);$("summary").textContent=e.message;$("classTable").innerHTML='<tr><td colspan="4" class="empty">'+escapeHTML(e.message)+'</td></tr>';}
+});
+</script>
+</body></html>
