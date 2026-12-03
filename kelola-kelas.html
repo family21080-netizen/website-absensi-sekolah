@@ -518,12 +518,10 @@ $("classForm").addEventListener("submit", async event => {
         diperbaruiPada: serverTimestamp()
       });
 
-      $("classForm").reset();
-      $("kapasitas").value = 50;
       if (currentRole.includes("guru") && !isManager()) {
         showMessage("Kelas berhasil dibuat. Menyiapkan folder Google Drive milik akun guru...", "success");
         try {
-          await buatFolderDrive(newClass.id, true);
+          await buatFolderDrive(newClass.id, true, namaKelas);
         } catch (driveError) {
           console.error("Folder Drive belum dibuat:", driveError);
           showMessage("Kelas sudah tersimpan, tetapi folder Drive belum dibuat: " + driveError.message + ". Periksa konfigurasi OAuth lalu tekan tombol Drive pada kelas.");
@@ -531,6 +529,8 @@ $("classForm").addEventListener("submit", async event => {
       } else {
         showMessage("Kelas berhasil dibuat. Setelah guru pengampu ditetapkan, guru tersebut harus membuat folder Drive dari akunnya sendiri.", "success");
       }
+      $("classForm").reset();
+      $("kapasitas").value = 50;
     }
 
     await loadClasses();
@@ -576,10 +576,10 @@ async function ubahAksesSiswa(id) {
   }
 }
 
-async function buatFolderDrive(id, fromCreate = false) {
+async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
   const item = kelasData.find(x => x.id === id);
   if (!item && !fromCreate) throw new Error("Data kelas tidak ditemukan.");
-  const className = item?.namaKelas || $("namaKelas").value.trim();
+  const className = item?.namaKelas || classNameArg || $("namaKelas").value.trim();
   if (item?.driveFolderId && item.driveOwnerUid !== currentUser.uid) {
     throw new Error("Folder kelas ini dimiliki akun guru lain. Setiap guru harus mengelola folder Drive miliknya sendiri.");
   }
