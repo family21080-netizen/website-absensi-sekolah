@@ -55,9 +55,9 @@ function doPost(e) {
 
   return HtmlService.createHtmlOutput(
     '<!doctype html><html><body><script>' +
-    'window.parent.postMessage(' + message + ',"*");' +
+    'window.top.postMessage(' + message + ',"*");' +
     '</script></body></html>'
-  );
+  ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 
