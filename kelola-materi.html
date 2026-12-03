@@ -25,11 +25,10 @@ h1{font-size:24px;margin:0 0 7px}.sub{font-size:12px;color:var(--muted)}.account
 input,select,textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:12px;background:#fff;color:var(--text);outline:none;font-size:12px}
 textarea{min-height:82px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top:6px}
-.btn{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:12px 16px;font-weight:700;font-size:12px;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.btn.secondary{background:#eaf1fb;color:var(--navy)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;background:var(--blue);color:#fff;padding:12px 16px;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none}.btn:disabled{opacity:.6;cursor:wait}.btn.secondary{background:#eaf1fb;color:var(--navy)}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.notice{display:none;border-radius:9px;padding:12px;margin:0 0 16px;font-size:12px;line-height:1.6}.notice.show{display:block}.notice.error{background:#fff0f0;color:var(--red)}.notice.success{background:#e9f8f0;color:var(--green)}.notice.info{background:#edf4ff;color:#315f9f}
-.list{display:grid;gap:10px}.item{border:1px solid var(--border);border-radius:11px;padding:14px}.item strong{font-size:12px}.item p{font-size:11px;color:var(--muted);line-height:1.6;margin:7px 0}.meta{font-size:10px;color:var(--muted)}.item a{display:inline-block;color:var(--blue);font-size:11px;font-weight:700;margin-top:9px;text-decoration:none}
+.list{display:grid;gap:10px}.item{display:flex;gap:12px;border:1px solid var(--border);border-radius:11px;padding:12px;min-width:0}.thumb{width:66px;height:66px;flex:0 0 66px;border-radius:9px;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}.thumb i{font-size:24px}.item-content{min-width:0}.item strong{font-size:12px}.item p{font-size:11px;color:var(--muted);line-height:1.6;margin:7px 0}.meta{font-size:10px;color:var(--muted)}.item a{display:inline-block;color:var(--blue);font-size:11px;font-weight:700;margin-top:9px;text-decoration:none;overflow-wrap:anywhere}
 .empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:12px;line-height:1.7}.empty i{font-size:25px;color:#a9c6ec;display:block;margin-bottom:10px}
-.progress{height:7px;background:#edf2f8;border-radius:9px;overflow:hidden;margin-top:12px;display:none}.progress.show{display:block}.progress span{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 .statusline{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sidebar{width:210px}.main{padding:22px}}
 @media(max-width:680px){.layout{display:block}.sidebar{width:100%;padding:14px}.brand{padding:0 5px 12px}.nav-label{margin:12px 5px 5px}.nav{display:flex;overflow:auto;gap:5px}.nav a{white-space:nowrap;margin:0;padding:10px}.main{padding:18px 13px}.top{align-items:flex-start;flex-direction:column}h1{font-size:20px}.card{padding:17px}}
@@ -48,18 +47,21 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
   </nav>
 </aside>
 <main class="main">
-  <header class="top"><div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah langsung ke Google Drive milik guru dan catat materi ke ruang kelas.</p></div><div class="account" id="accountInfo">Memeriksa akun...</div></header>
+  <header class="top"><div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah berkas melalui Google Drive, lalu tempelkan tautannya di sini.</p></div><div class="account" id="accountInfo">Memeriksa akun...</div></header>
   <div id="notice" class="notice"></div>
   <div class="grid">
     <section class="card">
-      <h2><i class="fa-brands fa-google-drive"></i> Unggah Materi ke Drive</h2>
-      <p class="hint">Pilih kelas, isi informasi materi, lalu pilih file dari HP. File akan dikirim langsung ke folder Drive kelas milik guru.</p>
+      <h2><i class="fa-brands fa-google-drive"></i> Tambahkan Materi dari Drive</h2>
+      <p class="hint">Website tidak mengunggah berkas ke Drive. Guru mengunggah sendiri melalui akun Google yang dipilih, kemudian menempelkan tautan berbagi berkas di formulir ini.</p>
+      <div class="actions" style="margin:0 0 18px"><a class="btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</a></div>
       <div class="field"><label for="kelas">Kelas tujuan</label><select id="kelas"><option value="">Memuat kelas...</option></select></div>
       <div class="field"><label for="judul">Judul materi</label><input id="judul" maxlength="120" placeholder="Contoh: Pengenalan Jaringan Komputer" required></div>
       <div class="field"><label for="deskripsi">Deskripsi</label><textarea id="deskripsi" maxlength="1500" placeholder="Keterangan materi (opsional)"></textarea></div>
-      <div class="field"><label for="file">Pilih berkas</label><input id="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png" required><small>PDF, Word, PowerPoint, Excel, JPG, PNG. Ukuran maksimum mengikuti kapasitas Drive dan batas Google Drive API.</small></div>
-      <div class="actions"><button class="btn" id="uploadBtn" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Unggah Materi</button><button class="btn secondary" id="refreshBtn" type="button">Muat Ulang</button></div>
-      <div class="progress" id="progress"><span id="progressBar"></span></div><div id="uploadStatus" class="statusline"></div>
+      <div class="field"><label for="driveLink">Link berbagi Google Drive</label><input id="driveLink" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..." required><small>Tempel link file dari Google Drive, bukan link folder. Pastikan akses berbagi sudah diatur ke Viewer/Pelihat agar siswa dapat membaca tanpa mengedit.</small></div>
+      <div class="field"><label for="jenisFile">Jenis berkas</label><select id="jenisFile"><option value="PDF">PDF</option><option value="DOC/DOCX">Word</option><option value="PPT/PPTX">PowerPoint</option><option value="XLS/XLSX">Excel</option><option value="GAMBAR">Gambar</option><option value="LAINNYA">Lainnya</option></select></div>
+      <div class="field"><label for="thumbnail">Link thumbnail (opsional)</label><input id="thumbnail" type="url" inputmode="url" placeholder="https://..."><small>Jika dikosongkan, daftar materi menggunakan thumbnail bawaan website.</small></div>
+      <div class="actions"><button class="btn" id="saveBtn" type="button"><i class="fa-solid fa-floppy-disk"></i> Simpan Materi</button><button class="btn secondary" id="refreshBtn" type="button">Muat Ulang</button></div>
+      <div id="saveStatus" class="statusline"></div>
     </section>
     <section class="card">
       <h2><i class="fa-solid fa-folder-open"></i> Materi Tersimpan</h2>
@@ -71,20 +73,39 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 </div>
 <script type="module">
 import { auth, db } from "./js/firebase.js";
-import { getDriveAccountEmail, uploadFileToDrive, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
-// Muat Google Identity Services lebih awal agar izin diminta dari klik pengguna.
-prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
 let userAktif=null, profil=null, roles=[], kelasList=[];
 const manager=()=>roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function message(text,type="error"){const el=$("notice");el.textContent=text;el.className="notice show "+type;}
-function clearMessage(){ $("notice").className="notice"; $("notice").textContent=""; }
+function clearMessage(){$("notice").className="notice";$("notice").textContent="";}
 function dateText(v){const d=v?.toDate?.();return d?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d):"Baru saja";}
+function validDriveFileLink(raw){
+ try{
+  const u=new URL(raw.trim());
+  if(u.protocol!=="https:")return false;
+  const host=u.hostname.toLowerCase();
+  if(host==="drive.google.com"){
+   if(/^\/file\/d\/[a-zA-Z0-9_-]+(?:\/|$)/.test(u.pathname))return true;
+   if(["/open","/uc"].includes(u.pathname)&&u.searchParams.has("id"))return /^[a-zA-Z0-9_-]+$/.test(u.searchParams.get("id"));
+   return false;
+  }
+  if(host==="docs.google.com"){
+   return /^\/(document|spreadsheets|presentation|forms)\/d\/[a-zA-Z0-9_-]+(?:\/|$)/.test(u.pathname);
+  }
+  return false;
+ }catch{return false;}
+}
+function thumbnailHtml(url,type){
+ if(url){return '<div class="thumb"><img src="'+safe(url)+'" alt="Thumbnail materi" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML=\'<i class=&quot;fa-solid fa-file-lines&quot;></i>\'"></div>';}
+ const icons={"PDF":"fa-file-pdf","Word":"fa-file-word","PowerPoint":"fa-file-powerpoint","Excel":"fa-file-excel","GAMBAR":"fa-file-image"};
+ const key=Object.keys(icons).find(k=>String(type||"").toUpperCase().includes(k.toUpperCase()));
+ return '<div class="thumb"><i class="fa-solid '+(icons[key]||"fa-file-lines")+'"></i></div>';
+}
 async function loadClasses(){
  let docs=[];
  if(manager()){const s=await getDocs(kelasRef);docs=s.docs;}
@@ -99,17 +120,6 @@ async function loadClasses(){
  $("kelas").innerHTML='<option value="">Pilih kelas</option>'+kelasList.map(k=>'<option value="'+safe(k.id)+'">'+safe(k.namaKelas||k.id)+'</option>').join("");
  if(!kelasList.length)$("kelas").innerHTML='<option value="">Belum ada kelas aktif</option>';
 }
-async function syncAccess(kelas){
- const members=await getDocs(query(
-  collection(db,"anggotaKelas"),
-  where("idKelas","==",kelas.id),
-  where("statusKeanggotaan","==","aktif")
- ));
- const emails=[...new Set(members.docs
-  .map(d=>String(d.data().email||"").trim().toLowerCase())
-  .filter(Boolean))];
- if(emails.length) await setFolderMemberAccess(kelas.driveFolderId,emails,kelas.driveAccessMode==="writer"?"writer":"reader");
-}
 async function loadMaterials(){
  $("materiList").innerHTML='<div class="empty"><i class="fa-solid fa-circle-notch fa-spin"></i>Memuat materi...</div>';
  try{
@@ -119,53 +129,39 @@ async function loadMaterials(){
   all.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
   $("materiList").innerHTML=all.length?all.map(m=>{
    const k=kelasList.find(x=>x.id===m.idKelas);
-   return '<article class="item"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</article>';
+   return '<article class="item">'+thumbnailHtml(m.thumbnailMateri,m.jenisFile)+'<div class="item-content"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</div></article>';
   }).join(""):'<div class="empty"><i class="fa-solid fa-folder-open"></i>Belum ada materi di kelas ini.</div>';
  }catch(e){console.error(e);$("materiList").innerHTML='<div class="empty">Gagal memuat materi: '+safe(e.code||e.message)+'</div>';}
 }
-const mimeAllowed=new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","image/jpeg","image/png"]);
-$("uploadBtn").addEventListener("click",async()=>{
+$("saveBtn").addEventListener("click",async()=>{
  clearMessage();
  const kelas=kelasList.find(k=>k.id===$("kelas").value);
- const file=$("file").files[0];
- const title=$("judul").value.trim();
- const description=$("deskripsi").value.trim();
+ const title=$("judul").value.trim(), description=$("deskripsi").value.trim();
+ const fileLink=$("driveLink").value.trim(), thumbnail=$("thumbnail").value.trim();
  if(!kelas){message("Pilih kelas tujuan.");return;}
- if(!kelas.driveFolderId){message("Folder Drive kelas belum dibuat. Buka Manajemen Kelas lalu tekan tombol Google Drive pada kelas ini.");return;}
- if(!file){message("Pilih file yang akan diunggah.");return;}
  if(!title){message("Judul materi wajib diisi.");return;}
- if(!mimeAllowed.has(file.type)){message("Format berkas tidak didukung. Pilih PDF, Office, JPG, atau PNG.");return;}
- $("uploadBtn").disabled=true;$("progress").classList.add("show");$("progressBar").style.width="0%";
+ if(!validDriveFileLink(fileLink)){message("Link tidak valid. Tempel tautan file Google Drive atau Google Docs, bukan tautan folder.");return;}
+ if(thumbnail){try{const t=new URL(thumbnail);if(t.protocol!=="https:")throw 0;}catch{message("Link thumbnail harus berupa alamat HTTPS yang valid.");return;}}
+ $("saveBtn").disabled=true;$("saveStatus").textContent="Menyimpan informasi materi...";
  try{
-  $("uploadStatus").textContent="Memeriksa akun Google Drive...";
-  const driveEmail=await getDriveAccountEmail();
-  const ownerEmail=String(kelas.driveOwnerEmail||"").trim().toLowerCase();
-  if(ownerEmail&&driveEmail!==ownerEmail)throw new Error("Akun Drive yang terhubung ("+driveEmail+") berbeda dari pemilik folder kelas ("+ownerEmail+"). Hubungkan akun Drive yang benar.");
-  $("uploadStatus").textContent="Mengunggah langsung ke Drive...";
-  const uploaded=await uploadFileToDrive(kelas.driveFolderId,file,(sent,total)=>{
-   const pct=Math.min(100,Math.round(sent/total*100));$("progressBar").style.width=pct+"%";$("uploadStatus").textContent="Mengunggah: "+pct+"%";
-  });
-  $("uploadStatus").textContent="Menyimpan informasi materi ke ruang kelas...";
   const material={
-   idKelas:kelas.id,judulMateri:title,deskripsi:description,
-   statusMateri:"aktif",
-   namaFile:uploaded.name,jenisFile:file.name.split(".").pop().toUpperCase(),
-   mimeType:uploaded.mimeType,ukuranFile:uploaded.size,
-   fileMateri:uploaded.webViewLink,driveFileId:uploaded.id,
-   driveFolderId:kelas.driveFolderId,
-   diunggahOleh:userAktif.uid,
-    pengunggahUid:userAktif.uid,pengunggahEmail:userAktif.email||"",
+   idKelas:kelas.id,judulMateri:title,deskripsi:description,statusMateri:"aktif",
+   namaFile:title,jenisFile:$("jenisFile").value,
+   mimeType:"",ukuranFile:0,fileMateri:fileLink,
+   driveFileId:"",driveFolderId:"",
+   thumbnailMateri:thumbnail||"",
+   diunggahOleh:userAktif.uid,pengunggahUid:userAktif.uid,
+   pengunggahEmail:userAktif.email||"",
    namaGuru:profil.namaLengkap||profil["Nama lengkap "]||userAktif.displayName||"Guru",
    dibuatPada:serverTimestamp()
   };
-  await setDoc(doc(materiRef, uploaded.id), material);
-  await syncAccess(kelas);
-  $("file").value="";$("judul").value="";$("deskripsi").value="";
-  $("uploadStatus").textContent="Upload selesai dan materi telah tercatat.";
-  message("Materi berhasil diunggah ke Drive dan dicatat di Firestore. Siswa kelas ini dapat melihatnya sesuai izin Drive.","success");
+  await addDoc(materiRef,material);
+  $("judul").value="";$("deskripsi").value="";$("driveLink").value="";$("thumbnail").value="";
+  $("saveStatus").textContent="Materi berhasil dicatat.";
+  message("Materi berhasil disimpan. Pastikan pengaturan berbagi Drive memberi siswa akses Pelihat/Viewer, bukan Editor.","success");
   await loadMaterials();
- }catch(e){console.error(e);$("uploadStatus").textContent="Proses belum selesai.";message(e.message||"Upload gagal.");}
- finally{$("uploadBtn").disabled=false;}
+ }catch(e){console.error(e);$("saveStatus").textContent="Penyimpanan gagal.";message("Gagal menyimpan materi: "+(e.code||e.message));}
+ finally{$("saveBtn").disabled=false;}
 });
 $("refreshBtn").addEventListener("click",async()=>{
  try{await loadClasses();await loadMaterials();message("Daftar kelas dan materi diperbarui.","success");}
