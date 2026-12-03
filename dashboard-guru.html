@@ -563,7 +563,7 @@
             </div>
             <span class="stat-tag">Kelas</span>
           </div>
-          <h2>—</h2>
+          <h2 id="teacherClassCount">—</h2>
           <p>Kelas yang diajar</p>
         </div>
 
@@ -599,6 +599,12 @@
           <h2>—</h2>
           <p>Tugas yang diberikan</p>
         </div>
+      </section>
+
+
+      <section class="panel" style="margin-bottom:22px">
+        <div class="panel-header"><h3>Kelas yang Diampu</h3><span id="teacherClassesSummary">Memuat...</span></div>
+        <div id="teacherClassesList" style="padding:18px 20px"><p style="color:#8290a3">Memuat daftar kelas...</p></div>
       </section>
 
       <section class="content-grid">
@@ -679,7 +685,11 @@
 
     import {
       doc,
-      getDoc
+      getDoc,
+      collection,
+      getDocs,
+      query,
+      where
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -742,6 +752,37 @@
       }
     }
 
+
+    async function muatKelasGuru(uid) {
+      const list = document.getElementById("teacherClassesList");
+      const summary = document.getElementById("teacherClassesSummary");
+      try {
+        const refKelas = collection(db, "sekolah", "utama", "kelas");
+        const qKelas = query(refKelas, where("guruPengampu", "==", uid));
+        const snap = await getDocs(qKelas);
+        const kelas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(k => String(k.statusKelas || "").toLowerCase() === "aktif");
+        kelas.sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
+        document.getElementById("teacherClassCount").textContent = kelas.length;
+        summary.textContent = kelas.length + " kelas aktif";
+        if (!kelas.length) {
+          list.textContent = "Belum ada kelas aktif yang ditugaskan ke akun ini. Minta Pengelola memeriksa kembali penugasan Guru.";
+          return;
+        }
+        list.innerHTML = kelas.map(k => {
+          const nama = String(k.namaKelas || "Kelas tanpa nama").replace(/[&<>"]/g, "");
+          const jumlah = Number(k.jumlahTerisi) || 0;
+          const kapasitas = Number(k.kapasitasSiswa) || 0;
+          return '<div style="padding:13px 0;border-bottom:1px solid #e5eaf1"><strong style="display:block;font-size:14px;margin-bottom:5px">' + nama + '</strong><small style="color:#8290a3">Siswa: ' + jumlah + (kapasitas ? ' / ' + kapasitas : '') + '</small><div style="margin-top:8px"><a href="./kelola-materi.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Kelola Materi</a></div></div>';
+        }).join("");
+      } catch (error) {
+        console.error("Gagal memuat kelas Guru:", error);
+        document.getElementById("teacherClassCount").textContent = "—";
+        summary.textContent = "Gagal membaca kelas";
+        list.textContent = "Daftar kelas gagal dibaca. Kode: " + (error.code || "unknown") + ". Jika permission-denied, periksa Firestore Rules untuk query guruPengampu berdasarkan UID.";
+      }
+    }
+
     async function periksaAkses(user) {
       try {
         const profilRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
@@ -778,6 +819,7 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
+        await muatKelasGuru(user.uid);
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
