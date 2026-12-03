@@ -272,7 +272,7 @@ th {color:var(--muted);font-weight:bold}
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
-import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess } from "./js/google-drive.js";
+import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 
 import {
   onAuthStateChanged
@@ -284,6 +284,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
+
+// Siapkan Google Identity Services sebelum guru menekan tombol Drive.
+prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
 
 const $ = id => document.getElementById(id);
 
@@ -519,13 +522,7 @@ $("classForm").addEventListener("submit", async event => {
       });
 
       if (currentRole.includes("guru") && !isManager()) {
-        showMessage("Kelas berhasil dibuat. Menyiapkan folder Google Drive milik akun guru...", "success");
-        try {
-          await buatFolderDrive(newClass.id, true, namaKelas);
-        } catch (driveError) {
-          console.error("Folder Drive belum dibuat:", driveError);
-          showMessage("Kelas sudah tersimpan, tetapi folder Drive belum dibuat: " + driveError.message + ". Periksa konfigurasi OAuth lalu tekan tombol Drive pada kelas.");
-        }
+        showMessage("Kelas berhasil dibuat. Tekan tombol Google Drive pada daftar kelas untuk menghubungkan akun dan membuat folder.", "success");
       } else {
         showMessage("Kelas berhasil dibuat. Setelah guru pengampu ditetapkan, guru tersebut harus membuat folder Drive dari akunnya sendiri.", "success");
       }
