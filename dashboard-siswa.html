@@ -618,7 +618,7 @@
       <div class="nav-label">AKUN</div>
 
       <nav class="nav-menu">
-        <a href="#" class="nav-link" data-placeholder>
+        <a href="#profilePanel" class="nav-link" id="profileMenuLink">
           <i class="fa-solid fa-user"></i>
           <span>Profil Saya</span>
         </a>
@@ -681,6 +681,25 @@
         <div class="welcome-icon">
           <i class="fa-solid fa-graduation-cap"></i>
         </div>
+      </section>
+
+      <section class="panel hidden" id="profilePanel" style="margin-bottom:22px">
+        <div class="panel-header">
+          <h3>Profil Saya</h3>
+          <span>Foto profil Google</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <div id="profileLargeAvatar" style="width:76px;height:76px;flex:0 0 76px;border-radius:50%;overflow:hidden;background:#e8f1ff;color:#3977d5;display:grid;place-items:center;font-size:27px"><i class="fa-solid fa-user"></i></div>
+          <div style="min-width:0;flex:1">
+            <strong id="profileDisplayName" style="display:block;font-size:13px">Profil Google</strong>
+            <p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px">Foto diambil dari akun Google yang sedang digunakan untuk login. Website tidak menyimpan atau mengunggah foto.</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:17px">
+          <a class="btn" id="googlePhotoSettings" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#3977d5;color:#fff;padding:11px 14px;border-radius:9px;font-size:11px;font-weight:700;text-decoration:none"><i class="fa-brands fa-google"></i> Ubah Foto di Google</a>
+          <button type="button" id="refreshGooglePhoto" style="border:0;border-radius:9px;background:#eaf1fb;color:#17345f;padding:11px 14px;font-size:11px;font-weight:700"><i class="fa-solid fa-rotate"></i> Perbarui Foto di Website</button>
+        </div>
+        <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini dan perbarui foto.</p>
       </section>
 
       <section class="status-panel">
@@ -874,6 +893,8 @@
 
     let sedangKeluar = false;
     let statusPemeriksaanSelesai = false;
+    let penggunaAktif = null;
+    let profilAktif = null;
 
     function tampilkanError(judul, pesan, tampilkanDaftar = false) {
       loadingScreen.classList.add("hidden");
@@ -964,17 +985,59 @@
       document.getElementById("statClass").textContent = kelas;
       document.getElementById("statNumber").textContent = nomor;
 
-      const avatar = document.getElementById("sidebarAvatar");
-      const foto = data.fotoProfil || user.photoURL || "";
+      profilAktif = data;
+      penggunaAktif = user;
+      document.getElementById("profileDisplayName").textContent = nama;
+      tampilkanFotoGoogle(user.photoURL || "");
+    }
 
-      if (foto) {
-        const img = document.createElement("img");
-        img.src = foto;
-        img.alt = "Foto profil";
-        img.referrerPolicy = "no-referrer";
-        avatar.replaceChildren(img);
-      } else {
-        avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
+    function tampilkanFotoGoogle(url) {
+      const targets = [
+        document.getElementById("sidebarAvatar"),
+        document.getElementById("profileLargeAvatar")
+      ];
+      targets.forEach(target => {
+        if (!target) return;
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "Foto profil Google";
+          img.referrerPolicy = "no-referrer";
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = "cover";
+          img.onerror = () => { target.innerHTML = '<i class="fa-solid fa-user"></i>'; };
+          target.replaceChildren(img);
+        } else {
+          target.innerHTML = '<i class="fa-solid fa-user"></i>';
+        }
+      });
+    }
+
+    async function perbaruiFotoGoogle() {
+      const status = document.getElementById("photoRefreshStatus");
+      const tombol = document.getElementById("refreshGooglePhoto");
+      if (!auth.currentUser) {
+        status.textContent = "Sesi login tidak ditemukan. Silakan login kembali.";
+        return;
+      }
+      tombol.disabled = true;
+      status.textContent = "Memuat ulang data akun Google...";
+      try {
+        await auth.currentUser.reload();
+        penggunaAktif = auth.currentUser;
+        const fotoBaru = penggunaAktif.photoURL || "";
+        tampilkanFotoGoogle(fotoBaru);
+        if (fotoBaru) {
+          status.textContent = "Foto profil akun Google berhasil dimuat ulang. Jika Google belum memperbarui foto yang diberikan ke Firebase, keluar lalu login kembali dengan akun Google yang sama.";
+        } else {
+          status.textContent = "Akun Google belum memberikan foto profil. Periksa pengaturan foto di Google.";
+        }
+      } catch (error) {
+        console.error("Gagal memuat ulang foto Google:", error);
+        status.textContent = "Foto belum dapat diperbarui. Periksa koneksi internet lalu coba lagi.";
+      } finally {
+        tombol.disabled = false;
       }
     }
 
@@ -1299,6 +1362,21 @@
         tutupMenu();
         alert("Menu ini masih dalam tahap pengembangan.");
       });
+    });
+
+    document.getElementById("profileMenuLink").addEventListener("click", event => {
+      event.preventDefault();
+      tutupMenu();
+      document.getElementById("profilePanel").classList.remove("hidden");
+      document.getElementById("profilePanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && document.getElementById("profilePanel") && !document.getElementById("profilePanel").classList.contains("hidden")) {
+        perbaruiFotoGoogle();
+      }
     });
 
     document.querySelectorAll("[data-room-link]").forEach(link => {
