@@ -876,7 +876,10 @@
     import { logout } from "./js/auth.js";
 
     import {
-      onAuthStateChanged
+      onAuthStateChanged,
+      reauthenticateWithPopup,
+      GoogleAuthProvider,
+      updateProfile
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
     import {
@@ -1017,25 +1020,43 @@
     async function perbaruiFotoGoogle() {
       const status = document.getElementById("photoRefreshStatus");
       const tombol = document.getElementById("refreshGooglePhoto");
-      if (!auth.currentUser) {
+      const userSebelum = auth.currentUser;
+      if (!userSebelum) {
         status.textContent = "Sesi login tidak ditemukan. Silakan login kembali.";
         return;
       }
       tombol.disabled = true;
-      status.textContent = "Memuat ulang data akun Google...";
+      status.textContent = "Memperbarui foto dari akun Google. Jendela verifikasi Google mungkin akan terbuka...";
       try {
+        const provider = new GoogleAuthProvider();
+        provider.addScope("profile");
+        const hasil = await reauthenticateWithPopup(userSebelum, provider);
+        if (hasil.user.uid !== userSebelum.uid) {
+          throw new Error("Akun Google yang diverifikasi tidak cocok dengan akun siswa yang sedang login.");
+        }
+        const kredensial = GoogleAuthProvider.credentialFromResult(hasil);
+        if (!kredensial?.accessToken) {
+          throw new Error("Google tidak memberikan token profil. Coba ulangi proses verifikasi.");
+        }
+        const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: "Bearer " + kredensial.accessToken }
+        });
+        if (!response.ok) throw new Error("Google tidak dapat mengirim data foto profil.");
+        const dataGoogle = await response.json();
+        if (!dataGoogle.picture) throw new Error("Akun Google tidak menyediakan foto profil.");
+        await updateProfile(auth.currentUser, {
+          photoURL: dataGoogle.picture,
+          displayName: dataGoogle.name || auth.currentUser.displayName || ""
+        });
         await auth.currentUser.reload();
         penggunaAktif = auth.currentUser;
-        const fotoBaru = penggunaAktif.photoURL || "";
-        tampilkanFotoGoogle(fotoBaru);
-        if (fotoBaru) {
-          status.textContent = "Foto profil akun Google berhasil dimuat ulang. Jika Google belum memperbarui foto yang diberikan ke Firebase, keluar lalu login kembali dengan akun Google yang sama.";
-        } else {
-          status.textContent = "Akun Google belum memberikan foto profil. Periksa pengaturan foto di Google.";
-        }
+        tampilkanFotoGoogle(penggunaAktif.photoURL || dataGoogle.picture);
+        status.textContent = "Foto profil terbaru dari Google sudah diterapkan pada akun website. Tidak ada foto yang diunggah ke Firebase Storage.";
       } catch (error) {
-        console.error("Gagal memuat ulang foto Google:", error);
-        status.textContent = "Foto belum dapat diperbarui. Periksa koneksi internet lalu coba lagi.";
+        console.error("Gagal memperbarui foto Google:", error);
+        status.textContent = error.code === "auth/popup-closed-by-user"
+          ? "Verifikasi dibatalkan. Tekan Perbarui Foto jika ingin mencoba lagi."
+          : (error.message || "Foto belum dapat diperbarui. Periksa koneksi internet lalu coba lagi.");
       } finally {
         tombol.disabled = false;
       }
@@ -1373,9 +1394,10 @@
 
     document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
 
-    document.addEventListener("visibilitychange", () => {
+    document.addEventListener("visibilitychange", async () => {
       if (!document.hidden && document.getElementById("profilePanel") && !document.getElementById("profilePanel").classList.contains("hidden")) {
-        perbaruiFotoGoogle();
+        const status = document.getElementById("photoRefreshStatus");
+        status.textContent = "Kamu kembali dari halaman Google. Tekan Perbarui Foto di Website untuk mengambil foto terbaru dari akun Google.";
       }
     });
 
