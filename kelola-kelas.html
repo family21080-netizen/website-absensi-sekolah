@@ -272,6 +272,7 @@ th {color:var(--muted);font-weight:bold}
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
+import { createClassFolder, setFolderMemberAccess } from "./js/google-drive.js";
 
 import {
   onAuthStateChanged
@@ -384,7 +385,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -395,14 +396,9 @@ function renderClasses() {
         <td>
           ${editable ? `
             <div class="actions">
-              <button class="btn-small btn-secondary"
-                data-edit="${safeText(item.id)}">
-                <i class="fa-solid fa-pen"></i>
-              </button>
-              <button class="btn-small ${active ? "btn-danger" : ""}"
-                data-toggle="${safeText(item.id)}">
-                ${active ? "Nonaktifkan" : "Aktifkan"}
-              </button>
+              <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Buat / hubungkan folder Drive"><i class="fa-brands fa-google-drive"></i></button>
+              <button class="btn-small btn-secondary" data-edit="${safeText(item.id)}"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn-small ${active ? "btn-danger" : ""}" data-toggle="${safeText(item.id)}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
             </div>
           ` : "-"}
         </td>
@@ -414,6 +410,10 @@ function renderClasses() {
     button.addEventListener("click", () =>
       startEdit(button.dataset.edit)
     );
+  });
+
+  document.querySelectorAll("[data-drive]").forEach(button => {
+    button.addEventListener("click", () => buatFolderDrive(button.dataset.drive));
   });
 
   document.querySelectorAll("[data-toggle]").forEach(button => {
@@ -500,7 +500,7 @@ $("classForm").addEventListener("submit", async event => {
         throw new Error("Nama kelas tersebut sudah tersedia.");
       }
 
-      await addDoc(kelasRef, {
+      const newClass = await addDoc(kelasRef, {
         namaKelas,
         statusKelas: "aktif",
         kapasitasSiswa,
@@ -513,9 +513,15 @@ $("classForm").addEventListener("submit", async event => {
         diperbaruiPada: serverTimestamp()
       });
 
-      showMessage("Ruang kelas berhasil dibuat.", "success");
+      showMessage("Ruang kelas berhasil dibuat. Menyiapkan folder Google Drive...", "success");
       $("classForm").reset();
       $("kapasitas").value = 50;
+      try {
+        await buatFolderDrive(newClass.id, true);
+      } catch (driveError) {
+        console.error("Folder Drive belum dibuat:", driveError);
+        showMessage("Kelas sudah tersimpan, tetapi folder Drive belum dibuat: " + driveError.message + ". Gunakan tombol Drive pada daftar kelas setelah OAuth dikonfigurasi.");
+      }
     }
 
     await loadClasses();
@@ -527,6 +533,39 @@ $("classForm").addEventListener("submit", async event => {
     $("submitButton").disabled = false;
   }
 });
+
+
+async function buatFolderDrive(id, fromCreate = false) {
+  const item = kelasData.find(x => x.id === id);
+  if (!item && !fromCreate) throw new Error("Data kelas tidak ditemukan.");
+  const className = item?.namaKelas || $("namaKelas").value.trim();
+  const button = document.querySelector('[data-drive="' + CSS.escape(id) + '"]');
+  if (button) button.disabled = true;
+  try {
+    const folder = await createClassFolder(className, id);
+    await updateDoc(doc(kelasRef, id), {
+      driveFolderId: folder.folderId,
+      driveFolderName: folder.folderName,
+      driveFolderUrl: folder.folderUrl,
+      driveOwnerUid: currentUser.uid,
+      driveOwnerEmail: currentUser.email || "",
+      driveAccessMode: "reader",
+      driveDibuatPada: serverTimestamp(),
+      diperbaruiPada: serverTimestamp()
+    });
+    const members = await getDocs(query(
+      collection(db, "profilAnggotaKelas"),
+      where("idKelas", "==", id)
+    ));
+    const emails = members.docs.map(d => d.data().email).filter(Boolean);
+    const access = await setFolderMemberAccess(folder.folderId, emails, "reader");
+    showMessage("Folder Drive kelas berhasil dibuat. " + access.created + " akses siswa diberikan sebagai pembaca.", "success");
+    await loadClasses();
+    return folder;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 
 async function toggleStatus(id) {
   const item = kelasData.find(x => x.id === id);
