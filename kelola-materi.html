@@ -73,7 +73,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 import { auth, db } from "./js/firebase.js";
 import { getDriveAccessToken, getDriveAccountEmail, uploadFileToDrive, setFolderMemberAccess } from "./js/google-drive.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
@@ -98,8 +98,14 @@ async function loadClasses(){
  if(!kelasList.length)$("kelas").innerHTML='<option value="">Belum ada kelas aktif</option>';
 }
 async function syncAccess(kelas){
- const members=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",kelas.id)));
- const emails=members.docs.map(d=>d.data().email).filter(Boolean);
+ const members=await getDocs(query(
+  collection(db,"anggotaKelas"),
+  where("idKelas","==",kelas.id),
+  where("statusKeanggotaan","==","aktif")
+ ));
+ const emails=[...new Set(members.docs
+  .map(d=>String(d.data().email||"").trim().toLowerCase())
+  .filter(Boolean))];
  if(emails.length) await setFolderMemberAccess(kelas.driveFolderId,emails,kelas.driveAccessMode==="writer"?"writer":"reader");
 }
 async function loadMaterials(){
@@ -140,6 +146,7 @@ $("uploadBtn").addEventListener("click",async()=>{
   $("uploadStatus").textContent="Menyimpan informasi materi ke ruang kelas...";
   const material={
    idKelas:kelas.id,judulMateri:title,deskripsi:description,
+   statusMateri:"aktif",
    namaFile:uploaded.name,jenisFile:file.name.split(".").pop().toUpperCase(),
    mimeType:uploaded.mimeType,ukuranFile:uploaded.size,
    fileMateri:uploaded.webViewLink,driveFileId:uploaded.id,
@@ -148,7 +155,7 @@ $("uploadBtn").addEventListener("click",async()=>{
    namaGuru:profil.namaLengkap||profil["Nama lengkap "]||userAktif.displayName||"Guru",
    dibuatPada:serverTimestamp()
   };
-  await addDoc(materiRef,material);
+  await setDoc(doc(materiRef, uploaded.id), material);
   await syncAccess(kelas);
   $("file").value="";$("judul").value="";$("deskripsi").value="";
   $("uploadStatus").textContent="Upload selesai dan materi telah tercatat.";
