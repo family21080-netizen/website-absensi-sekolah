@@ -96,7 +96,7 @@ function getClassFolderForTeacher_(request) {
     : null;
   var teacherEmail = String(teacherProfile && teacherProfile.email || "").trim().toLowerCase();
   var desired = [requesterEmail, teacherEmail].concat(memberEmails);
-  ensureClassFolderAccess_(folder, classId, desired);
+  ensureClassFolderAccess_(folder, classId, desired, [requesterEmail, teacherEmail]);
 
   var props = PropertiesService.getScriptProperties();
   if (requesterEmail) props.setProperty("CLASS_REQUESTER_EMAIL_" + classId, requesterEmail);
@@ -524,7 +524,7 @@ function getOrCreateClassFolder_(root, classId, className) {
   return folder;
 }
 
-function ensureClassFolderAccess_(folder, classId, emails) {
+function ensureClassFolderAccess_(folder, classId, emails, editorEmails) {
   var properties = PropertiesService.getScriptProperties();
   var key = "CLASS_ACCESS_" + classId;
   var previous = [];
@@ -536,6 +536,11 @@ function ensureClassFolderAccess_(folder, classId, emails) {
   }
 
   var desired = {};
+  var editors = {};
+  (editorEmails || []).forEach(function(email) {
+    var normalized = String(email || "").trim().toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) editors[normalized] = true;
+  });
   emails.forEach(function(email) {
     var normalized = String(email || "").trim().toLowerCase();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
@@ -551,15 +556,21 @@ function ensureClassFolderAccess_(folder, classId, emails) {
       Date.now() - lastChecked < 10 * 60 * 1000) return;
 
   var knownAccess = {};
+  var knownEditors = {};
+  folder.getEditors().forEach(function(user) {
+    var email = String(user.getEmail() || "").trim().toLowerCase();
+    if (email) { knownAccess[email] = true; knownEditors[email] = true; }
+  });
   folder.getViewers().forEach(function(user) {
     var email = String(user.getEmail() || "").trim().toLowerCase();
     if (email) knownAccess[email] = true;
   });
-  folder.getEditors().forEach(function(user) {
-    var email = String(user.getEmail() || "").trim().toLowerCase();
-    if (email) knownAccess[email] = true;
+  Object.keys(editors).forEach(function(email) {
+    if (knownAccess[email] && !knownEditors[email]) {
+      try { folder.addEditor(email); knownEditors[email] = true; }
+      catch (error) { console.warn("Gagal menaikkan izin editor " + email + ": " + error); }
+    }
   });
-
   var missingEmails = Object.keys(desired).filter(function(email) {
     return !knownAccess[email];
   });
@@ -573,7 +584,7 @@ function ensureClassFolderAccess_(folder, classId, emails) {
         method: "post",
         contentType: "application/json",
         headers: { Authorization: "Bearer " + oauthToken },
-        payload: JSON.stringify({ type: "user", role: "reader", emailAddress: email }),
+        payload: JSON.stringify({ type: "user", role: editors[email] ? "writer" : "reader", emailAddress: email }),
         muteHttpExceptions: true
       };
     });
