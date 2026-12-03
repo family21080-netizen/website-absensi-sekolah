@@ -662,6 +662,55 @@
 
     .hidden {display:none!important}
 
+
+    .materi-toolbar {
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(145px,210px);
+      gap:10px;
+      margin-top:17px;
+    }
+    .materi-search-wrap {position:relative}
+    .materi-search-wrap i {
+      position:absolute;left:13px;top:50%;
+      transform:translateY(-50%);color:#91a0b4;font-size:12px;
+    }
+    .materi-search-wrap .member-search {padding-left:37px}
+    .materi-filter {
+      width:100%;min-width:0;border:1px solid var(--border);
+      border-radius:9px;padding:11px;background:#fbfcff;
+      color:var(--text);font-size:11px;outline:none;
+    }
+    .materi-filter:focus {border-color:var(--primary)}
+    .materi-count {margin-top:10px;color:var(--muted);font-size:10px}
+    .materi-actions {display:flex;flex-wrap:wrap;gap:8px}
+    .materi-actions .file-link {border:0;cursor:pointer}
+    .materi-preview {
+      position:fixed;inset:0;z-index:120;
+      display:flex;align-items:center;justify-content:center;
+      padding:18px;background:rgba(15,29,49,.68);
+    }
+    .materi-preview-panel {
+      width:min(950px,100%);height:min(720px,92vh);
+      display:flex;flex-direction:column;background:white;
+      border-radius:14px;overflow:hidden;box-shadow:0 18px 60px #0003;
+    }
+    .materi-preview-heading {
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;padding:14px 17px;border-bottom:1px solid var(--border);
+      font-size:12px;
+    }
+    .materi-close {
+      width:34px;height:34px;border:0;border-radius:8px;
+      background:#edf2f8;color:#53647b;font-size:16px;
+    }
+    .materi-preview-panel iframe {width:100%;flex:1;border:0;background:#f3f7fd}
+    .materi-preview-note {padding:9px 14px;color:var(--muted);font-size:10px}
+    @media(max-width:520px) {
+      .materi-toolbar {grid-template-columns:1fr}
+      .materi-preview {padding:8px}
+      .materi-preview-panel {height:94vh}
+    }
+
     @media(max-width:850px) {
       .content-grid {grid-template-columns:270px minmax(0,1fr)}
     }
@@ -1132,54 +1181,144 @@
           return waktuB - waktuA;
         });
 
+        const daftarJenis = [...new Set(data.map(item =>
+          String(item.jenisFile || "File tidak diketahui").trim()
+        ))].sort((a,b) => a.localeCompare(b,"id"));
+
         tabContent.innerHTML = `
           <h3>Materi Pembelajaran</h3>
           <p>Materi yang dibagikan untuk kelas ${amanHTML(dataRingkasan.namaKelas)}.</p>
 
-          <div class="record-list">
-            ${data.map(item => {
-              const judul = item.judulMateri || "Materi tanpa judul";
-              const deskripsi = item.deskripsi || "Tidak ada deskripsi.";
-              const guru = item.namaGuru || "Guru belum dicantumkan";
-              const status = item.statusMateri || "Belum ditentukan";
-              const jenis = item.jenisFile || "File tidak diketahui";
-              const tanggal = formatTanggal(item.dibuatPada);
-              const file = urlAman(item.fileMateri);
-
-              return `
-                <article class="record-card">
-                  <div class="record-top">
-                    <div class="record-title">${amanHTML(judul)}</div>
-                    <span class="status-label">${amanHTML(status)}</span>
-                  </div>
-
-                  <div class="record-description">${amanHTML(deskripsi)}</div>
-
-                  <div class="record-meta">
-                    <span><i class="fa-solid fa-user"></i>${amanHTML(guru)}</span>
-                    <span><i class="fa-solid fa-file"></i>${amanHTML(jenis)}</span>
-                    <span><i class="fa-solid fa-calendar"></i>${amanHTML(tanggal)}</span>
-                  </div>
-
-                  ${
-                    file
-                      ? `<a class="file-link" href="${amanHTML(file)}" target="_blank" rel="noopener noreferrer">
-                          <i class="fa-solid fa-download"></i> Buka Materi
-                        </a>`
-                      : ""
-                  }
-                </article>
-              `;
-            }).join("")}
+          <div class="materi-toolbar">
+            <div class="materi-search-wrap">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="cariMateri" class="member-search" type="search"
+                placeholder="Cari judul, deskripsi, atau guru..." autocomplete="off">
+            </div>
+            <select id="filterJenisMateri" class="materi-filter" aria-label="Filter jenis file">
+              <option value="">Semua jenis file</option>
+              ${daftarJenis.map(jenis => `<option value="${amanHTML(jenis)}">${amanHTML(jenis)}</option>`).join("")}
+            </select>
+          </div>
+          <p id="jumlahMateri" class="materi-count"></p>
+          <div id="daftarMateri" class="record-list"></div>
+          <div id="pratinjauMateri" class="materi-preview hidden" role="dialog" aria-modal="true" aria-label="Pratinjau materi">
+            <div class="materi-preview-panel">
+              <div class="materi-preview-heading">
+                <strong id="judulPratinjauMateri">Pratinjau Materi</strong>
+                <button type="button" id="tutupPratinjauMateri" class="materi-close" aria-label="Tutup pratinjau">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <iframe id="framePratinjauMateri" title="Pratinjau file materi" loading="lazy"></iframe>
+              <p class="materi-preview-note">Jika file tidak dapat ditampilkan, gunakan tombol buka di tab baru.</p>
+            </div>
           </div>
         `;
+
+        const input = document.getElementById("cariMateri");
+        const filter = document.getElementById("filterJenisMateri");
+        const wadah = document.getElementById("daftarMateri");
+        const jumlah = document.getElementById("jumlahMateri");
+        const modal = document.getElementById("pratinjauMateri");
+        const frame = document.getElementById("framePratinjauMateri");
+
+        function renderDaftarMateri() {
+          const keyword = input.value.trim().toLocaleLowerCase("id");
+          const jenisDipilih = filter.value;
+          const hasil = data.filter(item => {
+            const teks = [
+              item.judulMateri, item.deskripsi, item.namaGuru,
+              item.jenisFile, item.statusMateri
+            ].join(" ").toLocaleLowerCase("id");
+            const cocokKata = teks.includes(keyword);
+            const cocokJenis = !jenisDipilih ||
+              String(item.jenisFile || "File tidak diketahui").trim() === jenisDipilih;
+            return cocokKata && cocokJenis;
+          });
+
+          jumlah.textContent = `${hasil.length} dari ${data.length} materi`;
+
+          if (!hasil.length) {
+            wadah.innerHTML = `
+              <div class="empty-state">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <h4>Materi Tidak Ditemukan</h4>
+                <p>Coba ubah kata pencarian atau filter jenis file.</p>
+              </div>
+            `;
+            return;
+          }
+
+          wadah.innerHTML = hasil.map(item => {
+            const judul = item.judulMateri || "Materi tanpa judul";
+            const deskripsi = item.deskripsi || "Tidak ada deskripsi.";
+            const guru = item.namaGuru || "Guru belum dicantumkan";
+            const status = item.statusMateri || "Belum ditentukan";
+            const jenis = item.jenisFile || "File tidak diketahui";
+            const tanggal = formatTanggal(item.dibuatPada);
+            const file = urlAman(item.fileMateri);
+
+            return `
+              <article class="record-card">
+                <div class="record-top">
+                  <div class="record-title">${amanHTML(judul)}</div>
+                  <span class="status-label">${amanHTML(status)}</span>
+                </div>
+                <div class="record-description">${amanHTML(deskripsi)}</div>
+                <div class="record-meta">
+                  <span><i class="fa-solid fa-user"></i>${amanHTML(guru)}</span>
+                  <span><i class="fa-solid fa-file"></i>${amanHTML(jenis)}</span>
+                  <span><i class="fa-solid fa-calendar"></i>${amanHTML(tanggal)}</span>
+                </div>
+                ${file ? `
+                  <div class="materi-actions">
+                    <button type="button" class="file-link tombol-pratinjau-materi"
+                      data-url="${amanHTML(file)}" data-title="${amanHTML(judul)}">
+                      <i class="fa-solid fa-eye"></i> Pratinjau
+                    </button>
+                    <a class="file-link" href="${amanHTML(file)}" target="_blank" rel="noopener noreferrer">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka di Tab Baru
+                    </a>
+                  </div>
+                ` : ""}
+              </article>
+            `;
+          }).join("");
+        }
+
+        input.addEventListener("input", renderDaftarMateri);
+        filter.addEventListener("change", renderDaftarMateri);
+
+        wadah.addEventListener("click", event => {
+          const tombol = event.target.closest(".tombol-pratinjau-materi");
+          if (!tombol) return;
+          const url = urlAman(tombol.dataset.url);
+          if (!url) return;
+          document.getElementById("judulPratinjauMateri").textContent =
+            tombol.dataset.title || "Pratinjau Materi";
+          frame.src = url;
+          modal.classList.remove("hidden");
+        });
+
+        function tutupPratinjau() {
+          modal.classList.add("hidden");
+          frame.src = "about:blank";
+        }
+
+        document.getElementById("tutupPratinjauMateri")
+          .addEventListener("click", tutupPratinjau);
+        modal.addEventListener("click", event => {
+          if (event.target === modal) tutupPratinjau();
+        });
+
+        renderDaftarMateri();
 
       } catch(error) {
         console.error("Gagal memuat materi:",error);
         tampilkanErrorTab("Gagal Memuat Materi",error);
       }
     }
-
 
     // ==========================================
     // TUGAS
