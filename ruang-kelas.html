@@ -886,6 +886,7 @@
               <button class="tab-btn active" data-tab="ringkasan">Ringkasan</button>
               <button class="tab-btn" data-tab="materi">Materi</button>
               <button class="tab-btn" data-tab="tugas">Tugas</button>
+              <button class="tab-btn" data-tab="pengumpulan">Pengumpulan Tugas</button>
               <button class="tab-btn" data-tab="jadwal">Jadwal</button>
               <button class="tab-btn" data-tab="anggota">Anggota</button>
             </div>
@@ -1362,6 +1363,73 @@
       } catch(error) {
         console.error("Gagal memuat tugas:",error);
         tampilkanErrorTab("Gagal Memuat Tugas",error);
+      }
+    }
+
+
+
+    // ==========================================
+    // PENGUMPULAN TUGAS
+    // ==========================================
+
+    async function tampilkanPengumpulanTugas() {
+      tabContent.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat pengumpulan tugas...
+        </div>
+      `;
+
+      try {
+        const data = await ambilDataKelas("tugas");
+        const daftar = data
+          .filter(item => urlAman(item.linkFolderPengumpulan))
+          .sort((a,b) => {
+            const waktuA = a.dibuatPada?.toMillis?.() || 0;
+            const waktuB = b.dibuatPada?.toMillis?.() || 0;
+            return waktuB - waktuA;
+          });
+
+        if (!daftar.length) {
+          tampilkanKosong(
+            "fa-folder-open",
+            "Belum Ada Pengumpulan Tugas",
+            "Guru belum membagikan folder Google Drive untuk pengumpulan tugas."
+          );
+          return;
+        }
+
+        tabContent.innerHTML = `
+          <h3>Pengumpulan Tugas</h3>
+          <p>Daftar folder Google Drive yang disediakan guru untuk mengumpulkan hasil tugas.</p>
+          <div class="record-list">
+            ${daftar.map(item => {
+              const judul = item.judulPengumpulan || item.judulTugas || "Pengumpulan Tugas";
+              const tugas = item.judulTugas || "Tugas";
+              const batas = formatTanggal(item.batasPengumpulan);
+              const folder = urlAman(item.linkFolderPengumpulan);
+
+              return `
+                <article class="record-card">
+                  <div class="record-top">
+                    <div class="record-title">${amanHTML(judul)}</div>
+                    <span class="status-label">Folder tersedia</span>
+                  </div>
+                  <div class="record-description">Tugas: ${amanHTML(tugas)}</div>
+                  <div class="record-meta">
+                    <span><i class="fa-solid fa-clock"></i>Batas: ${amanHTML(batas)}</span>
+                  </div>
+                  <a class="file-link" href="${amanHTML(folder)}" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-brands fa-google-drive"></i> Buka Folder untuk Mengumpulkan
+                  </a>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } catch(error) {
+        console.error("Gagal memuat pengumpulan tugas:",error);
+        tampilkanErrorTab("Gagal Memuat Pengumpulan Tugas",error);
       }
     }
 
@@ -1918,6 +1986,11 @@
 
         if (tabDipilih === "tugas") {
           await tampilkanTugas();
+          return;
+        }
+
+        if (tabDipilih === "pengumpulan") {
+          await tampilkanPengumpulanTugas();
           return;
         }
 
