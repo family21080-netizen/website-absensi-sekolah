@@ -626,19 +626,48 @@ async function tampilkanDaftarSiswa(id) {
   $("classInfoTitle").textContent = "Siswa — " + (item.namaKelas || "Kelas");
   $("classInfoContent").innerHTML = '<div class="empty">Memuat daftar siswa...</div>';
   $("classInfoOverlay").classList.add("open");
+
   try {
-    const snapshot = await getDocs(query(
+    // Utamakan profil publik yang memang disediakan untuk daftar anggota kelas.
+    const publicSnapshot = await getDocs(query(
       collection(db, "profilAnggotaKelas"),
       where("idKelas", "==", id),
       where("statusKeanggotaan", "==", "aktif")
     ));
-    const students = snapshot.docs.map(d => d.data()).sort((a,b) =>
+
+    let students = publicSnapshot.docs.map(d => ({
+      ...d.data(),
+      _source: "public"
+    }));
+
+    // Data siswa lama mungkin sudah punya keanggotaan internal tetapi belum
+    // memiliki dokumen profil publik. Gunakan data internal sebagai cadangan.
+    if (!students.length) {
+      const memberSnapshot = await getDocs(query(
+        collection(db, "anggotaKelas"),
+        where("idKelas", "==", id),
+        where("statusKeanggotaan", "==", "aktif")
+      ));
+      students = memberSnapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          namaLengkap: data.namaSiswa || data.namaLengkap || "Siswa",
+          fotoProfil: data.fotoProfil || "",
+          nomorAbsen: data.nomorAbsen,
+          _source: "internal"
+        };
+      });
+    }
+
+    students.sort((a, b) =>
       Number(a.nomorAbsen || 0) - Number(b.nomorAbsen || 0)
     );
+
     if (!students.length) {
-      $("classInfoContent").innerHTML = '<div class="empty">Belum ada siswa aktif yang terdaftar di kelas ini.</div>';
+      $("classInfoContent").innerHTML = '<div class="empty">Belum ditemukan anggota aktif pada data profil publik maupun keanggotaan internal untuk kelas ini.</div>';
       return;
     }
+
     $("classInfoContent").innerHTML = '<p class="subtitle">' + students.length + ' siswa aktif</p><div class="student-list">' +
       students.map(student => '<div class="student-row"><div class="student-avatar">' +
         (student.fotoProfil ? '<img src="' + safeText(student.fotoProfil) + '" alt="Foto siswa">' : '<i class="fa-solid fa-user"></i>') +
@@ -646,34 +675,102 @@ async function tampilkanDaftarSiswa(id) {
         '</strong><small>Nomor absen: ' + safeText(student.nomorAbsen || "—") + '</small></div></div>'
       ).join("") + '</div>';
   } catch (error) {
-    console.error(error);
+    console.error("Gagal memuat daftar siswa:", error);
     $("classInfoContent").innerHTML = '<div class="message error">Gagal memuat daftar siswa: ' + safeText(error.message) + '</div>';
   }
 }
 
-function tampilkanLinkDrive(id) {
+async function tampilkanLinkDrive(id) {
   const item = kelasData.find(x => x.id === id);
   if (!item || !canManage(item)) {
     showMessage("Tidak memiliki akses ke tautan Drive kelas ini.", "error");
     return;
   }
-  const url = item.driveFolderUrl || (item.driveFolderId ? "https://drive.google.com/drive/folders/" + item.driveFolderId : "");
-  $("classInfoTitle").textContent = "Tautan Drive — " + (item.namaKelas || "Kelas");
-  if (!url) {
-    $("classInfoContent").innerHTML = '<div class="empty">Folder Drive kelas ini belum dibuat atau belum ditautkan. Tautan belum tersedia.</div>';
-  } else {
-    $("classInfoContent").innerHTML = '<p class="subtitle">Ini adalah tautan folder kelas yang digunakan untuk berbagi materi dengan siswa.</p><div class="drive-link-box" id="driveLinkText">' + safeText(url) + '</div><div class="info-actions"><button type="button" class="btn-secondary" id="copyDriveLink"><i class="fa-solid fa-copy"></i> Salin tautan</button><button type="button" id="openDriveLink"><i class="fa-brands fa-google-drive"></i> Buka Drive</button></div>';
-    $("copyDriveLink").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(url);
-        showMessage("Tautan folder Drive berhasil disalin.", "success");
-      } catch (error) {
-        showMessage("Tidak dapat menyalin otomatis. Tekan lama tautan lalu pilih Salin.", "error");
-      }
-    });
-    $("openDriveLink").addEventListener("click", () => window.open(url, "_blank", "noopener,noreferrer"));
-  }
+
+  const folderUrl = item.driveFolderUrl ||
+    (item.driveFolderId ? "https://drive.google.com/drive/folders/" + item.driveFolderId : "");
+
+  $("classInfoTitle").textContent = "Drive & Materi — " + (item.namaKelas || "Kelas");
+  $("classInfoContent").innerHTML = '<div class="empty">Memuat tautan Drive dan daftar materi...</div>';
   $("classInfoOverlay").classList.add("open");
+
+  const safeGoogleUrl = value => {
+    try {
+      const parsed = new URL(String(value || ""));
+      return parsed.protocol === "https:" &&
+        (parsed.hostname === "drive.google.com" ||
+         parsed.hostname === "docs.google.com" ||
+         parsed.hostname === "drive.usercontent.google.com")
+        ? parsed.href
+        : "";
+    } catch (_) {
+      return "";
+    }
+  };
+
+  try {
+    // File yang ditambahkan melalui Kelola Materi tersimpan di koleksi materi,
+    // bukan otomatis menjadi driveFolderUrl pada dokumen kelas.
+    const materialSnapshot = await getDocs(query(
+      collection(db, "materi"),
+      where("idKelas", "==", id)
+    ));
+
+    const materials = materialSnapshot.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(material => material.fileMateri)
+      .sort((a, b) => {
+        const da = Date.parse(a.dibuatPada || "") || 0;
+        const db = Date.parse(b.dibuatPada || "") || 0;
+        return db - da;
+      });
+
+    let html = "";
+
+    if (folderUrl) {
+      html += '<section class="drive-link-section"><p class="subtitle">Folder Google Drive kelas</p><div class="drive-link-box">' +
+        safeText(folderUrl) + '</div><div class="info-actions"><button type="button" class="btn-secondary" id="copyDriveLink"><i class="fa-solid fa-copy"></i> Salin tautan folder</button><button type="button" id="openDriveLink"><i class="fa-brands fa-google-drive"></i> Buka folder</button></div></section>';
+    } else {
+      html += '<div class="empty">Folder Drive kelas belum ditautkan. Tautan file materi tetap dapat ditampilkan jika tersimpan di data materi.</div>';
+    }
+
+    html += '<section class="drive-material-section"><h3>File materi tersimpan</h3>';
+
+    if (!materials.length) {
+      html += '<div class="empty">Belum ditemukan tautan file pada koleksi materi untuk kelas ini.</div>';
+    } else {
+      html += '<div class="student-list">' + materials.map(material => {
+        const url = safeGoogleUrl(material.fileMateri);
+        const title = material.judulMateri || material.namaFile || "Materi";
+        const meta = material.namaFile || material.jenisFile || "File Drive";
+        return '<div class="student-row"><div class="student-avatar"><i class="fa-brands fa-google-drive"></i></div><div class="student-detail"><strong>' +
+          safeText(title) + '</strong><small>' + safeText(meta) + '</small>' +
+          (url ? '<a href="' + safeText(url) + '" target="_blank" rel="noopener noreferrer">Buka file Drive</a>' :
+            '<small>Tautan tersimpan tetapi bukan alamat Google Drive yang valid.</small>') +
+          '</div></div>';
+      }).join("") + '</div>';
+    }
+    html += '</section>';
+
+    $("classInfoContent").innerHTML = html;
+
+    if (folderUrl) {
+      $("copyDriveLink").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(folderUrl);
+          showMessage("Tautan folder Drive berhasil disalin.", "success");
+        } catch (error) {
+          showMessage("Tidak dapat menyalin otomatis. Tekan lama tautan lalu pilih Salin.", "error");
+        }
+      });
+      $("openDriveLink").addEventListener("click", () =>
+        window.open(folderUrl, "_blank", "noopener,noreferrer")
+      );
+    }
+  } catch (error) {
+    console.error("Gagal memuat tautan Drive dan materi:", error);
+    $("classInfoContent").innerHTML = '<div class="message error">Gagal memuat data Drive: ' + safeText(error.message) + '</div>';
+  }
 }
 
 async function ubahAksesSiswa(id) {
