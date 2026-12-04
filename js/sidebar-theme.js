@@ -31,9 +31,23 @@ if (sidebar) {
   const closeMenu = () => {
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
+
+    // Paksa overlay langsung nonaktif agar tidak meninggalkan lapisan gelap.
+    overlay.style.setProperty("opacity", "0", "important");
+    overlay.style.setProperty("visibility", "hidden", "important");
+    overlay.style.setProperty("pointer-events", "none", "important");
+    overlay.style.setProperty("transition", "none", "important");
+    overlay.setAttribute("aria-hidden", "true");
+
     menuButton?.setAttribute("aria-expanded", "false");
   };
   const openMenu = () => {
+    overlay.removeAttribute("aria-hidden");
+    overlay.style.removeProperty("opacity");
+    overlay.style.removeProperty("visibility");
+    overlay.style.removeProperty("pointer-events");
+    overlay.style.removeProperty("transition");
+
     sidebar.classList.add("open");
     overlay.classList.add("show");
     menuButton?.setAttribute("aria-expanded", "true");
