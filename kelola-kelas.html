@@ -237,21 +237,15 @@ th {color:var(--muted);font-weight:bold}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}
 .sidebar-overlay.show{display:block}
 @media(max-width:800px) {
-  .sidebar {
-    position:static;
-    width:100%;
-    padding:14px;
-    display:flex;
-    align-items:center;
-    gap:10px;
-    overflow-x:auto;
-  }
-  .brand {margin:0 12px 0 0;white-space:nowrap}
-  .sidebar a {margin:0;white-space:nowrap;padding:10px}
+  .sidebar {position:fixed;inset:0 auto 0 0;width:270px;display:block;padding:22px 15px;overflow-y:auto;z-index:1200;transform:translateX(-100%);transition:transform .25s}
+  .sidebar.open {transform:translateX(0)}
+  .brand {margin:0 0 22px;white-space:normal}
+  .sidebar a,.sidebar-link {margin:4px 0;white-space:normal;padding:12px}
+  .mobile-menu {display:inline-flex;align-items:center;justify-content:center}
   .main {margin:0;padding:18px}
   .form-grid {grid-template-columns:1fr}
   .stats {grid-template-columns:1fr 1fr}
-  .top {align-items:flex-start;flex-direction:column}
+  .top {align-items:flex-start;flex-direction:row;justify-content:flex-start}
 }
 @media(max-width:420px) {
   .stats {grid-template-columns:1fr}
@@ -271,8 +265,10 @@ th {color:var(--muted);font-weight:bold}
 <a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
 </nav><div class="nav-label">AKUN</div><nav class="nav"><a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
 
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <main class="main">
   <div class="top">
+    <button class="mobile-menu" id="menuButton" type="button" aria-label="Buka menu Guru"><i class="fa-solid fa-bars"></i></button>
     <div>
       <h1>Manajemen Ruang Kelas</h1>
       <div class="subtitle">Kelola kelas dan kapasitas siswa sekolah.</div>
