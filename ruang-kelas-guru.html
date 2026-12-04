@@ -141,6 +141,7 @@ a{color:inherit;text-decoration:none}
 @media(max-width:620px){.topbar{height:60px;padding:0 12px}.brand-small{font-size:11px}.user-chip{max-width:135px;font-size:9px;padding:8px}.page{width:calc(100% - 24px)}.breadcrumb{margin:16px 0 12px}.hero{padding:19px;border-radius:14px;min-height:140px}.hero h1{font-size:20px}.hero p{font-size:10px}.hero-icon{width:48px;height:48px;flex-basis:48px;font-size:20px;border-radius:14px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{display:block;padding:10px}.stat-icon{width:30px;height:30px;margin-bottom:8px;font-size:12px}.stat-label{font-size:9px}.stat-value{font-size:16px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;gap:6px}.tab-button{justify-content:flex-start;padding:10px;font-size:10px}.tab-content{padding:13px}.panel-heading{padding:14px}.quick-actions{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr 1fr}.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.record-head{flex-wrap:wrap}.toolbar{align-items:stretch}.filter{flex:1 1 100%}.btn{min-height:38px}}
 @media(max-width:380px){.brand-small span{display:none}.user-chip{max-width:118px}.hero-icon{display:none}.stats{grid-template-columns:1fr}.stat{display:flex;align-items:center}.stat-icon{margin:0}.info-grid{grid-template-columns:1fr}.attendance-table th,.attendance-table td{padding:9px 5px;font-size:9px}}
 </style>
+  <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 <body>
 <aside class="sidebar" id="sidebar">
@@ -438,5 +439,6 @@ onAuthStateChanged(auth,async user=>{
  }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
 });
 </script>
+  <script type="module" src="./js/sidebar-theme.js"></script>
 </body>
 </html>
