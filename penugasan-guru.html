@@ -111,6 +111,33 @@ async function loadData(){
    const status=String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase();
    return roles.includes("guru")&&status==="aktif";
   }).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
+
+  // Pulihkan nama pada kelas yang sudah menyimpan UID Guru dari penugasan lama.
+  // Nama disimpan pada dokumen kelas agar siswa tidak perlu membaca profil pribadi Guru.
+  const perbaikanNama=[];
+  for(const cls of classes){
+   const uid=String(cls.guruPengampu||"").trim();
+   if(!uid) continue;
+   const guru=teachers.find(t=>t.uid===uid);
+   if(!guru) continue;
+   const nama=String(guru.namaLengkap||guru["Nama lengkap "]||guru.email||"Guru").trim();
+   if(cls.guruPengampuNama!==nama||cls.namaGuru!==nama){
+    cls.guruPengampuNama=nama;
+    cls.namaGuru=nama;
+    perbaikanNama.push(
+     updateDoc(doc(db,"sekolah","utama","kelas",cls.id),{
+      guruPengampuNama:nama,
+      namaGuru:nama,
+      diperbaruiPada:serverTimestamp()
+     }).catch(error=>{
+      console.warn("Nama Guru kelas tidak dapat disinkronkan:",cls.id,error);
+      return null;
+     })
+    );
+   }
+  }
+  await Promise.all(perbaikanNama);
+
   $("summary").textContent=classes.length+" kelas · "+teachers.length+" Guru aktif";
   render();
  }catch(e){
@@ -127,13 +154,16 @@ async function saveAssignment(classId,teacherUid,select){
  if(teacherUid&&!chosen){select.value=previousUid;toast("Akun Guru yang dipilih tidak ditemukan.");return;}
  select.disabled=true;
  try{
+  const namaGuru=chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"";
   await updateDoc(doc(db,"sekolah","utama","kelas",classId),{
    guruPengampu:teacherUid||null,
-   guruPengampuNama:chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"",
+   guruPengampuNama:namaGuru,
+   namaGuru:namaGuru,
    diperbaruiPada:serverTimestamp()
   });
   cls.guruPengampu=teacherUid||"";
-  cls.guruPengampuNama=chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"";
+  cls.guruPengampuNama=namaGuru;
+  cls.namaGuru=namaGuru;
   toast(chosen?"Guru "+cls.guruPengampuNama+" berhasil ditugaskan ke "+(cls.namaKelas||"kelas")+".":"Penugasan Guru berhasil dihapus.");
   render();
  }catch(e){
