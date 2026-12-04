@@ -234,9 +234,10 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 function setStats(){ $("statStudents").textContent=state.members.length?String(state.members.length):"0"; }
 function renderSummary(){
  const c=selectedClass();
+ const classLabel=state.loadingClasses?"Memuat kelas…":(c?.namaKelas||"Belum ada kelas");
  $("tabContent").innerHTML='<div class="section-intro"><h3>Ringkasan Kelas</h3><p>Data kelas dimuat langsung dari Firestore.</p></div>'+
  '<div class="quick-actions"><button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button><button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button><button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button></div>'+
- '<div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>'+safe(c?.namaKelas||"Belum ada kelas")+'</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>'+safe(c?.guruPengampuNama||c?.namaGuru||state.profile?.namaLengkap||"Belum ditentukan")+'</strong></div><div class="info-card"><span>Status Kelas</span><strong>'+safe(c?.statusKelas||"—")+'</strong></div><div class="info-card"><span>Jumlah anggota aktif</span><strong>'+state.members.length+' siswa</strong></div></div>'+
+ '<div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>'+safe(classLabel)+'</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>'+safe(c?.guruPengampuNama||c?.namaGuru||state.profile?.namaLengkap||"Memuat…")+'</strong></div><div class="info-card"><span>Status Kelas</span><strong>'+safe(c?.statusKelas||(state.loadingClasses?"Memuat…":"—"))+'</strong></div><div class="info-card"><span>Jumlah anggota aktif</span><strong>'+(state.loadingClasses?"Memuat…":state.members.length+' siswa')+'</strong></div></div>'+
  '<div class="notice"><i class="fa-solid fa-circle-info"></i>Data diambil berdasarkan kelas yang ditugaskan kepada akun ini. Status kehadiran dihitung dari dokumen absensi yang tersimpan.</div>';
  bindQuickActions();
 }
@@ -357,6 +358,7 @@ async function loadClasses(){
   const [a,b]=await Promise.all([getDocs(query(kelasRef,where("guruPengampu","==",state.user.uid))),getDocs(query(kelasRef,where("dibuatOleh","==",state.user.uid)))]);
   [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
  }
+ state.loadingClasses=false;
  const map=new Map(docs.map(x=>[x.id,x]));
  state.classes=[...map.values()].filter(c=>c.statusKelas!=="nonaktif");
  const select=$("classSelect");
@@ -391,7 +393,6 @@ onAuthStateChanged(auth,async user=>{
  authCheckStarted=true;
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
  state.user=user;
- // Identitas sesi ditampilkan langsung, sebelum validasi profil Firestore.
  $("accountInfo").textContent=user.email||"Akun terhubung";
  try{
   const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
@@ -401,12 +402,15 @@ onAuthStateChanged(auth,async user=>{
   if(status&&status!=="aktif")throw new Error("Akun tidak aktif.");
   if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
   $("accountInfo").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
-  // Seperti Dashboard Guru: setelah profil valid, tampilkan status siap lebih dahulu,
-  // lalu lanjutkan pemuatan kelas tanpa menahan tampilan autentikasi.
+  // Ikuti pola Dashboard Guru: tampilkan antarmuka setelah profil valid,
+  // lalu muat daftar kelas di belakang tanpa menahan tampilan utama.
+  state.loadingClasses=true;
   $("classSelect").disabled=true;
-  $("tabContent").innerHTML=empty("Akun terverifikasi","Mengambil daftar kelas yang ditugaskan…","fa-circle-notch fa-spin");
+  $("classTitle").textContent="Ruang Kelas Guru";
+  $("statStudents").textContent="…";$("statMaterials").textContent="…";$("statTasks").textContent="…";
+  renderSummary();
   await loadClasses();
- }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
+ }catch(e){console.error(e);state.loadingClasses=false;show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
 });
 </script>
 </body>
