@@ -1038,11 +1038,8 @@ async function toggleStatus(id) {
 
 const guruSidebar=document.getElementById("guruSidebar");
 const sidebarOverlay=document.getElementById("sidebarOverlay");
-document.getElementById("menuButton")?.addEventListener("click",()=>{guruSidebar.classList.add("open");sidebarOverlay.classList.add("show");});
-function closeGuruSidebar(){guruSidebar.classList.remove("open");sidebarOverlay.classList.remove("show");}
-sidebarOverlay?.addEventListener("click",closeGuruSidebar);
+function closeGuruSidebar(){window.closeSharedSidebar?.();}
 document.querySelectorAll("[data-placeholder]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();closeGuruSidebar();alert("Menu ini belum tersedia.");}));
-document.querySelectorAll("#guruSidebar a").forEach(link=>link.addEventListener("click",closeGuruSidebar));
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
