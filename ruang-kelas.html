@@ -886,6 +886,7 @@
               <button class="tab-btn active" data-tab="ringkasan">Ringkasan</button>
               <button class="tab-btn" data-tab="materi">Materi</button>
               <button class="tab-btn" data-tab="tugas">Tugas</button>
+              <button class="tab-btn" data-tab="pengumpulan">Pengumpulan Tugas</button>
               <button class="tab-btn" data-tab="jadwal">Jadwal</button>
               <button class="tab-btn" data-tab="anggota">Anggota</button>
             </div>
@@ -951,6 +952,7 @@
     const cacheData = {
       materi:null,
       tugas:null,
+      pengumpulan:null,
       jadwal:null,
       pengumuman:null
     };
@@ -1362,6 +1364,78 @@
       } catch(error) {
         console.error("Gagal memuat tugas:",error);
         tampilkanErrorTab("Gagal Memuat Tugas",error);
+      }
+    }
+
+
+    // ==========================================
+    // PENGUMPULAN TUGAS
+    // ==========================================
+
+    async function tampilkanPengumpulan() {
+      tabContent.innerHTML = `
+        <div class="loading-inline">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          Memuat folder pengumpulan tugas...
+        </div>
+      `;
+
+      try {
+        const data = cacheData.pengumpulan ??
+          await ambilDataKelas("pengumpulanTugas");
+
+        cacheData.pengumpulan = data;
+
+        data.sort((a,b) => {
+          const waktuA = a.dibuatPada?.toMillis?.() || 0;
+          const waktuB = b.dibuatPada?.toMillis?.() || 0;
+          return waktuB - waktuA;
+        });
+
+        if (!data.length) {
+          tampilkanKosong(
+            "fa-folder-open",
+            "Belum Ada Folder Pengumpulan",
+            "Guru belum membagikan folder Google Drive untuk pengumpulan tugas kelas ini."
+          );
+          return;
+        }
+
+        tabContent.innerHTML = `
+          <h3>Pengumpulan Tugas</h3>
+          <p>Folder yang dibagikan guru untuk kelas ${amanHTML(dataRingkasan.namaKelas)}. Pilih folder untuk membuka Google Drive dan mengumpulkan tugas sesuai petunjuk guru.</p>
+
+          <div class="record-list">
+            ${data.map(item => {
+              const judul = item.judulFolder || "Folder Pengumpulan Tugas";
+              const deskripsi = item.deskripsiFolder || "Tidak ada deskripsi tambahan.";
+              const link = urlAman(item.linkFolder);
+              const tanggal = formatTanggal(item.dibuatPada);
+              const guru = item.namaGuru || "Guru kelas";
+
+              return `
+                <article class="record-card">
+                  <div class="record-top">
+                    <div class="record-title">${amanHTML(judul)}</div>
+                    <span class="status-label">Folder tersedia</span>
+                  </div>
+                  <div class="record-description">${amanHTML(deskripsi)}</div>
+                  <div class="record-meta">
+                    <span><i class="fa-solid fa-chalkboard-user"></i>${amanHTML(guru)}</span>
+                    <span><i class="fa-solid fa-calendar"></i>${amanHTML(tanggal)}</span>
+                  </div>
+                  ${link
+                    ? `<a class="file-link" href="${amanHTML(link)}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Google Drive</a>`
+                    : `<span class="status-label" style="margin-top:12px">Tautan folder belum tersedia</span>`
+                  }
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } catch(error) {
+        console.error("Gagal memuat folder pengumpulan:",error);
+        tampilkanErrorTab("Gagal Memuat Pengumpulan Tugas",error);
       }
     }
 
@@ -1872,6 +1946,14 @@
         tampilkanHalaman();
         tampilkanRingkasan();
 
+        // Buka tab tujuan jika siswa datang dari menu Dashboard.
+        const tabDariUrl = new URLSearchParams(window.location.search).get("tab");
+        if (tabDariUrl) {
+          const tombolTab = [...document.querySelectorAll("[data-tab]")]
+            .find(tombol => tombol.dataset.tab === tabDariUrl);
+          if (tombolTab) tombolTab.click();
+        }
+
         // Muat pengumuman setelah akses kelas dinyatakan valid.
         tampilkanPengumuman();
 
@@ -1918,6 +2000,11 @@
 
         if (tabDipilih === "tugas") {
           await tampilkanTugas();
+          return;
+        }
+
+        if (tabDipilih === "pengumpulan") {
+          await tampilkanPengumpulan();
           return;
         }
 
