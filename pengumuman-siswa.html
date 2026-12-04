@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17365d">
+<title>Pengumuman Kelas | Absensi Sekolah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="./halaman-siswa.css">
+<link rel="stylesheet" href="./sidebar-theme.css">
+</head>
+<body data-page="pengumuman">
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+<div class="brand"><i class="fa-solid fa-school"></i><span>Absensi Sekolah</span></div>
+<div class="nav-label">MENU SISWA</div>
+<nav class="nav-menu">
+<a class="nav-link" href="./dashboard-siswa.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+<a class="nav-link" href="./ruang-kelas.html"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
+<a class="nav-link active" href="./absensi-saya.html"><i class="fa-solid fa-calendar-check"></i><span>Pengumuman Kelas</span></a>
+<a class="nav-link " href="./jadwal-pelajaran.html"><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
+<a class="nav-link " href="./materi-pelajaran.html"><i class="fa-solid fa-book-open"></i><span>Materi Pelajaran</span></a>
+<a class="nav-link " href="./tugas-saya.html"><i class="fa-solid fa-file-pen"></i><span>Tugas Saya</span></a>
+<a class="nav-link " href="./pengumpulan-tugas.html"><i class="fa-solid fa-folder-open"></i><span>Pengumpulan Tugas</span></a>
+<a class="nav-link " href="./anggota-kelas.html"><i class="fa-solid fa-users"></i><span>Anggota Kelas</span></a>
+<a class="nav-link " href="./riwayat-kehadiran.html"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Kehadiran</span></a>
+</nav>
+<div class="nav-label">AKUN</div><nav class="nav-menu"><a class="nav-link" href="./dashboard-siswa.html?bukaProfil=1#profilePanel"><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<main class="page-main">
+<header class="topbar">
+<div><h1 id="pageTitle">Pengumuman Kelas</h1><p id="pageSubtitle">Memeriksa akun dan kelas...</p></div>
+<div><button class="menu-button" type="button" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button><a class="back-link" href="./dashboard-siswa.html">Kembali ke Dashboard</a></div>
+</header>
+<div class="content-panel">
+<div class="record-meta" id="studentIdentity">Memuat identitas siswa...</div>
+<div id="pageContent"><div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> Memeriksa akun...</div></div>
+</div>
+</main>
+</div>
+<script type="module" src="./js/aktivitas-siswa.js"></script>
+<script type="module" src="./js/sidebar-theme.js"></script>
+</body>
+</html>
