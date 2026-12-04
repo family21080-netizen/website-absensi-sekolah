@@ -109,6 +109,15 @@ td small{color:var(--muted);font-size:10px}
  .user-area span{display:none}
  .topbar h3{font-size:14px}
 }
+
+/* FIX NAVIGASI: scroll mandiri dan overlay langsung hilang */
+.sidebar { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 850px) {
+  .sidebar { height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important; overflow-y: auto !important; }
+}
+.overlay { pointer-events: none !important; visibility: hidden !important; display: none !important; }
+.overlay.show { pointer-events: auto !important; visibility: visible !important; display: block !important; }
+
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
@@ -318,12 +327,14 @@ function escapeHTML(value){
 
 function openSidebar(){
  sidebar.classList.add("open");
+ overlay.style.display = "block";
  overlay.classList.add("show");
 }
 
 function closeSidebar(){
  sidebar.classList.remove("open");
  overlay.classList.remove("show");
+ overlay.style.display = "none";
 }
 
 document.getElementById("menuButton").addEventListener("click",openSidebar);
