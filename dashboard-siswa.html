@@ -1403,19 +1403,7 @@
       prosesLogout
     );
 
-    document.getElementById("menuBtn").addEventListener("click", () => {
-      sidebar.classList.add("open");
-      overlay.style.display = "block";
-      overlay.classList.add("show");
-    });
-
-    function tutupMenu() {
-      sidebar.classList.remove("open");
-      overlay.classList.remove("show");
-      overlay.style.display = "none";
-    }
-
-    overlay.addEventListener("click", tutupMenu);
+    function tutupMenu() { window.closeSharedSidebar?.(); }
 
     document.getElementById("profileMenuLink").addEventListener("click", event => {
       event.preventDefault();
