@@ -10,140 +10,238 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{--navy:#17345f;--blue:#3977d5;--blue2:#5b91e8;--bg:#f3f7fd;--text:#24344d;--muted:#8290a5;--border:#e6edf7;--soft:#edf4ff;--green:#16866a}
+:root{--navy:#17345f;--blue:#3977d5;--bg:#f3f7fd;--surface:#fff;--text:#24344d;--muted:#8290a5;--border:#e7edf5;--soft:#edf4ff;--green:#16866a;--amber:#a56b0a;--red:#bd4545;--shadow:0 7px 24px rgba(32,65,110,.06)}
 *{box-sizing:border-box}
-body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--text)}
-.sidebar{position:fixed;inset:0 auto 0 0;width:255px;background:linear-gradient(180deg,#17345f 0%,#10294d 100%);color:#fff;padding:24px 16px;overflow-y:auto;z-index:1000;box-shadow:8px 0 28px #142d5012}
-.brand{font-size:16px;font-weight:800;padding:0 8px 22px;border-bottom:1px solid #ffffff22}
-.brand i{margin-right:9px;color:#9fc4ff}
-.nav-label{font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:22px 10px 9px;font-weight:700}
-.nav-menu{display:flex;flex-direction:column;gap:5px}
-.nav-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#d5e0ef;text-decoration:none;font-size:13px;transition:background .18s,color .18s}
+html{min-width:320px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;min-width:320px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:var(--navy);color:#fff;padding:22px 15px;overflow-y:auto;z-index:1000;transform:translateX(-100%);transition:transform .22s}
+.sidebar.open{transform:translateX(0)}
+.brand{display:flex;align-items:center;gap:11px;padding:5px 9px 22px;border-bottom:1px solid #ffffff25;font-weight:800;font-size:14px}
+.brand i{color:#a9caff;font-size:19px}
+.nav-label{margin:22px 10px 9px;color:#a9bdd8;font-size:10px;font-weight:700;letter-spacing:1px}
+.nav-menu{display:grid;gap:5px}
+.nav-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;color:#d8e4f2;font-size:12px}
 .nav-link i{width:18px;text-align:center}
-.nav-link.active,.nav-link:hover{background:#ffffff19;color:#fff}
-.main{margin-left:255px;padding:30px;max-width:1500px;min-height:100vh}
-.top{display:flex;align-items:center;gap:14px;margin-bottom:20px}
-.menu-toggle{display:none;border:0;background:#eaf1fb;color:var(--navy);border-radius:10px;padding:10px 12px;font-size:18px}
-h1{font-size:25px;letter-spacing:-.7px;margin:0 0 6px;font-weight:800}
-.sub{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
-.account{margin-left:auto;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--border);padding:10px 14px;border-radius:13px;font-size:12px;font-weight:700;box-shadow:0 5px 18px #20416e08;max-width:240px;overflow-wrap:anywhere}
-.account:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#20a77d;box-shadow:0 0 0 4px #e4f6ef}
-.welcome{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 27px;margin:0 0 18px;border-radius:19px;background:linear-gradient(115deg,#1b477f 0%,#3977d5 65%,#6399e7 100%);color:#fff;box-shadow:0 12px 28px #285b9b20}
-.welcome:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff26;border-radius:50%;right:7%;top:-145px;box-shadow:0 0 0 25px #ffffff09,0 0 0 55px #ffffff08}
-.welcome-copy{position:relative;z-index:1;max-width:620px}
-.eyebrow{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#d5e6ff;font-weight:800;margin-bottom:9px}
-.welcome h2{font-size:21px;line-height:1.3;margin:0 0 7px;letter-spacing:-.4px}
-.welcome p{font-size:12px;line-height:1.7;color:#e1edff;margin:0;max-width:520px}
-.welcome-mark{position:relative;z-index:1;width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border:1px solid #ffffff45;border-radius:22px;background:#ffffff18;font-size:31px;color:#fff}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:18px}
-.stat{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:16px 18px;box-shadow:0 6px 22px #20416e08}
-.stat-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--soft);color:var(--blue);font-size:17px;flex:0 0 42px}
-.stat-label{font-size:11px;color:var(--muted);margin-bottom:4px}
-.stat-value{font-size:21px;font-weight:800;letter-spacing:-.5px;color:var(--navy);font-variant-numeric:tabular-nums}
-.panel{background:#fff;border:1px solid var(--border);border-radius:17px;padding:21px;box-shadow:0 8px 28px #20416e09}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
-.panel-head h2{font-size:16px;margin:0;font-weight:800;color:var(--navy)}
-.summary{font-size:11px;color:#54739c;background:#f0f5fc;padding:7px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
-.class-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-.class-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:15px;padding:17px;min-width:0;background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);transition:transform .18s,box-shadow .18s,border-color .18s}
-.class-card:hover{transform:translateY(-2px);border-color:#cbdcf4;box-shadow:0 10px 24px #244b7b12}
-.class-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:13px}
-.class-icon{width:40px;height:40px;border-radius:12px;background:#edf4ff;color:#3977d5;display:grid;place-items:center;font-size:17px;flex:0 0 40px}
-.class-status{font-size:10px;font-weight:800;color:#16866a;background:#e9f7f1;padding:6px 9px;border-radius:20px}
-.class-card h3{font-size:16px;line-height:1.4;margin:0 0 13px;overflow-wrap:anywhere;color:#203a5f}
-.class-info{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #eef2f8;color:var(--muted);font-size:11px}
-.class-info i{width:15px;text-align:center;color:#7b9bc6}
-.class-info strong{color:#344d70;font-weight:700}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:15px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border-radius:9px;background:#eaf1fb;color:var(--navy);text-decoration:none;font-size:11px;font-weight:700;transition:background .18s}
-.btn:hover{background:#dce9fb}
-.btn.primary{background:#3977d5;color:#fff}
-.btn.primary:hover{background:#2e67bd}
-.empty{grid-column:1/-1;padding:38px 18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8;background:#fbfdff;border:1px dashed #d7e2f1;border-radius:13px}
-.empty i{display:block;font-size:28px;color:#9bb9e3;margin-bottom:12px}
-.error{display:none;padding:13px 15px;margin-bottom:14px;border-radius:11px;background:#fff0f0;color:#b33;font-size:12px;border:1px solid #f7dada}
-.overlay{display:none;position:fixed;inset:0;background:#0f1d3273;z-index:900}
+.nav-link:hover,.nav-link.active{background:#ffffff20;color:#fff}
+.overlay{display:none;position:fixed;inset:0;background:#10233c88;z-index:900}
 .overlay.show{display:block}
-@media(max-width:1050px){.main{padding:24px}.class-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:850px){.sidebar{transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.main{margin:0;padding:20px 16px}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}.top{align-items:flex-start}.account{margin-left:auto}}
-@media(max-width:560px){.main{padding:16px 12px}.top{gap:10px;margin-bottom:16px}.account{width:100%;max-width:none;margin:3px 0 0 0}.top>div:first-of-type{flex:1;min-width:0}h1{font-size:20px}.sub{font-size:11px}.welcome{padding:20px 18px;border-radius:16px;min-height:145px}.welcome h2{font-size:18px}.welcome p{font-size:11px}.welcome-mark{width:54px;height:54px;flex-basis:54px;border-radius:16px;font-size:23px}.stats{gap:9px}.stat{padding:13px 11px;gap:9px}.stat-icon{width:35px;height:35px;flex-basis:35px;font-size:14px;border-radius:10px}.stat-label{font-size:10px}.stat-value{font-size:19px}.panel{padding:15px;border-radius:15px}.panel-head{align-items:flex-start;flex-wrap:wrap}.panel-head h2{font-size:15px}.class-list{grid-template-columns:1fr;gap:11px}.class-card{padding:15px}.actions .btn{flex:1 1 auto}}
-@media(max-width:360px){.welcome-mark{display:none}.stats{grid-template-columns:1fr}.stat{padding:12px 14px}}
+.page{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:0 0 36px}
+.topbar{height:68px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:13px;padding:0 max(20px,calc((100% - 1120px)/2));position:sticky;top:0;z-index:50}
+.menu-button{width:39px;height:39px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--navy);font-size:16px;flex:0 0 auto}
+.brand-small{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800}
+.brand-small i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--blue)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:9px;min-width:0}
+.user-chip{max-width:230px;padding:9px 12px;background:#f5f8fd;border:1px solid var(--border);border-radius:10px;font-size:11px;font-weight:700;overflow-wrap:anywhere}
+.breadcrumb{display:flex;align-items:center;gap:8px;margin:22px 0 15px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.breadcrumb a{color:var(--blue)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 28px;border-radius:17px;background:linear-gradient(115deg,#244f91,#3977d5 72%,#6194df);color:#fff;box-shadow:0 10px 24px #3977d51b}
+.hero-copy{min-width:0}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.1px;color:#dbe9ff;margin-bottom:10px}
+.hero h1{font-size:25px;line-height:1.3;margin:0 0 8px;overflow-wrap:anywhere}
+.hero p{font-size:12px;line-height:1.7;color:#e3edfc;margin:0;max-width:650px}
+.hero-icon{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border:1px solid #ffffff45;background:#ffffff18;border-radius:18px;font-size:28px}
+.class-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+.class-picker label{font-size:11px;font-weight:700;color:#61738d}
+.class-picker select{width:min(360px,100%);min-width:0;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font-size:12px}
+.class-picker .hint{font-size:10px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.stat{display:flex;align-items:center;gap:12px;padding:15px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:var(--shadow);min-width:0}
+.stat-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:var(--soft);color:var(--blue);flex:0 0 39px}
+.stat-label{font-size:10px;color:var(--muted);margin-bottom:5px}
+.stat-value{font-size:18px;font-weight:800;color:var(--navy);overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow);min-width:0;overflow:hidden}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;border-bottom:1px solid var(--border)}
+.panel-heading h2{font-size:14px;margin:0;color:var(--navy)}
+.panel-heading p{font-size:10px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+.panel-heading-icon{color:var(--blue)}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:12px;border-bottom:1px solid var(--border);background:#fcfdff}
+.tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:11px 7px;border:1px solid transparent;border-radius:9px;background:transparent;color:#6f8097;font-size:10px;font-weight:700}
+.tab-button i{font-size:12px}
+.tab-button.active{background:#eaf2ff;border-color:#dbe8fb;color:#285fae}
+.tab-button:hover{background:#f0f5fc}
+.tab-content{padding:19px;min-width:0}
+.section-intro{margin-bottom:15px}
+.section-intro h3{font-size:14px;color:var(--navy);margin:0 0 6px}
+.section-intro p{font-size:11px;color:var(--muted);line-height:1.7;margin:0}
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.quick-action{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid var(--border);border-radius:11px;background:#fff;text-align:left;color:var(--text);min-width:0}
+.quick-action i{width:34px;height:34px;display:grid;place-items:center;background:var(--soft);color:var(--blue);border-radius:10px;flex:0 0 34px}
+.quick-action strong{display:block;font-size:11px}
+.quick-action small{display:block;font-size:9px;color:var(--muted);margin-top:4px;line-height:1.4}
+.quick-action:hover{border-color:#c9dbf4;background:#fbfdff}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.info-card{padding:13px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.info-card span{display:block;font-size:10px;color:var(--muted);margin-bottom:6px}
+.info-card strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+.search-wrap{position:relative;flex:1 1 220px;min-width:0}
+.search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:12px}
+.search-wrap input{width:100%;padding:11px 12px 11px 35px;border:1px solid var(--border);border-radius:9px;background:#fbfcff;font-size:11px;outline:none;min-width:0}
+.filter{flex:0 1 180px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;font-size:11px;color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;border:0;border-radius:9px;background:#eaf1fb;color:var(--navy);font-size:10px;font-weight:800;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.outline{border:1px solid var(--border);background:#fff}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.record-list{display:grid;gap:10px}
+.record-card{padding:14px;border:1px solid var(--border);border-radius:11px;min-width:0}
+.record-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.record-title{font-size:12px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.record-description{font-size:10px;color:#718198;line-height:1.7;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.record-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;color:var(--muted);font-size:9px}
+.record-meta span{display:inline-flex;align-items:center;gap:5px}
+.status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:20px;background:#eaf6f0;color:var(--green);font-size:9px;font-weight:800;white-space:nowrap}
+.status.pending{background:#fff4df;color:var(--amber)}
+.empty-state{padding:30px 15px;text-align:center;border:1px dashed #d7e2f1;border-radius:11px;background:#fbfdff;color:var(--muted)}
+.empty-state i{font-size:25px;color:#9bb9e3;margin-bottom:10px}
+.empty-state h4{font-size:12px;color:#52637b;margin:0 0 6px}
+.empty-state p{font-size:10px;line-height:1.7;margin:0}
+.member-list{display:grid;gap:9px}
+.member-card{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.avatar{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:50%;background:#eaf2ff;color:var(--blue);font-weight:800}
+.member-info{min-width:0;flex:1}
+.member-info strong{display:block;font-size:11px;overflow-wrap:anywhere}
+.member-info span{display:block;margin-top:4px;font-size:9px;color:var(--muted)}
+.member-status{font-size:9px;font-weight:800;padding:6px 8px;border-radius:20px;background:#eaf6f0;color:var(--green);white-space:nowrap}
+.attendance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.attendance-chip{padding:12px;border:1px solid var(--border);border-radius:10px;background:#fff;min-width:0}
+.attendance-chip span{display:block;font-size:9px;color:var(--muted);margin-bottom:6px}
+.attendance-chip strong{font-size:17px;color:var(--navy)}
+.attendance-table-wrap{width:100%;overflow:visible}
+.attendance-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.attendance-table th,.attendance-table td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--border);font-size:10px;overflow-wrap:anywhere}
+.attendance-table th{color:var(--muted);font-size:9px;background:#fafcff}
+.attendance-table th:first-child,.attendance-table td:first-child{width:48%}
+.attendance-table td:not(:first-child),.attendance-table th:not(:first-child){text-align:center}
+.notice{padding:12px 13px;border-radius:9px;background:#f1f6ff;color:#526d91;font-size:10px;line-height:1.7;margin-top:13px}
+.notice i{margin-right:6px;color:var(--blue)}
+.announcement-list{display:grid;gap:10px}
+.announcement-card{display:flex;gap:11px;padding:13px;border:1px solid var(--border);border-radius:11px;min-width:0}
+.announcement-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:10px;background:#fff4e5;color:#bd8736}
+.announcement-body{min-width:0;flex:1}
+.announcement-body h4{font-size:11px;margin:0 0 6px;overflow-wrap:anywhere}
+.announcement-body p{font-size:10px;color:#718198;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:grid;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:10px;font-weight:800;color:#5e7089}
+.field input,.field select,.field textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font-size:11px;outline:none}
+.field textarea{min-height:95px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#8eb4eb;box-shadow:0 0 0 3px #3977d51a}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+.form-note{font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:calc(100% - 28px);padding:12px 16px;border-radius:10px;background:#233a5b;color:#fff;font-size:11px;line-height:1.5;z-index:1500;display:none;box-shadow:0 8px 25px #142d5033}
+.toast.show{display:block}
+.footer{text-align:center;color:#9aa7b8;font-size:9px;padding:22px 0 0}
+.hidden{display:none!important}
+@media(max-width:900px){.page{width:calc(100% - 32px)}.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.topbar{height:60px;padding:0 12px}.brand-small{font-size:11px}.user-chip{max-width:135px;font-size:9px;padding:8px}.page{width:calc(100% - 24px)}.breadcrumb{margin:16px 0 12px}.hero{padding:19px;border-radius:14px;min-height:140px}.hero h1{font-size:20px}.hero p{font-size:10px}.hero-icon{width:48px;height:48px;flex-basis:48px;font-size:20px;border-radius:14px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{display:block;padding:10px}.stat-icon{width:30px;height:30px;margin-bottom:8px;font-size:12px}.stat-label{font-size:9px}.stat-value{font-size:16px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;gap:6px}.tab-button{justify-content:flex-start;padding:10px;font-size:10px}.tab-content{padding:13px}.panel-heading{padding:14px}.quick-actions{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr 1fr}.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.record-head{flex-wrap:wrap}.toolbar{align-items:stretch}.filter{flex:1 1 100%}.btn{min-height:38px}}
+@media(max-width:380px){.brand-small span{display:none}.user-chip{max-width:118px}.hero-icon{display:none}.stats{grid-template-columns:1fr}.stat{display:flex;align-items:center}.stat-icon{margin:0}.info-grid{grid-template-columns:1fr}.attendance-table th,.attendance-table td{padding:9px 5px;font-size:9px}}
 </style>
 </head>
 <body>
-<aside class="sidebar" id="guruSidebar">
- <div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><i class="fa-solid fa-school"></i><span>Absensi Sekolah</span></div>
  <div class="nav-label">MENU GURU</div>
  <nav class="nav-menu">
-  <a href="./dashboard-guru.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
-  <a href="./ruang-kelas-guru.html" class="nav-link active"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
-  <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
-  <a href="./kelola-materi.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
-  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
-  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
-  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
+  <a href="./dashboard-guru.html" class="nav-link"><i class="fa-solid fa-house"></i>Dashboard</a>
+  <a href="./ruang-kelas-guru.html" class="nav-link active"><i class="fa-solid fa-door-open"></i>Ruang Kelas</a>
+  <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-users"></i>Manajemen Kelas</a>
+  <a href="./kelola-materi.html" class="nav-link"><i class="fa-solid fa-book-open"></i>Kelola Materi</a>
+  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-check"></i>Absensi</a>
+  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-days"></i>Jadwal Pelajaran</a>
+  <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i>Riwayat</a>
  </nav>
  <div class="nav-label">AKUN</div>
- <nav class="nav-menu"><a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav>
+ <nav class="nav-menu"><a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-user"></i>Profil Saya</a></nav>
 </aside>
 <div class="overlay" id="overlay"></div>
-<main class="main">
- <header class="top">
-  <button class="menu-toggle" id="menuButton" aria-label="Buka menu Guru"><i class="fa-solid fa-bars"></i></button>
-  <div><h1>Ruang Kelas Guru</h1><p class="sub">Daftar kelas yang ditugaskan kepada akun Guru ini.</p></div>
-  <div class="account" id="accountInfo">Memeriksa akun...</div>
- </header>
- <div class="error" id="errorBox"></div>
- <section class="welcome">
-  <div class="welcome-copy">
-   <div class="eyebrow">Area pembelajaran guru</div>
-   <h2>Kelola kelas, mulai kegiatan belajar.</h2>
-   <p>Pantau kelas yang diampu dan buka akses pengelolaan kelas atau materi dari satu tempat.</p>
-  </div>
-  <div class="welcome-mark" aria-hidden="true"><i class="fa-solid fa-chalkboard-user"></i></div>
+<header class="topbar">
+ <button class="menu-button" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
+ <div class="brand-small"><i class="fa-solid fa-school"></i><span>Ruang Kelas Guru</span></div>
+ <div class="top-actions"><div class="user-chip" id="accountInfo">Tahap 1 · Tampilan</div></div>
+</header>
+<main class="page">
+ <div class="breadcrumb"><a href="./dashboard-guru.html">Dashboard Guru</a><i class="fa-solid fa-chevron-right"></i><span>Ruang Kelas</span></div>
+ <section class="hero">
+  <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
+  <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <section class="stats" aria-label="Ringkasan kelas">
-  <article class="stat"><div class="stat-icon"><i class="fa-solid fa-door-open"></i></div><div><div class="stat-label">Kelas aktif</div><div class="stat-value" id="statClasses">—</div></div></article>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Daftar kelas akan dimuat pada Tahap 2</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
+ <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
+  <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
+  <article class="stat"><div class="stat-icon"><i class="fa-solid fa-list-check"></i></div><div><div class="stat-label">Tugas aktif</div><div class="stat-value" id="statTasks">—</div></div></article>
  </section>
- <section class="panel">
-  <div class="panel-head"><h2>Kelas yang Diampu</h2><span class="summary" id="summary">Memuat kelas...</span></div>
-  <div class="class-list" id="classList"><div class="empty"><i class="fa-solid fa-circle-notch fa-spin"></i>Memuat data kelas...</div></div>
- </section>
+ <div class="layout">
+  <section class="panel">
+   <div class="panel-heading"><div><h2>Aktivitas Kelas</h2><p>Pilih bagian yang ingin dikelola.</p></div><i class="fa-solid fa-layer-group panel-heading-icon"></i></div>
+   <nav class="tabs" aria-label="Navigasi aktivitas kelas">
+    <button class="tab-button active" data-tab="ringkasan"><i class="fa-solid fa-chart-pie"></i>Ringkasan</button>
+    <button class="tab-button" data-tab="materi"><i class="fa-solid fa-book-open"></i>Materi</button>
+    <button class="tab-button" data-tab="tugas"><i class="fa-solid fa-file-pen"></i>Tugas</button>
+    <button class="tab-button" data-tab="jadwal"><i class="fa-solid fa-calendar-days"></i>Jadwal</button>
+    <button class="tab-button" data-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i>Pengumuman</button>
+    <button class="tab-button" data-tab="anggota"><i class="fa-solid fa-users"></i>Anggota</button>
+    <button class="tab-button" data-tab="status"><i class="fa-solid fa-clipboard-check"></i>Status Siswa</button>
+   </nav>
+   <div class="tab-content" id="tabContent">
+    <div class="section-intro"><h3>Ringkasan Kelas</h3><p>Ringkasan aktivitas dan akses cepat untuk mengelola kelas.</p></div>
+    <div class="quick-actions">
+     <button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button>
+     <button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button>
+     <button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button>
+    </div>
+    <div class="info-grid">
+     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-calendar-check"></i> Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-user-check"></i> Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div>
+    </div>
+    <div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi halaman. Penyimpanan dan pembacaan data akan diaktifkan pada Tahap 2 setelah struktur Firestore diperiksa.</div>
+   </div>
+  </section>
+ </div>
+ <footer class="footer">Sistem Absensi Sekolah · Ruang Kelas Guru</footer>
 </main>
-<script type="module">
-import {auth,db} from "./js/firebase.js";
-import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,getDoc,getDocs,doc,query,where} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-const $=id=>document.getElementById(id);
-const sidebar=$("guruSidebar"),overlay=$("overlay");
-function closeMenu(){sidebar.classList.remove("open");overlay.classList.remove("show");}
-$("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
-overlay.addEventListener("click",closeMenu);
-document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();closeMenu();alert("Menu ini belum tersedia.");}));
-document.querySelectorAll("#guruSidebar a").forEach(a=>a.addEventListener("click",closeMenu));
-function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
-function showError(msg){$("errorBox").style.display="block";$("errorBox").textContent=msg;}
-onAuthStateChanged(auth,async user=>{
- if(!user){showError("Silakan login menggunakan akun Guru.");$("summary").textContent="Belum login";$("classList").innerHTML="";return;}
- try{
-  const profileSnap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
-  if(!profileSnap.exists())throw new Error("Profil akun tidak ditemukan.");
-  const profile=profileSnap.data(),roles=Array.isArray(profile.peran)?profile.peran:[];
-  const status=String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase();
-  if(status!=="aktif"||!roles.some(r=>["guru","developer_admin","super_admin"].includes(r)))throw new Error("Akun ini tidak memiliki akses Ruang Kelas Guru atau belum aktif.");
-  $("accountInfo").textContent=profile.namaLengkap||profile["Nama lengkap "]||user.email||"Guru";
-  const q=query(collection(db,"sekolah","utama","kelas"),where("guruPengampu","==",user.uid));
-  const snap=await getDocs(q);
-  const classes=snap.docs.map(d=>({id:d.id,...d.data()})).filter(k=>String(k.statusKelas||"").trim().toLowerCase()==="aktif").sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
-  const totalStudents=classes.reduce((sum,k)=>sum+(Number(k.jumlahTerisi)||0),0);
-  $("summary").textContent=classes.length+" kelas aktif";
-  $("statClasses").textContent=classes.length;
-  $("statStudents").textContent=totalStudents;
-  if(!classes.length){$("classList").innerHTML='<div class="empty"><i class="fa-solid fa-door-closed"></i>Belum ada kelas aktif yang ditugaskan ke akun ini.<br>Minta Pengelola memeriksa Penugasan Guru.</div>';return;}
-  $("classList").innerHTML=classes.map(k=>'<article class="class-card"><div class="class-card-top"><div class="class-icon"><i class="fa-solid fa-chalkboard"></i></div><span class="class-status"><i class="fa-solid fa-circle-check"></i> Aktif</span></div><h3>'+safe(k.namaKelas||"Kelas tanpa nama")+'</h3><div class="class-info"><i class="fa-solid fa-user-group"></i><span><strong>'+(Number(k.jumlahTerisi)||0)+'</strong> siswa terdaftar'+(Number(k.kapasitasSiswa)?' dari '+Number(k.kapasitasSiswa):'')+'</span></div><div class="class-info"><i class="fa-solid fa-chalkboard-user"></i><span>Pengampu: <strong>'+safe(k.guruPengampuNama||k.namaGuru||profile.namaLengkap||"Guru")+'</strong></span></div><div class="actions"><a class="btn primary" href="./kelola-kelas.html"><i class="fa-solid fa-users"></i>Manajemen Kelas</a><a class="btn" href="./kelola-materi.html"><i class="fa-solid fa-book-open"></i>Kelola Materi</a></div></article>').join("");
- }catch(e){console.error(e);showError("Gagal memuat Ruang Kelas: "+(e.code||e.message));$("summary").textContent="Tidak dapat memuat data";}
-});
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const sidebar=$("sidebar"),overlay=$("overlay"),content=$("tabContent");
+ function toast(message){const box=$("toast");box.textContent=message;box.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>box.classList.remove("show"),3200);}
+ function closeMenu(){sidebar.classList.remove("open");overlay.classList.remove("show");}
+ $("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
+ overlay.addEventListener("click",closeMenu);
+ document.querySelectorAll("#sidebar a").forEach(a=>a.addEventListener("click",closeMenu));
+ document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();closeMenu();toast("Menu ini belum tersedia.");}));
+ const templates={
+  ringkasan:'<div class="section-intro"><h3>Ringkasan Kelas</h3><p>Ringkasan aktivitas dan akses cepat untuk mengelola kelas.</p></div><div class="quick-actions"><button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button><button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button><button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button></div><div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>Menunggu koneksi Tahap 2</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>Menunggu koneksi Tahap 2</strong></div><div class="info-card"><span>Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div><div class="info-card"><span>Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div></div><div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi. Data akan disambungkan pada Tahap 2.</div>',
+  materi:'<div class="section-intro"><h3>Materi Pembelajaran</h3><p>Bagikan materi melalui tautan Google Drive. Thumbnail dapat ditambahkan sebagai pilihan.</p></div><form id="materialForm"><div class="form-grid"><div class="field full"><label for="materialTitle">Judul materi</label><input id="materialTitle" required placeholder="Contoh: Dasar jaringan komputer"></div><div class="field full"><label for="materialDescription">Deskripsi</label><textarea id="materialDescription" placeholder="Tuliskan keterangan materi"></textarea></div><div class="field full"><label for="materialLink">Link Google Drive</label><input id="materialLink" type="url" placeholder="https://drive.google.com/..." required></div><div class="field"><label for="materialType">Jenis file</label><select id="materialType"><option>Dokumen</option><option>PDF</option><option>Video</option><option>Presentasi</option><option>Lainnya</option></select></div><div class="field"><label for="materialThumb">Link thumbnail (opsional)</label><input id="materialThumb" type="url" placeholder="https://..."></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-cloud-arrow-up"></i>Simpan Materi</button></div><p class="form-note">Form sudah disiapkan. Proses penyimpanan dan integrasi Drive diaktifkan pada Tahap 2.</p></form><div class="record-list" id="materialList"><div class="empty-state"><i class="fa-solid fa-book-open"></i><h4>Daftar Materi</h4><p>Materi dari Firestore akan ditampilkan di bagian ini pada Tahap 2.</p></div></div>',
+  tugas:'<div class="section-intro"><h3>Pengelolaan Tugas</h3><p>Buat tugas untuk kelas terpilih dan tentukan batas pengumpulan.</p></div><form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required placeholder="Masukkan judul tugas"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required placeholder="Jelaskan tugas yang harus dikerjakan siswa"></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field"><label for="taskLink">Link lampiran (opsional)</label><input id="taskLink" type="url" placeholder="https://..."></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-paper-plane"></i>Terbitkan Tugas</button></div><p class="form-note">Penyimpanan tugas dan status pengumpulan siswa dihubungkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-file-pen"></i><h4>Daftar Tugas</h4><p>Daftar tugas dan pengumpulan akan dimuat dari Firestore pada Tahap 2.</p></div>',
+  jadwal:'<div class="section-intro"><h3>Jadwal Pelajaran</h3><p>Atur hari, mata pelajaran, dan waktu pembelajaran kelas.</p></div><form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required placeholder="Nama mata pelajaran"></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" placeholder="Nama ruang (opsional)"></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-calendar-plus"></i>Simpan Jadwal</button></div><p class="form-note">Penyimpanan jadwal dan pemeriksaan bentrok waktu diaktifkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-calendar-days"></i><h4>Jadwal Kelas</h4><p>Jadwal tersimpan akan ditampilkan di sini setelah terhubung ke Firestore.</p></div>',
+  pengumuman:'<div class="section-intro"><h3>Pengumuman Kelas</h3><p>Kirim informasi penting kepada seluruh siswa di kelas yang dipilih.</p></div><form id="announcementForm"><div class="form-grid"><div class="field full"><label for="announcementTitle">Judul pengumuman</label><input id="announcementTitle" required placeholder="Contoh: Perubahan jadwal pelajaran"></div><div class="field full"><label for="announcementText">Isi pengumuman</label><textarea id="announcementText" required placeholder="Tulis informasi untuk siswa"></textarea></div><div class="field"><label for="announcementType">Jenis pengumuman</label><select id="announcementType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-bullhorn"></i>Kirim Pengumuman</button></div><p class="form-note">Pengumuman belum dikirim pada tahap ini. Pengiriman ke Firestore diaktifkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-bullhorn"></i><h4>Riwayat Pengumuman</h4><p>Pengumuman yang sudah diterbitkan akan muncul di sini setelah integrasi.</p></div>',
+  anggota:'<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar siswa aktif dalam kelas yang dipilih.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama siswa..."></div><span class="status pending">Menunggu data</span></div><div id="memberList" class="member-list"><div class="empty-state"><i class="fa-solid fa-users"></i><h4>Daftar Siswa</h4><p>Data anggota aktif akan dimuat dari profil anggota kelas pada Tahap 2.</p></div></div>',
+  status:'<div class="section-intro"><h3>Status Kehadiran Siswa</h3><p>Pantau rekap kehadiran siswa berdasarkan catatan absensi yang tersimpan.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="attendanceSearch" type="search" placeholder="Cari nama siswa..."></div><div class="field" style="min-width:0;flex:0 1 170px"><select class="filter" id="attendancePeriod" aria-label="Periode rekap"><option value="month">Bulan ini</option><option value="semester">Semester ini</option><option value="all">Semua riwayat</option></select></div></div><div class="attendance-summary"><div class="attendance-chip"><span>Hadir</span><strong>—</strong></div><div class="attendance-chip"><span>Sakit</span><strong>—</strong></div><div class="attendance-chip"><span>Izin</span><strong>—</strong></div><div class="attendance-chip"><span>Alpa</span><strong>—</strong></div></div><div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5"><div class="empty-state"><i class="fa-solid fa-clipboard-check"></i><h4>Rekap Belum Terhubung</h4><p>Angka dan status akan dihitung dari dokumen absensi sebenarnya pada Tahap 2. Tidak ada data contoh yang ditampilkan.</p></div></td></tr></tbody></table></div><div class="notice"><i class="fa-solid fa-shield-halved"></i>Status kehadiran hanya ditampilkan berdasarkan catatan absensi Firestore yang dapat diakses akun Guru. Tahap 2 akan memeriksa aturan akses sebelum mengaktifkan pembacaan.</div>'
+ };
+ function bindForms(){
+  content.querySelectorAll("form").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();toast("Form siap. Penyimpanan akan diaktifkan pada Tahap 2.");}));
+  content.querySelectorAll("[data-open-tab]").forEach(btn=>btn.addEventListener("click",()=>activate(btn.dataset.openTab)));
+  const memberSearch=$("memberSearch");if(memberSearch)memberSearch.addEventListener("input",()=>toast("Pencarian siswa aktif setelah data anggota dimuat pada Tahap 2."));
+  const attendanceSearch=$("attendanceSearch");if(attendanceSearch)attendanceSearch.addEventListener("input",()=>toast("Pencarian status aktif setelah data absensi dimuat pada Tahap 2."));
+ }
+ function activate(tab){
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  content.innerHTML=templates[tab]||templates.ringkasan;
+  bindForms();
+  content.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>activate(btn.dataset.tab)));
+ bindForms();
+})();
 </script>
 </body>
 </html>
