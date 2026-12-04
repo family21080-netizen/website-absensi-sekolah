@@ -65,7 +65,6 @@ td strong{display:block;margin-bottom:4px}td small{color:var(--muted);font-size:
 <div class="toast" id="toast"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
-import {logout} from "./js/auth.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -134,7 +133,7 @@ async function scan(){
    row.account=account;row.member=member;row.needMap=missingMap;row.needPublic=missingPublic;
    row.repairable=missingMap||missingPublic;
    row.status=row.repairable?"Belum lengkap":"Tersinkron";
-   row.detail=row.repairable?((missingMap?"Pemetaan belum ada. ":"")+(missingPublic?"Profil publik belum ada. "")):"";
+   row.detail=row.repairable?((missingMap?"Pemetaan belum ada. ":"")+(missingPublic?"Profil publik belum ada. ":"")):"";
    records.push(row);
   }
   render();
@@ -176,7 +175,7 @@ async function repair(row){
     statusKeanggotaan:"aktif"
    });
   });
-  toast("Profil anggota berhasil dipulihkan.");await scan();
+  toast("Profil anggota berhasil dipulihkan.");working=false;await scan();
  }catch(error){console.error(error);toast("Pemulihan gagal: "+(error.code||error.message));}
  finally{working=false;document.querySelectorAll("[data-repair]").forEach(b=>b.disabled=false)}
 }
