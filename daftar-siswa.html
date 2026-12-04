@@ -568,23 +568,23 @@ async function checkExistingAccount(user) {
   return false;
 }
 
-// Memilih nomor absen yang belum dipesan
+// Memilih nomor absen yang belum dipesan.
+// Periksa dokumen satu per satu dengan getDoc, bukan getDocs pada
+// seluruh subkoleksi. Rules mengizinkan get untuk akun login,
+// tetapi tidak membuka list seluruh data kunci nomor absen.
 async function findAvailableNumber(classId, capacity) {
-  const lockCollection = collection(
-    db,
-    "nomorAbsenKelas",
-    classId,
-    "nomor"
-  );
-
-  const lockSnapshot = await getDocs(lockCollection);
-
-  const occupied = new Set(
-    lockSnapshot.docs.map(item => Number(item.id))
-  );
-
   for (let number = 1; number <= capacity; number++) {
-    if (!occupied.has(number)) {
+    const lockRef = doc(
+      db,
+      "nomorAbsenKelas",
+      classId,
+      "nomor",
+      String(number)
+    );
+
+    const lockSnapshot = await getDoc(lockRef);
+
+    if (!lockSnapshot.exists()) {
       return number;
     }
   }
