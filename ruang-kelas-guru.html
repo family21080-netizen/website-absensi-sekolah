@@ -344,13 +344,23 @@ async function loadAttendance(){
   if(records.length&&!statusKey){
    $("attendanceData").innerHTML=empty("Catatan ditemukan, format status belum dikenali","Ada "+records.length+" dokumen absensi untuk kelas ini, tetapi tidak ditemukan field status yang dapat dipastikan. Tidak ada angka rekap yang akan ditebak. Perlu penyesuaian setelah format dokumen absensi diperiksa.","fa-circle-info");return;
   }
-  const counts=new Map(members.map(m=>[m.uid||m.id||m.idSiswa,{nama:m.namaLengkap||m.namaSiswa||"Siswa",Hadir:0,Sakit:0,Izin:0,Alpa:0}]));
   const totals={Hadir:0,Sakit:0,Izin:0,Alpa:0};
-  records.forEach(r=>{const st=normStatus(r[statusKey]);if(totals[st]!==undefined)totals[st]++;const key=uidKey?r[uidKey]:"";const row=counts.get(key);if(row&&row[st]!==undefined)row[st]++;});
+  const memberCounts=new Map(members.map(m=>[String(m.uid||m.idSiswa||m.nomorAbsen||""),{nama:m.namaLengkap||m.namaSiswa||"Siswa",Hadir:0,Sakit:0,Izin:0,Alpa:0}]));
+  const studentKey=["uidSiswa","idSiswa","siswaUid","uid","nomorAbsen","noAbsen"].find(k=>records.some(r=>r[k]!==undefined));
+  let mapped=0;
+  records.forEach(r=>{
+   const st=normStatus(r[statusKey]);
+   if(totals[st]!==undefined)totals[st]++;
+   if(studentKey&&totals[st]!==undefined){
+    const row=memberCounts.get(String(r[studentKey]??""));
+    if(row){row[st]++;mapped++;}
+   }
+  });
   const summary='<div class="attendance-summary">'+["Hadir","Sakit","Izin","Alpa"].map(k=>'<div class="attendance-chip"><span>'+k+'</span><strong>'+totals[k]+'</strong></div>').join("")+'</div>';
-  const rows=[...counts.values()].map(x=>'<tr><td>'+safe(x.nama)+'</td><td>'+x.Hadir+'</td><td>'+x.Sakit+'</td><td>'+x.Izin+'</td><td>'+x.Alpa+'</td></tr>').join("");
-  const unlinked=!uidKey?'<div class="notice">Dokumen absensi belum memiliki penanda UID siswa yang dikenali. Rekap total kelas tersedia, tetapi rekap per siswa tidak dapat dipetakan dengan aman.</div>':"";
-  $("attendanceData").innerHTML=summary+'<div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">Belum ada anggota aktif.</td></tr>')+'</tbody></table></div>'+unlinked+'<p class="form-note">Sumber: '+records.length+' dokumen absensi Firestore. Data tidak dibuat otomatis.</p>';
+  const rows=[...memberCounts.values()].map(x=>'<tr><td>'+safe(x.nama)+'</td><td>'+x.Hadir+'</td><td>'+x.Sakit+'</td><td>'+x.Izin+'</td><td>'+x.Alpa+'</td></tr>').join("");
+  const unlinked=records.length&&(!studentKey||!mapped)?'<div class="notice">Rekap total berasal dari dokumen absensi. Data siswa tidak ditampilkan sebagai angka nol karena identitas siswa pada dokumen absensi belum dapat dipasangkan dengan data anggota secara pasti.</div>':"";
+  const table=studentKey&&mapped?'<div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>'+rows+'</tbody></table></div>':"";
+  $("attendanceData").innerHTML=summary+table+unlinked+'<p class="form-note">Sumber: '+records.length+' dokumen absensi Firestore. Data tidak dibuat otomatis.</p>';
  }catch(e){$("attendanceData").innerHTML=empty("Gagal membaca absensi",e.code||e.message,"fa-triangle-exclamation");}
 }
 async function loadClasses(){
