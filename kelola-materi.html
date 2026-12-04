@@ -31,7 +31,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 .empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:12px;line-height:1.7}.empty i{font-size:25px;color:#a9c6ec;display:block;margin-bottom:10px}
 .statusline{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sidebar{width:210px}.main{padding:22px}}
-@media(max-width:680px){.layout{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:270px;height:100vh;padding:22px 15px;z-index:1200;overflow-y:auto;transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.brand{padding:0 5px 18px}.nav-label{margin:18px 5px 8px}.nav{display:flex;flex-direction:column;overflow:visible;gap:4px}.nav a,.nav-link{white-space:normal;margin:0;padding:12px}.main{padding:18px 13px}.top{align-items:flex-start;flex-direction:column}h1{font-size:20px}.card{padding:17px}}
+@media(max-width:680px){.layout{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:270px;height:100vh;padding:22px 15px;z-index:1200;overflow-y:auto;transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.brand{padding:0 5px 18px}.nav-label{margin:18px 5px 8px}.nav{display:flex;flex-direction:column;overflow:visible;gap:4px}.nav a,.nav-link{white-space:normal;margin:0;padding:12px}.main{padding:18px 13px}.top{align-items:flex-start;flex-direction:row;flex-wrap:wrap}h1{font-size:20px}.card{padding:17px}}
 .menu-toggle{display:none;border:0;background:#eaf1fb;color:var(--navy);border-radius:9px;padding:10px 12px;font-size:18px;cursor:pointer}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}.sidebar-overlay.show{display:block}
 @media(max-width:680px){.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
@@ -39,7 +39,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 </head>
 <body>
 <div class="layout">\n<div class="sidebar-overlay" id="sidebarOverlay"></div>
-<aside class="sidebar" id="guruSidebar"><div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav-menu">
+<aside class="sidebar" id="guruSidebar"><div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav">
 <a href="./dashboard-guru.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
 <a href="./ruang-kelas-guru.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
 <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
@@ -47,7 +47,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
 <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
 <a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
-</nav><div class="nav-label">AKUN</div><nav class="nav-menu"><a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
+</nav><div class="nav-label">AKUN</div><nav class="nav"><a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
 <main class="main">
   <header class="top"><div style="display:flex;align-items:flex-start;gap:12px"><button class="menu-toggle" id="menuButton" type="button" aria-label="Buka menu Guru"><i class="fa-solid fa-bars"></i></button><div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah berkas melalui Google Drive, lalu tempelkan tautannya di sini.</p></div></div><div class="account" id="accountInfo">Memeriksa akun...</div></header>
   <div id="notice" class="notice"></div>
