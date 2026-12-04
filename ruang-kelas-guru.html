@@ -162,7 +162,7 @@ a{color:inherit;text-decoration:none}
 <header class="topbar">
  <button class="menu-button" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
  <div class="brand-small"><i class="fa-solid fa-school"></i><span>Ruang Kelas Guru</span></div>
- <div class="top-actions"><div class="user-chip" id="accountInfo">Memeriksa akun...</div></div>
+ <div class="top-actions"><div class="user-chip" id="accountInfo">Menghubungkan akun...</div></div>
 </header>
 <main class="page">
  <div class="breadcrumb"><a href="./dashboard-guru.html">Dashboard Guru</a><i class="fa-solid fa-chevron-right"></i><span>Ruang Kelas</span></div>
@@ -366,6 +366,8 @@ async function loadClasses(){
  state.classId=state.classes[0].id;
  select.value=state.classId;
  select.addEventListener("change",async()=>{state.classId=select.value;await refreshClass();});
+ // Tampilkan kerangka kelas segera; angka statistik dilengkapi setelah query selesai.
+ renderSummary();
  await refreshClass();
 }
 async function refreshClass(){
@@ -374,16 +376,20 @@ async function refreshClass(){
  $("infoClass").textContent=c.namaKelas||"—";
  $("infoTeacher").textContent=c.guruPengampuNama||c.namaGuru||state.profile.namaLengkap||"Belum ditentukan";
  $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
+ $("statMaterials").textContent="…";$("statTasks").textContent="…";
+ renderSummary();
  try{const [m,t,member]=await Promise.all([
   getClassDocs("materi"),getClassDocs("tugas"),
   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")))
  ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()}));if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()}));}if(state.members.length)setStats();}
  catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
- setTab(state.tab||"ringkasan");
+ if(state.tab==="ringkasan")renderSummary();else setTab(state.tab);
 }
 onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
  state.user=user;
+ // Tampilkan identitas dari sesi autentikasi lebih dahulu, jangan menunggu profil Firestore.
+ $("accountInfo").textContent=user.email||"Akun terhubung";
  try{
   const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
   if(!snap.exists())throw new Error("Profil pengguna tidak ditemukan.");
