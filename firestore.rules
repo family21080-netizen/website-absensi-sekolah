@@ -39,6 +39,22 @@ service cloud.firestore {
       return /databases/$(database)/documents/profilAnggotaKelas/$(idProfil);
     }
 
+    // Memastikan akun dan keanggotaan siswa sudah aktif serta cocok.
+    // Dipakai khusus untuk pemulihan profil publik oleh Pengelola Utama.
+    function siswaAktifTerverifikasi(uid, idKelas, nomorAbsen) {
+      return exists(profilPath(uid))
+        && get(profilPath(uid)).data.statusAkun == 'aktif'
+        && get(profilPath(uid)).data.peran is list
+        && get(profilPath(uid)).data.peran.hasAny(['siswa'])
+        && get(profilPath(uid)).data.idKelas == idKelas
+        && get(profilPath(uid)).data.nomorAbsen == nomorAbsen
+        && exists(anggotaKelasPath(uid))
+        && get(anggotaKelasPath(uid)).data.uid == uid
+        && get(anggotaKelasPath(uid)).data.idKelas == idKelas
+        && get(anggotaKelasPath(uid)).data.nomorAbsen == nomorAbsen
+        && get(anggotaKelasPath(uid)).data.statusKeanggotaan == 'aktif';
+    }
+
     function punyaProfil() {
       return sudahLogin()
         && exists(profilPath(request.auth.uid));
@@ -1016,7 +1032,30 @@ service cloud.firestore {
 
       allow get, list: if pengelolaUtama();
 
-      allow create: if petugasSiswa()
+      allow create: if (
+        pengelolaUtama()
+        && request.resource.data.keys().hasAll([
+          'uid', 'idKelas', 'nomorAbsen'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'idKelas', 'nomorAbsen'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.nomorAbsen is int
+        && siswaAktifTerverifikasi(
+          request.resource.data.uid,
+          request.resource.data.idKelas,
+          request.resource.data.nomorAbsen
+        )
+        && existsAfter(profilAnggotaPath(idProfil))
+        && getAfter(profilAnggotaPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilAnggotaPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && getAfter(profilAnggotaPath(idProfil)).data.statusKeanggotaan
+          == 'aktif'
+      ) || (petugasSiswa()
         && request.resource.data.keys().hasAll([
           'uid',
           'idKelas',
@@ -1099,7 +1138,49 @@ service cloud.firestore {
           && resource.data.statusKeanggotaan == 'aktif'
         );
 
-      allow create: if petugasSiswa()
+      allow create: if (
+        pengelolaUtama()
+        && request.resource.data.keys().hasAll([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && existsAfter(pemetaanProfilPath(idProfil))
+        && getAfter(pemetaanProfilPath(idProfil)).data.uid is string
+        && getAfter(pemetaanProfilPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pemetaanProfilPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && siswaAktifTerverifikasi(
+          getAfter(pemetaanProfilPath(idProfil)).data.uid,
+          request.resource.data.idKelas,
+          request.resource.data.nomorAbsen
+        )
+        && request.resource.data.namaLengkap
+          == get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.namaLengkap
+        && request.resource.data.fotoProfil
+          == get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.fotoProfil
+        && request.resource.data.namaKelas
+          == get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.namaKelas
+      ) || (petugasSiswa()
         && request.resource.data.keys().hasAll([
           'namaLengkap',
           'fotoProfil',
