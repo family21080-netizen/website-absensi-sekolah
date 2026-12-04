@@ -36,6 +36,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}.sidebar-overlay.show{display:block}
 @media(max-width:680px){.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
 </style>
+  <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 <body>
 <div class="layout">
@@ -190,5 +191,6 @@ onAuthStateChanged(auth,async user=>{
  }catch(e){console.error(e);message("Akses tidak dapat dimuat: "+(e.code||e.message));$("kelas").innerHTML='<option value="">Akses tidak tersedia</option>';}
 });
 </script>
+  <script type="module" src="./js/sidebar-theme.js"></script>
 </body>
 </html>
