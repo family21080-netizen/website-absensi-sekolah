@@ -1768,11 +1768,17 @@
           anggota.nomorAbsen ??
           "Belum tersedia";
 
-        const namaGuru =
-          kelas.namaGuru ||
-          kelas.guruPengampuNama ||
-          profil.namaGuru ||
-          "Belum ditentukan";
+        // Utamakan nama yang disimpan oleh fitur Penugasan Guru.
+        // Abaikan nilai placeholder lama seperti "Belum ditentukan".
+        const namaGuru = [
+          kelas.guruPengampuNama,
+          kelas.namaGuru,
+          profil.namaGuru
+        ].map(nilai => String(nilai || "").trim())
+          .find(nilai =>
+            nilai &&
+            !["belum ditentukan", "belum ditugaskan"].includes(nilai.toLowerCase())
+          ) || "Belum ditentukan";
 
         const foto = profil.fotoProfil || user.photoURL || "";
 
