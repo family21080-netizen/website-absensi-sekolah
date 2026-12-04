@@ -130,7 +130,7 @@ async function saveAssignment(classId,button){
  if(!confirm("Tetapkan kelas "+(cls.namaKelas||"ini")+" kepada "+label+"?"))return;
  button.disabled=true;
  try{
-  await updateDoc(doc(db,"sekolah","utama","kelas",classId),{guruPengampu:teacherUid,diperbaruiPada:serverTimestamp()});
+  await updateDoc(doc(db,"sekolah","utama","kelas",classId),{guruPengampu:teacherUid,guruPengampuNama:chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"",diperbaruiPada:serverTimestamp()});
   cls.guruPengampu=teacherUid;
   toast("Penugasan Guru berhasil disimpan.");
   render();
