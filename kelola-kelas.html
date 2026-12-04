@@ -279,7 +279,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 import {
-  collection, doc, getDoc, getDocs, addDoc,
+  collection, doc, getDoc, getDocs, addDoc, deleteDoc,
   updateDoc, query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -403,6 +403,7 @@ function renderClasses() {
               <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Ubah akses siswa">Akses siswa</button>
               <button class="btn-small btn-secondary" data-edit="${safeText(item.id)}"><i class="fa-solid fa-pen"></i></button>
               <button class="btn-small ${active ? "btn-danger" : ""}" data-toggle="${safeText(item.id)}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
+              ${isManager() ? `<button class="btn-small btn-danger" data-delete="${safeText(item.id)}" title="Hapus kelas"><i class="fa-solid fa-trash"></i> Hapus</button>` : ""}
             </div>
           ` : "-"}
         </td>
@@ -428,6 +429,10 @@ function renderClasses() {
     button.addEventListener("click", () =>
       toggleStatus(button.dataset.toggle)
     );
+  });
+
+  document.querySelectorAll("[data-delete]").forEach(button => {
+    button.addEventListener("click", () => hapusKelas(button.dataset.delete, button));
   });
 }
 
@@ -618,6 +623,66 @@ async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
     showMessage("Folder Drive kelas siap. " + access.created + " izin siswa baru diberikan; mode akses: " + (item?.driveAccessMode === "writer" ? "Editor" : "Pembaca") + ".", "success");
     await loadClasses();
     return folder;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function hapusKelas(id, button) {
+  if (!isManager()) {
+    showMessage("Hanya Pengelola yang dapat menghapus kelas.", "error");
+    return;
+  }
+
+  const item = kelasData.find(x => x.id === id);
+  if (!item) return;
+
+  if ((Number(item.jumlahTerisi) || 0) > 0) {
+    showMessage("Kelas tidak dapat dihapus karena masih memiliki siswa terdaftar. Nonaktifkan kelas jika tidak digunakan.", "error");
+    return;
+  }
+
+  if (item.driveFolderId) {
+    showMessage("Kelas memiliki folder Google Drive. Folder tersebut tidak akan dihapus otomatis; lepaskan/arsipkan pengelolaan Drive terlebih dahulu.", "error");
+    return;
+  }
+
+  const label = item.namaKelas || "kelas ini";
+  if (!confirm("Hapus kelas " + label + "? Penghapusan hanya diizinkan jika tidak ada siswa, folder Drive, atau data terkait.")) return;
+  const typedName = prompt("Ketik nama kelas persis untuk mengonfirmasi penghapusan:\n" + label);
+  if (typedName === null || typedName.trim() !== label) {
+    showMessage("Penghapusan dibatalkan: nama kelas tidak cocok.", "error");
+    return;
+  }
+
+  if (button) button.disabled = true;
+  try {
+    // Gagal membaca salah satu koleksi berarti penghapusan dibatalkan (fail closed).
+    const relatedCollections = [
+      "anggotaKelas", "profilAnggotaKelas", "pengajuanSiswa",
+      "absensi", "materi", "tugas", "pengumpulanTugas",
+      "pengumuman", "jadwalPelajaran", "undangan", "riwayatAktivitas"
+    ];
+    const checks = await Promise.all(relatedCollections.map(async name => {
+      const snap = await getDocs(query(
+        collection(db, name),
+        where("idKelas", "==", id)
+      ));
+      return { name, count: snap.size };
+    }));
+    const found = checks.filter(x => x.count > 0);
+    if (found.length) {
+      const detail = found.map(x => x.name + " (" + x.count + ")").join(", ");
+      throw new Error("Kelas masih memiliki data terkait: " + detail + ". Data dipertahankan; kelas tidak dihapus.");
+    }
+
+    await deleteDoc(doc(kelasRef, id));
+    if (editId === id) cancelEdit();
+    showMessage("Kelas " + label + " berhasil dihapus.", "success");
+    await loadClasses();
+  } catch (error) {
+    console.error(error);
+    showMessage("Kelas tidak dihapus: " + (error.code || error.message || "Periksa Firestore Rules."), "error");
   } finally {
     if (button) button.disabled = false;
   }
