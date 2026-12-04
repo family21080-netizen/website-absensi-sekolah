@@ -934,26 +934,7 @@
     }, 3500);
   }
 
-  function openSidebar() {
-    sidebar.classList.add("open");
-    overlay.classList.add("show");
-  }
-
-  function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("show");
-  }
-
-  document.getElementById("menuButton").addEventListener("click", openSidebar);
-  overlay.addEventListener("click", closeSidebar);
-
-  document.querySelectorAll(".nav-link").forEach(link => {
-    if (link.id !== "logoutButton") {
-      link.addEventListener("click", () => {
-        closeSidebar();
-      });
-    }
-  });
+  function closeSidebar() { window.closeSharedSidebar?.(); }
 
   document.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => {
