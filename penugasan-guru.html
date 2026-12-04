@@ -68,7 +68,7 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
 </header>
 <section class="content">
  <div class="heading"><div><h1>Penugasan Guru ke Kelas</h1><p>Pilih Guru aktif untuk ditetapkan sebagai pengampu kelas. Satu kelas memiliki satu Guru pengampu.</p></div><button class="btn btn-light" id="refreshButton"><i class="fa-solid fa-rotate"></i>Muat Ulang</button></div>
- <div class="notice"><i class="fa-solid fa-circle-info"></i> Penugasan disimpan pada field <b>guruPengampu</b> di dokumen kelas. Setelah ditugaskan, Guru dapat melihat kelas tersebut pada Manajemen Kelas dan mengunggah materi sesuai izin Firestore.</div>
+ <div class="notice"><i class="fa-solid fa-circle-info"></i> Pilih Guru pada daftar untuk menyimpan penugasan secara otomatis. Sistem menyimpan UID Guru pada <b>guruPengampu</b> dan nama tampilannya pada <b>guruPengampuNama</b>.</div>
  <section class="panel"><div class="panel-header"><h3>Daftar Kelas dan Guru Pengampu</h3><p id="summary">Memuat data kelas dan akun Guru...</p></div>
  <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Status</th><th>Guru Pengampu</th><th>Penugasan</th></tr></thead><tbody id="classTable"><tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr></tbody></table></div></section>
 </section></main><div class="toast" id="toast"></div>
@@ -93,9 +93,9 @@ function render(){
  $("classTable").innerHTML=classes.map(c=>{
   const assigned=c.guruPengampu||"";
   const options='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>'<option value="'+escapeHTML(t.uid)+'" '+(assigned===t.uid?'selected':'')+'>'+escapeHTML(t.namaLengkap||t["Nama lengkap "]||t.email||t.uid)+'</option>').join("");
-  return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select data-teacher-for="'+escapeHTML(c.id)+'">'+options+'</select><button class="btn btn-primary" data-save="'+escapeHTML(c.id)+'"><i class="fa-solid fa-floppy-disk"></i>Simpan</button></div></td></tr>';
+  return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><select data-teacher-for="'+escapeHTML(c.id)+'">'+options+'</select></td></tr>';
  }).join("");
- document.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>saveAssignment(b.dataset.save,b)));
+ document.querySelectorAll("[data-teacher-for]").forEach(select=>select.addEventListener("change",()=>saveAssignment(select.dataset.teacherFor,select.value,select)));
 }
 async function loadData(){
  if(busy)return;busy=true;
@@ -119,25 +119,30 @@ async function loadData(){
   $("summary").textContent="Data gagal dimuat";
  }finally{busy=false;}
 }
-async function saveAssignment(classId,button){
- const select=document.querySelector('[data-teacher-for="'+CSS.escape(classId)+'"]');
- const teacherUid=select?.value||null;
+async function saveAssignment(classId,teacherUid,select){
  const cls=classes.find(c=>c.id===classId);
- if(!cls)return;
+ if(!cls||select.disabled)return;
+ const previousUid=cls.guruPengampu||"";
  const chosen=teachers.find(t=>t.uid===teacherUid);
- if(teacherUid&&!chosen){toast("Akun Guru yang dipilih tidak ditemukan.");return;}
- const label=chosen?(chosen.namaLengkap||chosen.email||"Guru"):"tanpa Guru pengampu";
- if(!confirm("Tetapkan kelas "+(cls.namaKelas||"ini")+" kepada "+label+"?"))return;
- button.disabled=true;
+ if(teacherUid&&!chosen){select.value=previousUid;toast("Akun Guru yang dipilih tidak ditemukan.");return;}
+ select.disabled=true;
  try{
-  await updateDoc(doc(db,"sekolah","utama","kelas",classId),{guruPengampu:teacherUid,guruPengampuNama:chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"",diperbaruiPada:serverTimestamp()});
-  cls.guruPengampu=teacherUid;
-  toast("Penugasan Guru berhasil disimpan.");
+  await updateDoc(doc(db,"sekolah","utama","kelas",classId),{
+   guruPengampu:teacherUid||null,
+   guruPengampuNama:chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"",
+   diperbaruiPada:serverTimestamp()
+  });
+  cls.guruPengampu=teacherUid||"";
+  cls.guruPengampuNama=chosen?(chosen.namaLengkap||chosen["Nama lengkap "]||chosen.email||"Guru"):"";
+  toast(chosen?"Guru "+cls.guruPengampuNama+" berhasil ditugaskan ke "+(cls.namaKelas||"kelas")+".":"Penugasan Guru berhasil dihapus.");
   render();
  }catch(e){
   console.error(e);
+  select.value=previousUid;
   toast("Gagal menyimpan penugasan: "+(e.code||e.message||"Periksa Firestore Rules."));
- }finally{button.disabled=false;}
+ }finally{
+  select.disabled=false;
+ }
 }
 $("refreshButton").addEventListener("click",loadData);
 $("logoutButton").addEventListener("click",async e=>{e.preventDefault();if(!confirm("Keluar dari akun?"))return;try{await logout();location.replace("./index.html");}catch(err){toast("Gagal keluar: "+err.message);}});
