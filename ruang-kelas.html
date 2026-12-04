@@ -1604,28 +1604,62 @@
     // DAFTAR ANGGOTA KELAS
     // ==========================================
 
-    function renderAnggota(keyword = "") {
-      const hasil = semuaAnggotaKelas.filter(anggota =>
-        String(anggota.namaLengkap || "")
-          .toLowerCase()
-          .includes(keyword.toLowerCase())
-      );
+    // ==========================================
+    // PENCARIAN DAN DAFTAR ANGGOTA KELAS
+    // ==========================================
+
+    function renderDaftarAnggota(keyword = "") {
+      const wadah = document.getElementById("daftarAnggota");
+      const penghitung = document.getElementById("jumlahAnggota");
+      if (!wadah || !penghitung) return;
+
+      const kata = String(keyword || "").trim().toLocaleLowerCase("id-ID");
+
+      const hasil = semuaAnggotaKelas.filter(anggota => {
+        const nama = String(anggota.namaLengkap || "").toLocaleLowerCase("id-ID");
+        const nomor = String(anggota.nomorAbsen ?? "").toLocaleLowerCase("id-ID");
+        return !kata || nama.includes(kata) || nomor.includes(kata);
+      });
+
+      penghitung.textContent = kata
+        ? `${hasil.length} dari ${semuaAnggotaKelas.length} anggota ditemukan`
+        : `${semuaAnggotaKelas.length} anggota kelas`;
 
       if (!hasil.length) {
-        tabContent.innerHTML = `
-          <h3>Anggota Kelas</h3>
+        wadah.innerHTML = `
           <div class="empty-state">
             <i class="fa-solid fa-users"></i>
             <h4>Anggota Tidak Ditemukan</h4>
-            <p>Belum ada anggota yang cocok dengan pencarian.</p>
+            <p>Coba kata kunci nama atau nomor absen yang berbeda.</p>
           </div>
         `;
         return;
       }
 
+      wadah.innerHTML = hasil.map(anggota => {
+        const foto = urlAman(anggota.fotoProfil || "");
+        return `
+          <article class="member-card">
+            <div class="member-avatar">
+              ${foto
+                ? `<img src="${amanHTML(foto)}" alt="Foto anggota" loading="lazy" referrerpolicy="no-referrer">`
+                : `<i class="fa-solid fa-user"></i>`
+              }
+            </div>
+            <div class="member-info">
+              <strong>${amanHTML(anggota.namaLengkap || "Siswa")}</strong>
+              <span>Nomor absen: ${amanHTML(anggota.nomorAbsen ?? "Belum tersedia")}</span>
+            </div>
+            <span class="member-status">Aktif</span>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderAnggota(keyword = "") {
       tabContent.innerHTML = `
         <h3>Anggota Kelas</h3>
-        <p>Daftar anggota aktif di kelas yang sama.</p>
+        <p>Daftar anggota aktif di kelas yang sama. Cari berdasarkan nama atau nomor absen.</p>
 
         <div class="member-toolbar">
           <div class="member-search-wrap">
@@ -1634,50 +1668,25 @@
               id="cariAnggota"
               class="member-search"
               type="search"
-              placeholder="Cari nama anggota..."
+              placeholder="Cari nama atau nomor absen..."
               autocomplete="off"
+              aria-label="Cari anggota kelas"
             >
           </div>
-          <div class="member-count">
-            ${hasil.length} anggota ditemukan
-          </div>
+          <div class="member-count" id="jumlahAnggota" aria-live="polite"></div>
         </div>
 
-        <div class="member-list">
-          ${hasil.map(anggota => `
-            <div class="member-card">
-              <div class="member-avatar">
-                ${
-                  anggota.fotoProfil
-                    ? `<img src="${amanHTML(anggota.fotoProfil)}" alt="Foto anggota">`
-                    : `<i class="fa-solid fa-user"></i>`
-                }
-              </div>
-
-              <div class="member-info">
-                <strong>${amanHTML(anggota.namaLengkap || "Siswa")}</strong>
-                <span>Nomor absen: ${amanHTML(anggota.nomorAbsen)}</span>
-              </div>
-
-              <span class="member-status">Aktif</span>
-            </div>
-          `).join("")}
-        </div>
+        <div class="member-list" id="daftarAnggota" aria-live="polite"></div>
       `;
 
       const input = document.getElementById("cariAnggota");
       input.value = keyword;
-
-      input.addEventListener("input",event => {
-        const nilai = event.target.value;
-        renderAnggota(nilai);
-
-        const inputBaru = document.getElementById("cariAnggota");
-        inputBaru.focus();
-        inputBaru.setSelectionRange(nilai.length,nilai.length);
+      input.addEventListener("input", () => {
+        renderDaftarAnggota(input.value);
       });
-    }
 
+      renderDaftarAnggota(keyword);
+    }
 
     async function tampilkanAnggota() {
       const kelasId = dataRingkasan?.idKelas;
