@@ -822,13 +822,30 @@ service cloud.firestore {
     // 12. DATA ABSENSI
     // ==========================================
 
-    match /absensi/{id} {
-      // Pengelola dapat membaca dan mengelola seluruh catatan absensi.
-      // Guru hanya dapat membaca catatan absensi kelas yang ditugaskan.
-      // Guru tidak diberi izin membuat, mengubah, atau menghapus absensi.
-      allow read: if pengelolaUtama()
-        || guruUntukKelas(resource.data.idKelas);
+    function absensiMilikSiswa() {
+      return punyaPeran(['siswa'])
+        && siswaAktifUntukKelas(resource.data.idKelas)
+        && (
+          (resource.data.keys().hasAny(['uidSiswa'])
+            && resource.data.uidSiswa == request.auth.uid)
+          || (resource.data.keys().hasAny(['idSiswa'])
+            && resource.data.idSiswa == request.auth.uid)
+          || (resource.data.keys().hasAny(['siswaUid'])
+            && resource.data.siswaUid == request.auth.uid)
+          || (resource.data.keys().hasAny(['uid'])
+            && resource.data.uid == request.auth.uid)
+        );
+    }
 
+    match /absensi/{id} {
+      // Pengelola dan guru membaca sesuai kewenangan.
+      // Siswa hanya dapat membaca catatan yang memuat UID miliknya sendiri
+      // dan berasal dari kelas aktifnya.
+      allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
+        || absensiMilikSiswa();
+
+      // Hak tulis tetap hanya untuk pengelola.
       allow write: if pengelolaUtama();
     }
 
