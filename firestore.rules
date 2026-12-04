@@ -817,7 +817,13 @@ service cloud.firestore {
     // ==========================================
 
     match /absensi/{id} {
-      allow read, write: if pengelolaUtama();
+      // Pengelola dapat membaca dan mengelola seluruh catatan absensi.
+      // Guru hanya dapat membaca catatan absensi kelas yang ditugaskan.
+      // Guru tidak diberi izin membuat, mengubah, atau menghapus absensi.
+      allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas);
+
+      allow write: if pengelolaUtama();
     }
 
     // ==========================================
@@ -866,10 +872,24 @@ service cloud.firestore {
     // ==========================================
 
     match /tugas/{id} {
+      // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca tugas.
       allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
-      allow write: if pengelolaUtama();
+      // Guru hanya dapat membuat tugas di kelas yang ditugaskan.
+      allow create: if pengelolaUtama()
+        || guruUntukKelas(request.resource.data.idKelas);
+
+      // Guru hanya dapat mengubah tugas di kelas yang sama.
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+        );
+
+      allow delete: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas);
     }
 
     // ==========================================
@@ -893,10 +913,22 @@ service cloud.firestore {
     // ==========================================
 
     match /pengumuman/{id} {
+      // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca pengumuman.
       allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
-      allow write: if pengelolaUtama();
+      allow create: if pengelolaUtama()
+        || guruUntukKelas(request.resource.data.idKelas);
+
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+        );
+
+      allow delete: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas);
     }
 
     // ==========================================
@@ -904,10 +936,22 @@ service cloud.firestore {
     // ==========================================
 
     match /jadwalPelajaran/{id} {
+      // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca jadwal.
       allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
-      allow write: if pengelolaUtama();
+      allow create: if pengelolaUtama()
+        || guruUntukKelas(request.resource.data.idKelas);
+
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+        );
+
+      allow delete: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas);
     }
 
     // ==========================================
