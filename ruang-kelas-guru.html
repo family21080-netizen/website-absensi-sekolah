@@ -162,7 +162,7 @@ a{color:inherit;text-decoration:none}
 <header class="topbar">
  <button class="menu-button" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
  <div class="brand-small"><i class="fa-solid fa-school"></i><span>Ruang Kelas Guru</span></div>
- <div class="top-actions"><div class="user-chip" id="accountInfo">Menghubungkan akun...</div></div>
+ <div class="top-actions"><div class="user-chip" id="accountInfo">Tahap 1 · Tampilan</div></div>
 </header>
 <main class="page">
  <div class="breadcrumb"><a href="./dashboard-guru.html">Dashboard Guru</a><i class="fa-solid fa-chevron-right"></i><span>Ruang Kelas</span></div>
@@ -170,7 +170,7 @@ a{color:inherit;text-decoration:none}
   <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
   <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat kelas...</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Daftar kelas akan dimuat pada Tahap 2</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
  <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
@@ -188,7 +188,21 @@ a{color:inherit;text-decoration:none}
     <button class="tab-button" data-tab="anggota"><i class="fa-solid fa-users"></i>Anggota</button>
     <button class="tab-button" data-tab="status"><i class="fa-solid fa-clipboard-check"></i>Status Siswa</button>
    </nav>
-   <div class="tab-content" id="tabContent"><div class="empty-state"><i class="fa-solid fa-circle-notch fa-spin"></i><h4>Memuat ruang kelas</h4><p>Menghubungkan akun dan mengambil data kelas dari Firestore.</p></div></div>
+   <div class="tab-content" id="tabContent">
+    <div class="section-intro"><h3>Ringkasan Kelas</h3><p>Ringkasan aktivitas dan akses cepat untuk mengelola kelas.</p></div>
+    <div class="quick-actions">
+     <button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button>
+     <button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button>
+     <button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button>
+    </div>
+    <div class="info-grid">
+     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-calendar-check"></i> Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-user-check"></i> Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div>
+    </div>
+    <div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi halaman. Penyimpanan dan pembacaan data akan diaktifkan pada Tahap 2 setelah struktur Firestore diperiksa.</div>
+   </div>
   </section>
  </div>
  <footer class="footer">Sistem Absensi Sekolah · Ruang Kelas Guru</footer>
@@ -203,7 +217,6 @@ import {
 
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
-$("tabContent").innerHTML=empty("Memuat ruang kelas","Menghubungkan akun dan mengambil data kelas dari Firestore.","fa-circle-notch fa-spin");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],attendance:[],tab:"ringkasan"};
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
@@ -234,10 +247,9 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 function setStats(){ $("statStudents").textContent=state.members.length?String(state.members.length):"0"; }
 function renderSummary(){
  const c=selectedClass();
- const classLabel=state.loadingClasses?"Memuat kelas…":(c?.namaKelas||"Belum ada kelas");
  $("tabContent").innerHTML='<div class="section-intro"><h3>Ringkasan Kelas</h3><p>Data kelas dimuat langsung dari Firestore.</p></div>'+
  '<div class="quick-actions"><button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button><button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button><button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button></div>'+
- '<div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>'+safe(classLabel)+'</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>'+safe(c?.guruPengampuNama||c?.namaGuru||state.profile?.namaLengkap||"Memuat…")+'</strong></div><div class="info-card"><span>Status Kelas</span><strong>'+safe(c?.statusKelas||(state.loadingClasses?"Memuat…":"—"))+'</strong></div><div class="info-card"><span>Jumlah anggota aktif</span><strong>'+(state.loadingClasses?"Memuat…":state.members.length+' siswa')+'</strong></div></div>'+
+ '<div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>'+safe(c?.namaKelas||"Belum ada kelas")+'</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>'+safe(c?.guruPengampuNama||c?.namaGuru||state.profile?.namaLengkap||"Belum ditentukan")+'</strong></div><div class="info-card"><span>Status Kelas</span><strong>'+safe(c?.statusKelas||"—")+'</strong></div><div class="info-card"><span>Jumlah anggota aktif</span><strong>'+state.members.length+' siswa</strong></div></div>'+
  '<div class="notice"><i class="fa-solid fa-circle-info"></i>Data diambil berdasarkan kelas yang ditugaskan kepada akun ini. Status kehadiran dihitung dari dokumen absensi yang tersimpan.</div>';
  bindQuickActions();
 }
@@ -281,9 +293,9 @@ async function loadMaterials(){
 }
 async function loadTasks(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
- const form='<form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required maxlength="160"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field full"><label>Google Drive</label><a class="btn outline" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</a><small>Unggah atau pilih berkas di Drive, lalu salin link berbagi file ke kolom di bawah.</small></div><div class="field full"><label for="taskLink">Link file tugas (opsional)</label><input id="taskLink" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..."><small>Jika diisi, siswa dapat membuka file tugas melalui tombol pada daftar tugas.</small></div></div><div class="form-actions"><button class="btn primary" id="taskSave" type="submit">Terbitkan Tugas</button></div></form>';
+ const form='<form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required maxlength="160"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field"><label for="taskLink">Link lampiran (opsional)</label><input id="taskLink" type="url"></div></div><div class="form-actions"><button class="btn primary" id="taskSave" type="submit">Terbitkan Tugas</button></div></form>';
  formShell("Pengelolaan Tugas","Buat tugas untuk "+safe(c.namaKelas)+".",form,empty("Memuat tugas",""));
- try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka file tugas</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
+ try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
  $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("taskSave");btn.disabled=true;const link=$("taskLink").value.trim();if(link&&!validWebUrl(link)){show("Link lampiran harus HTTPS.","error");btn.disabled=false;return;}try{await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas:$("taskTitle").value.trim(),deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});show("Tugas berhasil diterbitkan.","success");await loadTasks();}catch(err){show("Gagal menerbitkan tugas: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
 }
 async function loadSchedule(){
@@ -358,7 +370,6 @@ async function loadClasses(){
   const [a,b]=await Promise.all([getDocs(query(kelasRef,where("guruPengampu","==",state.user.uid))),getDocs(query(kelasRef,where("dibuatOleh","==",state.user.uid)))]);
   [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
  }
- state.loadingClasses=false;
  const map=new Map(docs.map(x=>[x.id,x]));
  state.classes=[...map.values()].filter(c=>c.statusKelas!=="nonaktif");
  const select=$("classSelect");
@@ -368,8 +379,6 @@ async function loadClasses(){
  state.classId=state.classes[0].id;
  select.value=state.classId;
  select.addEventListener("change",async()=>{state.classId=select.value;await refreshClass();});
- // Tampilkan kerangka kelas segera; angka statistik dilengkapi setelah query selesai.
- renderSummary();
  await refreshClass();
 }
 async function refreshClass(){
@@ -378,22 +387,16 @@ async function refreshClass(){
  $("infoClass").textContent=c.namaKelas||"—";
  $("infoTeacher").textContent=c.guruPengampuNama||c.namaGuru||state.profile.namaLengkap||"Belum ditentukan";
  $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
- $("statMaterials").textContent="…";$("statTasks").textContent="…";
- renderSummary();
  try{const [m,t,member]=await Promise.all([
   getClassDocs("materi"),getClassDocs("tugas"),
   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")))
  ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()}));if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()}));}if(state.members.length)setStats();}
  catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
- if(state.tab==="ringkasan")renderSummary();else setTab(state.tab);
+ setTab(state.tab||"ringkasan");
 }
-let authCheckStarted=false;
 onAuthStateChanged(auth,async user=>{
- if(authCheckStarted)return;
- authCheckStarted=true;
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
  state.user=user;
- $("accountInfo").textContent=user.email||"Akun terhubung";
  try{
   const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
   if(!snap.exists())throw new Error("Profil pengguna tidak ditemukan.");
@@ -402,15 +405,8 @@ onAuthStateChanged(auth,async user=>{
   if(status&&status!=="aktif")throw new Error("Akun tidak aktif.");
   if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
   $("accountInfo").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
-  // Ikuti pola Dashboard Guru: tampilkan antarmuka setelah profil valid,
-  // lalu muat daftar kelas di belakang tanpa menahan tampilan utama.
-  state.loadingClasses=true;
-  $("classSelect").disabled=true;
-  $("classTitle").textContent="Ruang Kelas Guru";
-  $("statStudents").textContent="…";$("statMaterials").textContent="…";$("statTasks").textContent="…";
-  renderSummary();
   await loadClasses();
- }catch(e){console.error(e);state.loadingClasses=false;show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
+ }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
 });
 </script>
 </body>
