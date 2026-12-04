@@ -128,12 +128,49 @@ button:disabled {opacity:.6;cursor:not-allowed}
 .btn-secondary {background:#eaf0f8;color:var(--navy)}
 .btn-danger {background:#fff0f0;color:var(--red)}
 .btn-small {padding:8px 10px;font-size:12px}
-.table-wrap {overflow-x:auto;position:relative}
-table {width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
-thead th:last-child,tbody td:last-child{position:sticky;right:0;background:#fff;z-index:2;min-width:150px;box-shadow:-7px 0 12px rgba(20,40,70,.07)}
-thead th:last-child{z-index:3;background:#f8fafc}
-.actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;white-space:nowrap}
-.class-menu-button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 38px;min-width:38px;min-height:36px;visibility:visible!important;opacity:1!important;font-size:22px;line-height:1;color:var(--navy);border:1px solid var(--border)}
+.table-wrap {
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  position:relative;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  overscroll-behavior-x:contain;
+}
+table {
+  width:100%;
+  min-width:720px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+thead th:last-child,tbody td:last-child {min-width:240px}
+.actions {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:nowrap;
+  white-space:nowrap;
+}
+.class-menu-button {
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 38px;
+  width:38px;
+  min-width:38px;
+  height:36px;
+  min-height:36px;
+  padding:8px;
+  visibility:visible!important;
+  opacity:1!important;
+  font-size:22px;
+  line-height:1;
+  color:var(--navy);
+  background:#eaf0f8;
+  border:1px solid var(--border);
+  border-radius:9px;
+}
 th,td {
   padding:14px 12px;
   text-align:left;
@@ -151,7 +188,6 @@ th {color:var(--muted);font-weight:bold}
   font-weight:bold;
 }
 .status.off {background:#f1f2f5;color:#687386}
-.actions {display:flex;gap:7px}
 .message {
   padding:12px;
   border-radius:8px;
@@ -179,7 +215,6 @@ th {color:var(--muted);font-weight:bold}
 .class-action-detail {color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 18px}
 .class-action-buttons {display:flex;gap:10px}
 .class-action-buttons button {flex:1}
-.class-menu-button {width:36px;height:36px;padding:8px;background:#eaf0f8;color:var(--navy);border-radius:9px}
 .class-menu-button:active {background:#dce7f6}
 .info-overlay {position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,29,50,.48)}
 .info-overlay.open {display:flex}
