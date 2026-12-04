@@ -5,7 +5,7 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-
 
 const sidebar = document.querySelector("#sidebar, #guruSidebar, aside.sidebar");
 if (sidebar) {
-  let overlay = document.querySelector("#sidebarOverlay, #overlay.shared-sidebar-overlay, .shared-sidebar-overlay");
+  let overlay = document.querySelector("#sidebarOverlay, #overlay, .shared-sidebar-overlay");
   if (!overlay) {
     overlay = document.createElement("div");
     overlay.className = "shared-sidebar-overlay";
