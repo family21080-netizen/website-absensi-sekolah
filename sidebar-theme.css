@@ -53,10 +53,19 @@
 .sidebar .sidebar-bottom,.sidebar #logoutButton,.sidebar #logoutBtn,
 #guruSidebar .sidebar-bottom{ }
 .shared-sidebar-overlay{
-  position:fixed;inset:0;background:rgba(10,25,45,.54);backdrop-filter:blur(2px);
-  z-index:900;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;
+  display:block!important;position:fixed;inset:0;background:rgba(10,25,45,.48);
+  -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
+  z-index:1100;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .18s ease,visibility .18s ease;
 }
-.shared-sidebar-overlay.show{opacity:1;visibility:visible}
+.shared-sidebar-overlay.show{opacity:1;visibility:visible;pointer-events:auto}
+html.sidebar-page-locked{overscroll-behavior:none}
+@media(min-width:851px){.shared-sidebar-overlay{display:none!important}}
+@media(max-width:850px){
+  .sidebar,#guruSidebar{z-index:1200!important}
+  .shared-sidebar-overlay{z-index:1100!important}
+  body{overscroll-behavior:none}
+}
 @keyframes sharedAccountIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:851px){.menu-btn,.menu-toggle,.mobile-menu{display:none!important}.menu-button{display:inline-flex!important}}
 @media(max-width:850px){
