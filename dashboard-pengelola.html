@@ -334,25 +334,6 @@ function escapeHTML(value){
  })[char]);
 }
 
-function openSidebar(){
- sidebar.classList.add("open");
- overlay.style.display = "block";
- overlay.classList.add("show");
-}
-
-function closeSidebar(){
- sidebar.classList.remove("open");
- overlay.classList.remove("show");
- overlay.style.display = "none";
-}
-
-document.getElementById("menuButton").addEventListener("click",openSidebar);
-overlay.addEventListener("click",closeSidebar);
-
-document.querySelectorAll(".nav-link").forEach(link=>{
- if(link.id!=="logoutButton")link.addEventListener("click",closeSidebar);
-});
-
 function formatDate(timestamp){
  if(!timestamp||typeof timestamp.toDate!=="function")return "-";
  return timestamp.toDate().toLocaleDateString("id-ID",{
