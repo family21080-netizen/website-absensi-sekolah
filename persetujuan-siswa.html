@@ -749,6 +749,12 @@
         collection(db, "profilAnggotaKelas")
       );
 
+      // Dokumen pemetaan memakai ID yang sama dengan profil publik,
+      // agar Rules dapat memvalidasi hubungan UID dan profil anggota.
+      const mappingRef = doc(
+        db, "pemetaanProfilAnggota", publicMemberRef.id
+      );
+
       const number = Number(item.nomorAbsen);
 
       if (!Number.isInteger(number) || number < 1) {
@@ -859,6 +865,14 @@
           statusKeanggotaan: "aktif",
           bergabungPada: serverTimestamp(),
           ditambahkanOleh: currentUser.uid
+        });
+
+        // Buat pemetaan privat UID ke profil publik.
+        // UID disimpan hanya di koleksi pemetaan, bukan profil publik.
+        transaction.set(mappingRef, {
+          uid: id,
+          idKelas: data.idKelas,
+          nomorAbsen: number
         });
 
         // Buat data profil publik yang aman ditampilkan.
