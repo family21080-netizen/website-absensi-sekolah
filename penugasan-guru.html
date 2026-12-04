@@ -41,6 +41,7 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
 .status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:bold;background:#e3f5eb;color:#167347}
 .status.unassigned{background:#fff2d8;color:#a56b0a}
 .empty,.loading{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--border)}.pager-info{font-size:11px;color:var(--muted)}.pager-actions{display:flex;gap:8px}
 .toast{position:fixed;bottom:22px;right:22px;z-index:2000;max-width:360px;background:#26364a;color:white;padding:13px 17px;border-radius:9px;font-size:12px;display:none;line-height:1.5}
 .toast.show{display:block}.overlay{display:none;position:fixed;inset:0;background:#0a192d73;z-index:900}.overlay.show{display:block}
 @media(max-width:850px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.menu-btn{display:block}.topbar{padding:0 18px}.content{padding:22px 17px}}
@@ -70,80 +71,86 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
  <div class="heading"><div><h1>Penugasan Guru ke Kelas</h1><p>Pilih Guru aktif untuk ditetapkan sebagai pengampu kelas. Satu kelas memiliki satu Guru pengampu.</p></div><button class="btn btn-light" id="refreshButton"><i class="fa-solid fa-rotate"></i>Muat Ulang</button></div>
  <div class="notice"><i class="fa-solid fa-circle-info"></i> Pilih Guru pada daftar untuk menyimpan penugasan secara otomatis. Sistem menyimpan UID Guru pada <b>guruPengampu</b> dan nama tampilannya pada <b>guruPengampuNama</b>.</div>
  <section class="panel"><div class="panel-header"><h3>Daftar Kelas dan Guru Pengampu</h3><p id="summary">Memuat data kelas dan akun Guru...</p></div>
- <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Status</th><th>Guru Pengampu</th><th>Penugasan</th></tr></thead><tbody id="classTable"><tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr></tbody></table></div></section>
+ <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Status</th><th>Guru Pengampu</th><th>Penugasan</th></tr></thead><tbody id="classTable"><tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr></tbody></table></div><div class="pager"><span class="pager-info" id="pageInfo">Memuat daftar kelas...</span><div class="pager-actions"><button class="btn btn-light" id="prevPage" disabled>Sebelumnya</button><button class="btn btn-light" id="nextPage" disabled>Berikutnya</button></div></div></section>
 </section></main><div class="toast" id="toast"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {logout} from "./js/auth.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,doc,getDoc,getDocs,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import {collection,doc,documentId,getDoc,getDocs,limit,orderBy,query,startAfter,updateDoc,serverTimestamp,where} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const sidebar=$("sidebar"),overlay=$("sidebarOverlay");
-let currentUser=null,classes=[],teachers=[],busy=false;
+const PAGE_SIZE=25;
+let currentUser=null,classes=[],teachers=[],teacherByUid=new Map(),busy=false,currentPage=0,pageCursors=[],hasNextPage=false;
 function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),4500);}
 function closeSidebar(){sidebar.classList.remove("open");overlay.classList.remove("show");}
 $("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
 overlay.addEventListener("click",closeSidebar);
 document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",closeSidebar));
-function teacherName(uid){const t=teachers.find(x=>x.uid===uid);return t?(t.namaLengkap||t["Nama lengkap "]||t.email||"Guru"):"Guru tidak ditemukan";}
+function teacherName(uid){const t=teacherByUid.get(uid);return t?(t.namaLengkap||t["Nama lengkap "]||t.email||"Guru"):"Guru tidak ditemukan";}
 function render(){
- if(!classes.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada kelas. Buat kelas terlebih dahulu melalui Manajemen Kelas.</td></tr>';return;}
- if(!teachers.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada akun Guru aktif. Setujui pendaftaran Guru terlebih dahulu.</td></tr>';return;}
- $("classTable").innerHTML=classes.map(c=>{
-  const assigned=c.guruPengampu||"";
-  const options='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>'<option value="'+escapeHTML(t.uid)+'" '+(assigned===t.uid?'selected':'')+'>'+escapeHTML(t.namaLengkap||t["Nama lengkap "]||t.email||t.uid)+'</option>').join("");
-  return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><select data-teacher-for="'+escapeHTML(c.id)+'">'+options+'</select></td></tr>';
+ if(!classes.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada kelas pada halaman ini.</td></tr>';}
+ else $("classTable").innerHTML=classes.map(c=>{
+  const assigned=String(c.guruPengampu||"");
+  const selected=assigned?'<option value="'+escapeHTML(assigned)+'" selected>'+escapeHTML(teacherName(assigned))+'</option>':'<option value="" selected>— Belum ditugaskan —</option>';
+  return '<tr><td><strong>'+escapeHTML(c.namaKelas||"Kelas tanpa nama")+'</strong><small>Kapasitas '+(Number(c.kapasitasSiswa)||0)+' siswa · Terisi '+(Number(c.jumlahTerisi)||0)+'</small></td><td><span class="status '+(c.statusKelas==="aktif"?"":"unassigned")+'">'+escapeHTML(c.statusKelas||"belum diatur")+'</span></td><td>'+escapeHTML(assigned?teacherName(assigned):"Belum ditugaskan")+'</td><td><select data-teacher-for="'+escapeHTML(c.id)+'">'+selected+'</select></td></tr>';
  }).join("");
- document.querySelectorAll("[data-teacher-for]").forEach(select=>select.addEventListener("change",()=>saveAssignment(select.dataset.teacherFor,select.value,select)));
+ document.querySelectorAll("[data-teacher-for]").forEach(select=>{
+  select.addEventListener("focus",()=>{
+   if(select.dataset.optionsLoaded==="true")return;
+   const current=select.value;
+   select.innerHTML='<option value="">— Belum ditugaskan —</option>'+teachers.map(t=>{
+    const name=t.namaLengkap||t["Nama lengkap "]||t.email||t.uid;
+    return '<option value="'+escapeHTML(t.uid)+'">'+escapeHTML(name)+'</option>';
+   }).join("");
+   select.value=current;select.dataset.optionsLoaded="true";
+  },{once:true});
+  select.addEventListener("change",()=>saveAssignment(select.dataset.teacherFor,select.value,select));
+ });
+ $("pageInfo").textContent="Halaman "+(currentPage+1)+" · "+classes.length+" kelas ditampilkan";
+ $("prevPage").disabled=currentPage===0;$("nextPage").disabled=!hasNextPage;
 }
-async function loadData(){
+async function loadData(reset=true){
  if(busy)return;busy=true;
+ if(reset){currentPage=0;pageCursors=[];}
  $("classTable").innerHTML='<tr><td colspan="4" class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+ $("prevPage").disabled=true;$("nextPage").disabled=true;
  try{
-  const [classSnap,userSnap]=await Promise.all([
-   getDocs(collection(db,"sekolah","utama","kelas")),
-   getDocs(collection(db,"sekolah","utama","pengguna"))
-  ]);
-  classes=classSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
-  teachers=userSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>{
-   const roles=Array.isArray(u.peran)?u.peran:[u.peran];
-   const status=String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase();
-   return roles.includes("guru")&&status==="aktif";
-  }).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
-
-  // Pulihkan nama pada kelas yang sudah menyimpan UID Guru dari penugasan lama.
-  // Nama disimpan pada dokumen kelas agar siswa tidak perlu membaca profil pribadi Guru.
+  if(!teachers.length){
+   const userSnap=await getDocs(query(collection(db,"sekolah","utama","pengguna"),where("peran","array-contains","guru")));
+   teachers=userSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>
+    String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase()==="aktif"
+   ).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
+   teacherByUid=new Map(teachers.map(t=>[t.uid,t]));
+  }
+  const kelasRef=collection(db,"sekolah","utama","kelas");
+  const constraints=[orderBy(documentId()),limit(PAGE_SIZE)];
+  if(currentPage>0&&pageCursors[currentPage-1])constraints.splice(1,0,startAfter(pageCursors[currentPage-1]));
+  const classSnap=await getDocs(query(kelasRef,...constraints));
+  classes=classSnap.docs.map(d=>({id:d.id,...d.data()}));
+  hasNextPage=classSnap.size===PAGE_SIZE;
+  if(classSnap.docs.length)pageCursors[currentPage]=classSnap.docs[classSnap.docs.length-1];
+  // Sinkronkan nama hanya untuk kelas pada halaman aktif; UID penugasan tidak diubah.
   const perbaikanNama=[];
   for(const cls of classes){
-   const uid=String(cls.guruPengampu||"").trim();
-   if(!uid) continue;
-   const guru=teachers.find(t=>t.uid===uid);
-   if(!guru) continue;
+   const uid=String(cls.guruPengampu||"").trim();if(!uid)continue;
+   const guru=teacherByUid.get(uid);if(!guru)continue;
    const nama=String(guru.namaLengkap||guru["Nama lengkap "]||guru.email||"Guru").trim();
    if(cls.guruPengampuNama!==nama||cls.namaGuru!==nama){
-    cls.guruPengampuNama=nama;
-    cls.namaGuru=nama;
-    perbaikanNama.push(
-     updateDoc(doc(db,"sekolah","utama","kelas",cls.id),{
-      guruPengampuNama:nama,
-      namaGuru:nama,
-      diperbaruiPada:serverTimestamp()
-     }).catch(error=>{
-      console.warn("Nama Guru kelas tidak dapat disinkronkan:",cls.id,error);
-      return null;
-     })
-    );
+    cls.guruPengampuNama=nama;cls.namaGuru=nama;
+    perbaikanNama.push(updateDoc(doc(db,"sekolah","utama","kelas",cls.id),{
+     guruPengampuNama:nama,namaGuru:nama,diperbaruiPada:serverTimestamp()
+    }).catch(error=>{console.warn("Nama Guru kelas tidak dapat disinkronkan:",cls.id,error);return null;}));
    }
   }
   await Promise.all(perbaikanNama);
-
-  $("summary").textContent=classes.length+" kelas · "+teachers.length+" Guru aktif";
+  $("summary").textContent=teachers.length+" Guru aktif · daftar kelas dimuat bertahap";
   render();
  }catch(e){
   console.error(e);
   $("classTable").innerHTML='<tr><td colspan="4" class="empty">Gagal memuat data. '+escapeHTML(e.code||e.message||"Periksa Firestore Rules.")+'</td></tr>';
-  $("summary").textContent="Data gagal dimuat";
+  $("summary").textContent="Data gagal dimuat";$("pageInfo").textContent="Tidak dapat memuat halaman";
  }finally{busy=false;}
 }
 async function saveAssignment(classId,teacherUid,select){
@@ -174,7 +181,9 @@ async function saveAssignment(classId,teacherUid,select){
   select.disabled=false;
  }
 }
-$("refreshButton").addEventListener("click",loadData);
+$("refreshButton").addEventListener("click",()=>{teachers=[];teacherByUid.clear();loadData(true);});
+$("prevPage").addEventListener("click",()=>{if(currentPage>0&&!busy){currentPage--;loadData(false);}});
+$("nextPage").addEventListener("click",()=>{if(hasNextPage&&!busy){currentPage++;loadData(false);}});
 $("logoutButton").addEventListener("click",async e=>{e.preventDefault();if(!confirm("Keluar dari akun?"))return;try{await logout();location.replace("./index.html");}catch(err){toast("Gagal keluar: "+err.message);}});
 onAuthStateChanged(auth,async user=>{
  if(!user){location.replace("./index.html");return;}
