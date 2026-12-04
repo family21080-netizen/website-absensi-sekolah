@@ -121,10 +121,7 @@ const PAGE_SIZE=25;
 let currentUser=null,classes=[],teachers=[],teacherByUid=new Map(),busy=false,currentPage=0,pageCursors=[],hasNextPage=false;
 function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),4500);}
-function closeSidebar(){sidebar.classList.remove("open");overlay.classList.remove("show");}
-$("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
-overlay.addEventListener("click",closeSidebar);
-document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",closeSidebar));
+function closeSidebar(){window.closeSharedSidebar?.();}
 function teacherName(uid){const t=teacherByUid.get(uid);return t?(t.namaLengkap||t["Nama lengkap "]||t.email||"Guru"):"Guru tidak ditemukan";}
 function render(){
  if(!classes.length){$("classTable").innerHTML='<tr><td colspan="4" class="empty">Belum ada kelas pada halaman ini.</td></tr>';}
