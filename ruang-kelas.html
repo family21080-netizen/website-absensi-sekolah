@@ -1496,6 +1496,7 @@
               const tanggal = formatTanggal(item.dibuatPada);
               const status = item.statusPengumuman || "Informasi";
               const sasaran = item.sasaranPengumuman || "Kelas";
+              const filePengumuman = urlAman(item.linkDrivePengumuman);
 
               return `
                 <article class="announcement-item">
@@ -1506,6 +1507,7 @@
                   <div class="announcement-content">
                     <h3>${amanHTML(judul)}</h3>
                     <p>${amanHTML(isi)}</p>
+                    ${filePengumuman ? `<a class="file-link" href="${amanHTML(filePengumuman)}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka File Pengumuman</a>` : ""}
 
                     <div class="announcement-meta">
                       ${amanHTML(pembuat)}
