@@ -1,0 +1,1120 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // 1. FUNGSI DASAR
+    // ==========================================
+
+    function sudahLogin() {
+      return request.auth != null;
+    }
+
+    function profilPath(uid) {
+      return /databases/$(database)/documents/sekolah/utama/pengguna/$(uid);
+    }
+
+    function kelasPath(idKelas) {
+      return /databases/$(database)/documents/sekolah/utama/kelas/$(idKelas);
+    }
+
+    function pengajuanSiswaPath(uid) {
+      return /databases/$(database)/documents/pengajuanSiswa/$(uid);
+    }
+
+    function anggotaKelasPath(uid) {
+      return /databases/$(database)/documents/anggotaKelas/$(uid);
+    }
+
+    function nomorAbsenPath(idKelas, nomorAbsen) {
+      return /databases/$(database)/documents/nomorAbsenKelas/$(idKelas)/nomor/$(string(nomorAbsen));
+    }
+
+    function pemetaanProfilPath(idProfil) {
+      return /databases/$(database)/documents/pemetaanProfilAnggota/$(idProfil);
+    }
+
+    function profilAnggotaPath(idProfil) {
+      return /databases/$(database)/documents/profilAnggotaKelas/$(idProfil);
+    }
+
+    function punyaProfil() {
+      return sudahLogin()
+        && exists(profilPath(request.auth.uid));
+    }
+
+    function profilSaya() {
+      return get(profilPath(request.auth.uid)).data;
+    }
+
+    function akunAktif() {
+      return punyaProfil()
+        && profilSaya().statusAkun == 'aktif';
+    }
+
+    function punyaPeran(peran) {
+      return akunAktif()
+        && profilSaya().peran is list
+        && profilSaya().peran.hasAny(peran);
+    }
+
+    function pengelolaUtama() {
+      return punyaPeran([
+        'developer_admin',
+        'super_admin'
+      ]);
+    }
+
+    function petugasSiswa() {
+      return punyaPeran([
+        'guru',
+        'admin',
+        'developer_admin',
+        'super_admin'
+      ]);
+    }
+
+    // Admin, Pengembang, dan Admin Utama
+    // dapat mengelola seluruh materi.
+    function pengelolaMateri() {
+      return punyaPeran([
+        'admin',
+        'developer_admin',
+        'super_admin'
+      ]);
+    }
+
+    // Guru hanya boleh mengakses kelas yang
+    // ditugaskan kepadanya atau dibuat olehnya.
+    function guruUntukKelas(idKelas) {
+      return punyaPeran(['guru'])
+        && idKelas is string
+        && exists(kelasPath(idKelas))
+        && (
+          get(kelasPath(idKelas)).data.guruPengampu
+            == request.auth.uid
+          ||
+          get(kelasPath(idKelas)).data.dibuatOleh
+            == request.auth.uid
+        );
+    }
+
+    // ==========================================
+    // AKSES SISWA KE DATA KELAS
+    // ==========================================
+
+    function siswaAktifUntukKelas(idKelas) {
+      return punyaPeran(['siswa'])
+        && idKelas is string
+        && profilSaya().idKelas == idKelas
+        && exists(anggotaKelasPath(request.auth.uid))
+        && get(anggotaKelasPath(request.auth.uid)).data.uid
+          == request.auth.uid
+        && get(anggotaKelasPath(request.auth.uid)).data.idKelas
+          == idKelas
+        && get(anggotaKelasPath(request.auth.uid)).data.statusKeanggotaan
+          == 'aktif';
+    }
+
+    function emailTerverifikasi() {
+      return sudahLogin()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function emailSama(email) {
+      return email is string
+        && email.lower() == request.auth.token.email.lower();
+    }
+
+    // ==========================================
+    // 2. PEMERIKSAAN UNDANGAN GURU
+    // ==========================================
+
+    function guruPemilikUndangan(id) {
+      let pengajuanPath =
+        /databases/$(database)/documents/pengajuanGuru/$(request.auth.uid);
+
+      return emailTerverifikasi()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['jumlahPenggunaan'])
+        && resource.data.emailTujuan is string
+        && resource.data.emailTujuan.lower()
+          == request.auth.token.email.lower()
+        && resource.data.jenisUndangan == 'guru'
+        && resource.data.statusUndangan == 'aktif'
+        && resource.data.berlakuSampai > request.time
+        && resource.data.jumlahPenggunaan is int
+        && resource.data.batasPenggunaan is int
+        && resource.data.jumlahPenggunaan
+          < resource.data.batasPenggunaan
+        && request.resource.data.jumlahPenggunaan
+          == resource.data.jumlahPenggunaan + 1
+        && existsAfter(pengajuanPath)
+        && getAfter(pengajuanPath).data.uid == request.auth.uid
+        && getAfter(pengajuanPath).data.jenisPengajuan == 'guru'
+        && getAfter(pengajuanPath).data.statusPengajuan == 'menunggu'
+        && getAfter(pengajuanPath).data.idUndangan == id
+        && getAfter(pengajuanPath).data.email.lower()
+          == request.auth.token.email.lower()
+        && getAfter(pengajuanPath).data.idKelas == resource.data.idKelas;
+    }
+
+    // ==========================================
+    // 3. VALIDASI UNDANGAN GURU
+    // ==========================================
+
+    function undanganGuruValid(idUndangan, idKelas) {
+      let path =
+        /databases/$(database)/documents/undangan/$(idUndangan);
+
+      return exists(path)
+        && get(path).data.jenisUndangan == 'guru'
+        && get(path).data.statusUndangan == 'aktif'
+        && get(path).data.idKelas == idKelas
+        && get(path).data.emailTujuan is string
+        && get(path).data.emailTujuan.lower()
+          == request.auth.token.email.lower()
+        && get(path).data.berlakuSampai > request.time
+        && get(path).data.jumlahPenggunaan is int
+        && get(path).data.batasPenggunaan is int
+        && get(path).data.jumlahPenggunaan
+          < get(path).data.batasPenggunaan;
+    }
+
+    // ==========================================
+    // 4. PROFIL PENGGUNA
+    // ==========================================
+
+    match /sekolah/utama/pengguna/{uid} {
+
+      allow get: if sudahLogin()
+        && (
+          request.auth.uid == uid
+          || pengelolaUtama()
+        );
+
+      allow list: if pengelolaUtama();
+
+      allow create: if pengelolaUtama()
+
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
+          && request.resource.data.peran == ['guru']
+          && request.resource.data.statusAkun == 'aktif'
+          && existsAfter(
+            /databases/$(database)/documents/pengajuanGuru/$(uid)
+          )
+          && getAfter(
+            /databases/$(database)/documents/pengajuanGuru/$(uid)
+          ).data.statusPengajuan == 'disetujui'
+          && getAfter(
+            /databases/$(database)/documents/pengajuanGuru/$(uid)
+          ).data.uid == uid
+        )
+
+        || (
+          petugasSiswa()
+          && request.resource.data.peran == ['siswa']
+          && request.resource.data.statusAkun == 'aktif'
+          && exists(pengajuanSiswaPath(uid))
+          && get(pengajuanSiswaPath(uid)).data.statusPengajuan
+            == 'menunggu'
+          && existsAfter(pengajuanSiswaPath(uid))
+          && getAfter(pengajuanSiswaPath(uid)).data.statusPengajuan
+            == 'disetujui'
+          && getAfter(pengajuanSiswaPath(uid)).data.uid == uid
+          && request.resource.data.email
+            == get(pengajuanSiswaPath(uid)).data.email
+          && request.resource.data.idKelas
+            == get(pengajuanSiswaPath(uid)).data.idKelas
+          && request.resource.data.nomorAbsen
+            == get(pengajuanSiswaPath(uid)).data.nomorAbsen
+          && existsAfter(anggotaKelasPath(uid))
+          && existsAfter(
+            nomorAbsenPath(
+              request.resource.data.idKelas,
+              request.resource.data.nomorAbsen
+            )
+          )
+          && getAfter(
+            nomorAbsenPath(
+              request.resource.data.idKelas,
+              request.resource.data.nomorAbsen
+            )
+          ).data.uid == uid
+        );
+
+      allow update, delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 5. DATA SEKOLAH
+    // ==========================================
+
+    match /sekolah/{idSekolah} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 6. DATA KELAS
+    // ==========================================
+
+    match /sekolah/utama/kelas/{idKelas} {
+
+      allow get, list: if pengelolaUtama()
+        || punyaPeran(['admin'])
+        || (
+          punyaPeran(['guru'])
+          && (
+            resource.data.guruPengampu == request.auth.uid
+            || resource.data.dibuatOleh == request.auth.uid
+          )
+        )
+        || (
+          sudahLogin()
+          && resource.data.statusKelas == 'aktif'
+        );
+
+      allow create: if pengelolaUtama()
+
+        || (
+          punyaPeran(['admin'])
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == null
+          && request.resource.data.namaKelas is string
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+        )
+
+        || (
+          punyaPeran(['guru'])
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == request.auth.uid
+          && request.resource.data.namaKelas is string
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+        );
+
+      allow delete: if pengelolaUtama();
+
+      allow update: if pengelolaUtama()
+
+        || (
+          punyaPeran(['admin'])
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly([
+              'namaKelas',
+              'kapasitasSiswa',
+              'statusKelas',
+              'diperbaruiPada'
+            ])
+          && request.resource.data.namaKelas is string
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && resource.data.jumlahTerisi is number
+          && request.resource.data.kapasitasSiswa
+            >= resource.data.jumlahTerisi
+          && request.resource.data.statusKelas
+            in ['aktif', 'nonaktif']
+        )
+
+        || (
+          punyaPeran(['guru'])
+          && (
+            resource.data.guruPengampu == request.auth.uid
+            || resource.data.dibuatOleh == request.auth.uid
+          )
+          && request.resource.data.dibuatOleh
+            == resource.data.dibuatOleh
+          && request.resource.data.guruPengampu
+            == resource.data.guruPengampu
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly([
+              'namaKelas',
+              'kapasitasSiswa',
+              'statusKelas',
+              'diperbaruiPada'
+            ])
+          && request.resource.data.namaKelas is string
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && resource.data.jumlahTerisi is number
+          && request.resource.data.kapasitasSiswa
+            >= resource.data.jumlahTerisi
+          && request.resource.data.statusKelas
+            in ['aktif', 'nonaktif']
+        )
+
+        || (
+          petugasSiswa()
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly([
+              'jumlahTerisi',
+              'ultimaOperasiSiswa'
+            ])
+          && request.resource.data.ultimaOperasiSiswa is map
+          && request.resource.data.ultimaOperasiSiswa.uid is string
+          && request.resource.data.ultimaOperasiSiswa.jenis
+            == 'penolakan'
+          && request.resource.data.ultimaOperasiSiswa.oleh
+            == request.auth.uid
+          && resource.data.jumlahTerisi is number
+          && resource.data.jumlahTerisi > 0
+          && request.resource.data.jumlahTerisi
+            == resource.data.jumlahTerisi - 1
+          && exists(
+            pengajuanSiswaPath(
+              request.resource.data.ultimaOperasiSiswa.uid
+            )
+          )
+          && get(
+            pengajuanSiswaPath(
+              request.resource.data.ultimaOperasiSiswa.uid
+            )
+          ).data.statusPengajuan == 'menunggu'
+          && get(
+            pengajuanSiswaPath(
+              request.resource.data.ultimaOperasiSiswa.uid
+            )
+          ).data.idKelas == idKelas
+          && existsAfter(
+            pengajuanSiswaPath(
+              request.resource.data.ultimaOperasiSiswa.uid
+            )
+          )
+          && getAfter(
+            pengajuanSiswaPath(
+              request.resource.data.ultimaOperasiSiswa.uid
+            )
+          ).data.statusPengajuan == 'ditolak'
+          && exists(
+            nomorAbsenPath(
+              idKelas,
+              get(
+                pengajuanSiswaPath(
+                  request.resource.data.ultimaOperasiSiswa.uid
+                )
+              ).data.nomorAbsen
+            )
+          )
+          && get(
+            nomorAbsenPath(
+              idKelas,
+              get(
+                pengajuanSiswaPath(
+                  request.resource.data.ultimaOperasiSiswa.uid
+                )
+              ).data.nomorAbsen
+            )
+          ).data.uid
+            == request.resource.data.ultimaOperasiSiswa.uid
+          && !existsAfter(
+            nomorAbsenPath(
+              idKelas,
+              get(
+                pengajuanSiswaPath(
+                  request.resource.data.ultimaOperasiSiswa.uid
+                )
+              ).data.nomorAbsen
+            )
+          )
+        )
+
+        || (
+          emailTerverifikasi()
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly([
+              'jumlahTerisi',
+              'ultimaOperasiSiswa'
+            ])
+          && request.resource.data.ultimaOperasiSiswa is map
+          && request.resource.data.ultimaOperasiSiswa.uid
+            == request.auth.uid
+          && request.resource.data.ultimaOperasiSiswa.jenis
+            == 'pendaftaran'
+          && request.resource.data.ultimaOperasiSiswa.oleh
+            == request.auth.uid
+          && resource.data.statusKelas == 'aktif'
+          && resource.data.jumlahTerisi is number
+          && resource.data.kapasitasSiswa is number
+          && resource.data.jumlahTerisi
+            < resource.data.kapasitasSiswa
+          && request.resource.data.jumlahTerisi
+            == resource.data.jumlahTerisi + 1
+          && existsAfter(pengajuanSiswaPath(request.auth.uid))
+          && getAfter(pengajuanSiswaPath(request.auth.uid)).data.uid
+            == request.auth.uid
+          && getAfter(pengajuanSiswaPath(request.auth.uid)).data.statusPengajuan
+            == 'menunggu'
+          && getAfter(pengajuanSiswaPath(request.auth.uid)).data.idKelas
+            == idKelas
+          && existsAfter(
+            nomorAbsenPath(
+              idKelas,
+              getAfter(pengajuanSiswaPath(request.auth.uid)).data.nomorAbsen
+            )
+          )
+          && getAfter(
+            nomorAbsenPath(
+              idKelas,
+              getAfter(pengajuanSiswaPath(request.auth.uid)).data.nomorAbsen
+            )
+          ).data.uid == request.auth.uid
+        );
+    }
+
+    // ==========================================
+    // 7. UNDANGAN GURU
+    // ==========================================
+
+    match /undangan/{id} {
+
+      allow get: if pengelolaUtama()
+        || (
+          emailTerverifikasi()
+          && resource.data.emailTujuan is string
+          && resource.data.emailTujuan.lower()
+            == request.auth.token.email.lower()
+          && resource.data.jenisUndangan == 'guru'
+        );
+
+      allow list: if pengelolaUtama();
+
+      allow create: if pengelolaUtama()
+        && request.resource.data.jenisUndangan == 'guru'
+        && request.resource.data.statusUndangan == 'aktif'
+        && request.resource.data.emailTujuan is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.berlakuSampai > request.time
+        && request.resource.data.jumlahPenggunaan == 0
+        && request.resource.data.batasPenggunaan is int
+        && request.resource.data.batasPenggunaan > 0;
+
+      allow update: if pengelolaUtama()
+        || guruPemilikUndangan(id);
+
+      allow delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 8. PENGAJUAN GURU
+    // ==========================================
+
+    match /pengajuanGuru/{uid} {
+
+      allow get: if pengelolaUtama()
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
+        );
+
+      allow list: if pengelolaUtama();
+
+      allow create: if emailTerverifikasi()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.jenisPengajuan == 'guru'
+        && request.resource.data.statusPengajuan == 'menunggu'
+        && emailSama(request.resource.data.email)
+        && request.resource.data.idUndangan is string
+        && request.resource.data.idKelas is string
+        && !exists(profilPath(uid))
+        && !exists(
+          /databases/$(database)/documents/pengajuanGuru/$(uid)
+        )
+        && undanganGuruValid(
+          request.resource.data.idUndangan,
+          request.resource.data.idKelas
+        )
+        && request.resource.data.dibuatPada == request.time;
+
+      allow update: if pengelolaUtama()
+        && resource.data.statusPengajuan == 'menunggu'
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'statusPengajuan',
+            'diprosesPada',
+            'diprosesOleh',
+            'alasanPenolakan'
+          ])
+        && request.resource.data.statusPengajuan
+          in ['disetujui', 'ditolak']
+        && request.resource.data.diprosesOleh == request.auth.uid
+        && request.resource.data.diprosesPada == request.time
+        && (
+          request.resource.data.statusPengajuan != 'disetujui'
+          || (
+            existsAfter(profilPath(uid))
+            && getAfter(profilPath(uid)).data.peran == ['guru']
+            && getAfter(profilPath(uid)).data.statusAkun == 'aktif'
+          )
+        );
+
+      allow delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 9. PENGAJUAN SISWA
+    // ==========================================
+
+    match /pengajuanSiswa/{uid} {
+
+      allow get: if petugasSiswa()
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
+        );
+
+      allow list: if petugasSiswa();
+
+      allow create: if emailTerverifikasi()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.jenisPengajuan == 'siswa'
+        && request.resource.data.statusPengajuan == 'menunggu'
+        && emailSama(request.resource.data.email)
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.nomorAbsen > 0
+        && !exists(profilPath(uid))
+        && !exists(
+          /databases/$(database)/documents/pengajuanSiswa/$(uid)
+        )
+        && exists(kelasPath(request.resource.data.idKelas))
+        && get(kelasPath(request.resource.data.idKelas)).data.statusKelas
+          == 'aktif'
+        && get(kelasPath(request.resource.data.idKelas)).data.jumlahTerisi
+          < get(kelasPath(request.resource.data.idKelas)).data.kapasitasSiswa
+        && !exists(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        )
+        && existsAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        )
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.uid == uid
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.idKelas == request.resource.data.idKelas
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.nomorAbsen == request.resource.data.nomorAbsen
+        && existsAfter(kelasPath(request.resource.data.idKelas))
+        && getAfter(kelasPath(request.resource.data.idKelas)).data.jumlahTerisi
+          == get(kelasPath(request.resource.data.idKelas)).data.jumlahTerisi + 1
+        && getAfter(kelasPath(request.resource.data.idKelas)).data.ultimaOperasiSiswa.uid
+          == uid
+        && getAfter(kelasPath(request.resource.data.idKelas)).data.ultimaOperasiSiswa.jenis
+          == 'pendaftaran'
+        && request.resource.data.dibuatPada == request.time;
+
+      allow update: if petugasSiswa()
+        && resource.data.statusPengajuan == 'menunggu'
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'statusPengajuan',
+            'diprosesPada',
+            'diprosesOleh',
+            'alasanPenolakan'
+          ])
+        && request.resource.data.statusPengajuan
+          in ['disetujui', 'ditolak']
+        && request.resource.data.diprosesOleh == request.auth.uid
+        && request.resource.data.diprosesPada == request.time
+        && (
+          (
+            request.resource.data.statusPengajuan == 'disetujui'
+            && existsAfter(profilPath(uid))
+            && getAfter(profilPath(uid)).data.peran == ['siswa']
+            && getAfter(profilPath(uid)).data.statusAkun == 'aktif'
+            && existsAfter(anggotaKelasPath(uid))
+            && getAfter(anggotaKelasPath(uid)).data.idKelas
+              == resource.data.idKelas
+            && existsAfter(
+              nomorAbsenPath(
+                resource.data.idKelas,
+                resource.data.nomorAbsen
+              )
+            )
+            && getAfter(
+              nomorAbsenPath(
+                resource.data.idKelas,
+                resource.data.nomorAbsen
+              )
+            ).data.uid == uid
+          )
+          ||
+          (
+            request.resource.data.statusPengajuan == 'ditolak'
+            && request.resource.data.alasanPenolakan is string
+            && request.resource.data.alasanPenolakan.size() >= 3
+            && existsAfter(kelasPath(resource.data.idKelas))
+            && getAfter(kelasPath(resource.data.idKelas)).data.jumlahTerisi
+              == get(kelasPath(resource.data.idKelas)).data.jumlahTerisi - 1
+            && getAfter(kelasPath(resource.data.idKelas)).data.ultimaOperasiSiswa.uid
+              == uid
+            && getAfter(kelasPath(resource.data.idKelas)).data.ultimaOperasiSiswa.jenis
+              == 'penolakan'
+            && getAfter(kelasPath(resource.data.idKelas)).data.ultimaOperasiSiswa.oleh
+              == request.auth.uid
+            && exists(
+              nomorAbsenPath(
+                resource.data.idKelas,
+                resource.data.nomorAbsen
+              )
+            )
+            && get(
+              nomorAbsenPath(
+                resource.data.idKelas,
+                resource.data.nomorAbsen
+              )
+            ).data.uid == uid
+            && !existsAfter(
+              nomorAbsenPath(
+                resource.data.idKelas,
+                resource.data.nomorAbsen
+              )
+            )
+          )
+        );
+
+      allow delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 10. ANGGOTA KELAS
+    // ==========================================
+
+    match /anggotaKelas/{uid} {
+
+      allow get: if pengelolaUtama()
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
+        )
+        || petugasSiswa();
+
+      allow list: if petugasSiswa();
+
+      allow create: if petugasSiswa()
+        && exists(pengajuanSiswaPath(uid))
+        && get(pengajuanSiswaPath(uid)).data.statusPengajuan
+          == 'menunggu'
+        && existsAfter(pengajuanSiswaPath(uid))
+        && getAfter(pengajuanSiswaPath(uid)).data.statusPengajuan
+          == 'disetujui'
+        && request.resource.data.uid == uid
+        && request.resource.data.idSiswa == uid
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && request.resource.data.ditambahkanOleh == request.auth.uid
+        && request.resource.data.idKelas
+          == get(pengajuanSiswaPath(uid)).data.idKelas
+        && request.resource.data.nomorAbsen
+          == get(pengajuanSiswaPath(uid)).data.nomorAbsen
+        && existsAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        )
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.uid == uid;
+
+      allow update, delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 11. PENGUNCIAN NOMOR ABSEN
+    // ==========================================
+
+    match /nomorAbsenKelas/{idKelas}/nomor/{nomorAbsen} {
+
+      allow get: if sudahLogin();
+
+      allow list: if pengelolaUtama();
+
+      allow create: if emailTerverifikasi()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.idKelas == idKelas
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.nomorAbsen > 0
+        && string(request.resource.data.nomorAbsen) == nomorAbsen
+        && request.resource.data.dibuatPada == request.time
+        && existsAfter(pengajuanSiswaPath(request.auth.uid))
+        && getAfter(pengajuanSiswaPath(request.auth.uid)).data.uid
+          == request.auth.uid
+        && getAfter(pengajuanSiswaPath(request.auth.uid)).data.statusPengajuan
+          == 'menunggu'
+        && getAfter(pengajuanSiswaPath(request.auth.uid)).data.idKelas
+          == idKelas
+        && getAfter(pengajuanSiswaPath(request.auth.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(kelasPath(idKelas))
+        && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.uid
+          == request.auth.uid
+        && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.jenis
+          == 'pendaftaran';
+
+      allow update: if false;
+
+      allow delete: if petugasSiswa()
+        && resource.data.uid is string
+        && resource.data.idKelas == idKelas
+        && resource.data.nomorAbsen is int
+        && string(resource.data.nomorAbsen) == nomorAbsen
+        && exists(pengajuanSiswaPath(resource.data.uid))
+        && get(pengajuanSiswaPath(resource.data.uid)).data.statusPengajuan
+          == 'menunggu'
+        && get(pengajuanSiswaPath(resource.data.uid)).data.idKelas == idKelas
+        && get(pengajuanSiswaPath(resource.data.uid)).data.nomorAbsen
+          == resource.data.nomorAbsen
+        && existsAfter(pengajuanSiswaPath(resource.data.uid))
+        && getAfter(pengajuanSiswaPath(resource.data.uid)).data.statusPengajuan
+          == 'ditolak'
+        && existsAfter(kelasPath(idKelas))
+        && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.uid
+          == resource.data.uid
+        && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.jenis
+          == 'penolakan'
+        && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.oleh
+          == request.auth.uid;
+    }
+
+    // ==========================================
+    // 12. DATA ABSENSI
+    // ==========================================
+
+    match /absensi/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 13. MATERI
+    // ==========================================
+
+    match /materi/{id} {
+
+      // Pengelola dapat membaca semua materi.
+      // Guru hanya membaca materi kelasnya.
+      // Siswa hanya membaca materi kelas aktifnya.
+      allow read: if pengelolaMateri()
+        || guruUntukKelas(resource.data.idKelas)
+        || siswaAktifUntukKelas(resource.data.idKelas);
+
+      // Pengelola dapat menambah materi.
+      // Guru hanya dapat menambah materi ke kelasnya sendiri.
+      allow create: if pengelolaMateri()
+        || (
+          guruUntukKelas(request.resource.data.idKelas)
+          && request.resource.data.diunggahOleh
+            == request.auth.uid
+        );
+
+      // Pengelola dapat mengubah semua materi.
+      // Guru hanya dapat mengubah materi yang diunggahnya.
+      allow update: if pengelolaMateri()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && resource.data.diunggahOleh == request.auth.uid
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.diunggahOleh == request.auth.uid
+        );
+
+      // Pengelola dapat menghapus semua materi.
+      // Guru hanya dapat menghapus materi miliknya.
+      allow delete: if pengelolaMateri()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && resource.data.diunggahOleh == request.auth.uid
+        );
+    }
+
+    // ==========================================
+    // 14. TUGAS
+    // ==========================================
+
+    match /tugas/{id} {
+      allow read: if pengelolaUtama()
+        || siswaAktifUntukKelas(resource.data.idKelas);
+
+      allow write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 15. PENGUMPULAN TUGAS
+    // ==========================================
+
+    match /pengumpulanTugas/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 16. RIWAYAT AKTIVITAS
+    // ==========================================
+
+    match /riwayatAktivitas/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 17. PENGUMUMAN
+    // ==========================================
+
+    match /pengumuman/{id} {
+      allow read: if pengelolaUtama()
+        || siswaAktifUntukKelas(resource.data.idKelas);
+
+      allow write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 18. JADWAL PELAJARAN
+    // ==========================================
+
+    match /jadwalPelajaran/{id} {
+      allow read: if pengelolaUtama()
+        || siswaAktifUntukKelas(resource.data.idKelas);
+
+      allow write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 19. PENGATURAN
+    // ==========================================
+
+    match /pengaturan/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 20. RIWAYAT JABATAN
+    // ==========================================
+
+    match /riwayatJabatan/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 21. PEMETAAN PROFIL ANGGOTA
+    // ==========================================
+
+    match /pemetaanProfilAnggota/{idProfil} {
+
+      allow get, list: if pengelolaUtama();
+
+      allow create: if petugasSiswa()
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'idKelas',
+          'nomorAbsen'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'idKelas',
+          'nomorAbsen'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.nomorAbsen is int
+        && exists(pengajuanSiswaPath(request.resource.data.uid))
+        && get(pengajuanSiswaPath(request.resource.data.uid)).data.statusPengajuan
+          == 'menunggu'
+        && !exists(profilPath(request.resource.data.uid))
+        && !exists(anggotaKelasPath(request.resource.data.uid))
+        && existsAfter(pengajuanSiswaPath(request.resource.data.uid))
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.statusPengajuan
+          == 'disetujui'
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(profilPath(request.resource.data.uid))
+        && getAfter(profilPath(request.resource.data.uid)).data.statusAkun
+          == 'aktif'
+        && getAfter(profilPath(request.resource.data.uid)).data.peran
+          == ['siswa']
+        && getAfter(profilPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(anggotaKelasPath(request.resource.data.uid))
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.statusKeanggotaan
+          == 'aktif'
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        )
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.uid == request.resource.data.uid
+        && existsAfter(profilAnggotaPath(idProfil))
+        && getAfter(profilAnggotaPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilAnggotaPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && getAfter(profilAnggotaPath(idProfil)).data.statusKeanggotaan
+          == 'aktif';
+
+      allow update, delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 22. PROFIL ANGGOTA KELAS
+    // ==========================================
+
+    match /profilAnggotaKelas/{idProfil} {
+
+      allow get, list: if petugasSiswa()
+        || (
+          punyaPeran(['siswa'])
+          && resource.data.idKelas == profilSaya().idKelas
+          && resource.data.statusKeanggotaan == 'aktif'
+        );
+
+      allow create: if petugasSiswa()
+        && request.resource.data.keys().hasAll([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.fotoProfil is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.namaKelas is string
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && existsAfter(pemetaanProfilPath(idProfil))
+        && getAfter(pemetaanProfilPath(idProfil)).data.uid is string
+        && getAfter(pemetaanProfilPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pemetaanProfilPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && exists(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && get(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusPengajuan == 'menunggu'
+        && getAfter(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusPengajuan == 'disetujui'
+        && existsAfter(
+          profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && request.resource.data.namaLengkap
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.namaLengkap
+        && request.resource.data.fotoProfil
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.fotoProfil
+        && request.resource.data.idKelas
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.idKelas
+        && request.resource.data.namaKelas
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.namaKelas
+        && existsAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusKeanggotaan == 'aktif'
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.idKelas == request.resource.data.idKelas
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.nomorAbsen == request.resource.data.nomorAbsen;
+
+      allow update, delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 23. DEFAULT
+    // ==========================================
+
+    // Semua akses yang tidak diizinkan di atas
+    // otomatis ditolak oleh Firestore.
+
+  }
+}
