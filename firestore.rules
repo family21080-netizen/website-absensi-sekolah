@@ -1115,7 +1115,7 @@ service cloud.firestore {
         && getAfter(profilAnggotaPath(idProfil)).data.nomorAbsen
           == request.resource.data.nomorAbsen
         && getAfter(profilAnggotaPath(idProfil)).data.statusKeanggotaan
-          == 'aktif';
+          == 'aktif');
 
       allow update, delete: if pengelolaUtama();
     }
@@ -1156,6 +1156,11 @@ service cloud.firestore {
           'nomorAbsen',
           'statusKeanggotaan'
         ])
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.fotoProfil is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.namaKelas is string
+        && request.resource.data.nomorAbsen is int
         && request.resource.data.statusKeanggotaan == 'aktif'
         && existsAfter(pemetaanProfilPath(idProfil))
         && getAfter(pemetaanProfilPath(idProfil)).data.uid is string
@@ -1173,13 +1178,21 @@ service cloud.firestore {
             getAfter(pemetaanProfilPath(idProfil)).data.uid
           )).data.namaLengkap
         && request.resource.data.fotoProfil
-          == get(profilPath(
+          == (get(profilPath(
             getAfter(pemetaanProfilPath(idProfil)).data.uid
-          )).data.fotoProfil
+          )).data.fotoProfil is string
+            ? get(profilPath(
+                getAfter(pemetaanProfilPath(idProfil)).data.uid
+              )).data.fotoProfil
+            : '')
         && request.resource.data.namaKelas
-          == get(profilPath(
+          == (get(profilPath(
             getAfter(pemetaanProfilPath(idProfil)).data.uid
-          )).data.namaKelas
+          )).data.namaKelas is string
+            ? get(profilPath(
+                getAfter(pemetaanProfilPath(idProfil)).data.uid
+              )).data.namaKelas
+            : '')
       ) || (petugasSiswa()
         && request.resource.data.keys().hasAll([
           'namaLengkap',
@@ -1272,7 +1285,7 @@ service cloud.firestore {
           anggotaKelasPath(
             getAfter(pemetaanProfilPath(idProfil)).data.uid
           )
-        ).data.nomorAbsen == request.resource.data.nomorAbsen;
+        ).data.nomorAbsen == request.resource.data.nomorAbsen);
 
       allow update, delete: if pengelolaUtama();
     }
