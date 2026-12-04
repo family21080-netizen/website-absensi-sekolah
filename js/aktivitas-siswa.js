@@ -55,7 +55,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.judulFolder||"Folder Pengumpulan Tugas",x.deskripsiFolder||"",meta([safe(x.namaGuru||"Guru kelas"),safe(dateText(x.dibuatPada))]),urlSafe(x.linkFolder),"Buka Folder Google Drive","fa-brands fa-google-drive")).join("")+'</div>':empty("Belum Ada Folder Pengumpulan","Guru belum membagikan folder pengumpulan tugas untuk kelas ini.","fa-folder-open");return;
   }
   if(pageKey==="anggota"){
-   const data=await classDocs("profilAnggotaKelas",idKelas);const active=data.filter(x=>x.statusKeanggotaan==="aktif").sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
+   const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));const active=memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
    host.innerHTML=active.length?'<div class="record-list">'+active.map(x=>card((x.namaLengkap||"Siswa")+(x.uid===user.uid?" (Saya)":""),"",meta(['Nomor absen: '+safe(x.nomorAbsen??"—"),safe(x.namaKelas||namaKelas)]),"","")).join("")+'</div>':empty("Belum Ada Anggota","Belum ada profil anggota aktif yang dapat ditampilkan.","fa-users");return;
   }
   host.innerHTML=empty("Halaman Tidak Dikenali","Menu ini belum memiliki halaman yang sesuai.");
