@@ -11,11 +11,12 @@ const pageConfig={
  tugas:{title:"Tugas Saya",subtitle:"Daftar tugas dan instruksi dari guru kelas.",icon:"fa-file-pen"},
  riwayat:{title:"Riwayat Kehadiran",subtitle:"Riwayat catatan kehadiran akun ini.",icon:"fa-clock-rotate-left"},
  pengumpulan:{title:"Pengumpulan Tugas",subtitle:"Folder Google Drive yang dibagikan guru untuk kelas ini.",icon:"fa-folder-open"},
- anggota:{title:"Anggota Kelas",subtitle:"Daftar siswa aktif dalam kelas ini.",icon:"fa-users"}
+ anggota:{title:"Anggota Kelas",subtitle:"Daftar siswa aktif dalam kelas ini.",icon:"fa-users"},
+ pengumuman:{title:"Pengumuman Kelas",subtitle:"Informasi dan tautan yang dibagikan guru untuk kelas ini.",icon:"fa-bullhorn"}
 };
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function dateText(v){let d=v?.toDate?.()|| (v instanceof Date?v:typeof v==="number"?new Date(v):typeof v==="string"?new Date(v):null);return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(d):"Tanggal belum tersedia";}
-function timeValue(v){return v?.toMillis?.()||(v instanceof Date?v.getTime():0);}
+function timeValue(v){if(v?.toMillis)return v.toMillis();if(v instanceof Date)return v.getTime();if(typeof v==="number")return v;if(typeof v==="string"){const n=Date.parse(v);return Number.isNaN(n)?0:n;}return 0;}
 function urlSafe(v){if(typeof v!=="string"||!v.trim())return "";try{const u=new URL(v);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}}
 function empty(title,msg,icon="fa-folder-open"){return '<div class="empty-state"><i class="fa-solid '+icon+'"></i><h3>'+safe(title)+'</h3><p>'+safe(msg)+'</p></div>';}
 function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(title)+'</div></div>'+(desc?'<div class="record-description">'+safe(desc)+'</div>':"")+(meta?'<div class="record-meta">'+meta+'</div>':"")+(link?'<a class="file-link" href="'+safe(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid '+icon+'"></i>'+safe(label)+'</a>':"")+'</article>';}
@@ -27,12 +28,22 @@ async function absensiMilikSaya(uid,idKelas){
  if(!hasil.size&&errors.length===fields.length)throw errors[0];
  return [...hasil.values()].sort((a,b)=>timeValue(b.dibuatPada||b.tanggal||b.waktu)-timeValue(a.dibuatPada||a.tanggal||a.waktu));
 }
-function statusText(v){const s=String(v||"").trim().toLowerCase();if(["hadir","h","present"].includes(s))return "Hadir";if(["sakit","s"].includes(s))return "Sakit";if(["izin","i"].includes(s))return "Izin";if(["alpa","alpha","a","tidak hadir"].includes(s))return "Alpa";return v?String(v):"Belum diketahui";}
+function statusText(v){const s=String(v??"").trim().toLowerCase();if(["hadir","h","present","masuk"].includes(s))return "Hadir";if(["sakit","s"].includes(s))return "Sakit";if(["izin","i","ijin"].includes(s))return "Izin";if(["alpa","alpha","a","tidak hadir","tanpa keterangan"].includes(s))return "Alpa";return v?String(v).trim():"Belum diketahui";}
+function statusClass(v){return ({Hadir:"status-hadir",Sakit:"status-sakit",Izin:"status-izin",Alpa:"status-alpa"})[v]||"status-unknown";}
+function pickValue(obj,keys){for(const k of keys){if(obj[k]!==undefined&&obj[k]!==null&&String(obj[k]).trim()!=="")return obj[k];}return "";}
 function renderAttendance(data,historyOnly){
- const counts={Hadir:0,Sakit:0,Izin:0,Alpa:0};data.forEach(x=>{const s=statusText(x.statusKehadiran??x.statusAbsensi??x.status??x.kehadiran);if(counts[s]!==undefined)counts[s]++;});
+ const counts={Hadir:0,Sakit:0,Izin:0,Alpa:0};let unknown=0;
+ data.forEach(x=>{const s=statusText(pickValue(x,["statusKehadiran","statusAbsensi","status","kehadiran"]));if(counts[s]!==undefined)counts[s]++;else unknown++;});
  const summary='<div class="summary-grid">'+Object.entries(counts).map(([k,v])=>'<div class="summary-card"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+'</div>';
- const records=data.map(x=>{const status=statusText(x.statusKehadiran??x.statusAbsensi??x.status??x.kehadiran);const tanggal=dateText(x.tanggalAbsensi??x.tanggal??x.dibuatPada??x.waktu);const mapel=x.namaMataPelajaran||x.mataPelajaran||"";return card(status,mapel,meta(['<i class="fa-regular fa-calendar"></i>'+safe(tanggal),x.keterangan?'<i class="fa-regular fa-note-sticky"></i>'+safe(x.keterangan):""]), "", "");}).join("");
- return (historyOnly?"":summary)+(records?'<div class="record-list">'+records+'</div>':empty("Belum Ada Catatan Absensi","Belum ditemukan catatan absensi dengan UID akun ini.","fa-calendar-xmark"));
+ const records=data.map(x=>{
+  const status=statusText(pickValue(x,["statusKehadiran","statusAbsensi","status","kehadiran"]));
+  const tanggal=dateText(pickValue(x,["tanggalAbsensi","tanggal","dibuatPada","waktu","createdAt"]));
+  const mapel=pickValue(x,["namaMataPelajaran","mataPelajaran","mapel","judul"])||"";
+  const catatan=pickValue(x,["keterangan","catatan","alasan"])||"";
+  return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(mapel||"Catatan Kehadiran")+'</div><span class="status-label attendance-status '+statusClass(status)+'">'+safe(status)+'</span></div><div class="record-meta"><span><i class="fa-regular fa-calendar"></i>'+safe(tanggal)+'</span>'+(catatan?'<span><i class="fa-regular fa-note-sticky"></i>'+safe(catatan)+'</span>':"")+'</div></article>';
+ }).join("");
+ const unknownNote=unknown?'<div class="notice">'+unknown+' catatan memiliki nilai status di luar Hadir, Sakit, Izin, atau Alpa. Catatan tetap ditampilkan, tetapi tidak dimasukkan ke empat rekap status.</div>':"";
+ return summary+(records?'<div class="record-list">'+records+'</div>':empty("Belum Ada Catatan Absensi","Belum ditemukan catatan absensi untuk akun ini.","fa-calendar-xmark"))+unknownNote;
 }
 async function renderPage(user,profile,idKelas,namaKelas){
  const host=$("pageContent");host.innerHTML='<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat data dari Firestore...</div>';
@@ -53,6 +64,10 @@ async function renderPage(user,profile,idKelas,namaKelas){
   if(pageKey==="pengumpulan"){
    const data=await classDocs("pengumpulanTugas",idKelas);data.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.judulFolder||"Folder Pengumpulan Tugas",x.deskripsiFolder||"",meta([safe(x.namaGuru||"Guru kelas"),safe(dateText(x.dibuatPada))]),urlSafe(x.linkFolder),"Buka Folder Google Drive","fa-brands fa-google-drive")).join("")+'</div>':empty("Belum Ada Folder Pengumpulan","Guru belum membagikan folder pengumpulan tugas untuk kelas ini.","fa-folder-open");return;
+  }
+  if(pageKey==="pengumuman"){
+   const data=await classDocs("pengumuman",idKelas);data.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
+   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>{const judul=pickValue(x,["judulPengumuman","Judul_pengumuman","judul"])||"Pengumuman";const isi=pickValue(x,["isiPengumuman","isi","deskripsi"])||"";const link=urlSafe(pickValue(x,["linkDrivePengumuman","linkPengumuman","linkDrive"]));return card(judul,isi,meta([safe(x.namaGuru||x.dibuatOleh||"Guru"),safe(dateText(x.dibuatPada)),safe(x.statusPengumuman||"Informasi")]),link,"Buka Lampiran","fa-brands fa-google-drive");}).join("")+'</div>':empty("Belum Ada Pengumuman","Guru belum mengirim pengumuman untuk kelas ini.","fa-bullhorn");return;
   }
   if(pageKey==="anggota"){
    const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));const active=memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
