@@ -162,7 +162,7 @@ a{color:inherit;text-decoration:none}
 <header class="topbar">
  <button class="menu-button" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
  <div class="brand-small"><i class="fa-solid fa-school"></i><span>Ruang Kelas Guru</span></div>
- <div class="top-actions"><div class="user-chip" id="accountInfo">Tahap 1 · Tampilan</div></div>
+ <div class="top-actions"><div class="user-chip" id="accountInfo">Memeriksa akun...</div></div>
 </header>
 <main class="page">
  <div class="breadcrumb"><a href="./dashboard-guru.html">Dashboard Guru</a><i class="fa-solid fa-chevron-right"></i><span>Ruang Kelas</span></div>
@@ -170,7 +170,7 @@ a{color:inherit;text-decoration:none}
   <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
   <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Daftar kelas akan dimuat pada Tahap 2</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat kelas...</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
  <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
@@ -188,7 +188,7 @@ a{color:inherit;text-decoration:none}
     <button class="tab-button" data-tab="anggota"><i class="fa-solid fa-users"></i>Anggota</button>
     <button class="tab-button" data-tab="status"><i class="fa-solid fa-clipboard-check"></i>Status Siswa</button>
    </nav>
-   <div class="tab-content" id="tabContent">
+   <div class="tab-content" id="tabContent"><div class="empty-state"><i class="fa-solid fa-circle-notch fa-spin"></i><h4>Memuat ruang kelas</h4><p>Menghubungkan akun dan mengambil data kelas dari Firestore.</p></div>
     <div class="section-intro"><h3>Ringkasan Kelas</h3><p>Ringkasan aktivitas dan akses cepat untuk mengelola kelas.</p></div>
     <div class="quick-actions">
      <button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button>
@@ -196,12 +196,11 @@ a{color:inherit;text-decoration:none}
      <button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button>
     </div>
     <div class="info-grid">
-     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Menunggu koneksi Tahap 2</strong></div>
-     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Memuat data kelas...</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Memuat data akun...</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-calendar-check"></i> Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-user-check"></i> Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div>
     </div>
-    <div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi halaman. Penyimpanan dan pembacaan data akan diaktifkan pada Tahap 2 setelah struktur Firestore diperiksa.</div>
    </div>
   </section>
  </div>
@@ -217,6 +216,7 @@ import {
 
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
+$("tabContent").innerHTML=empty("Memuat ruang kelas","Menghubungkan akun dan mengambil data kelas dari Firestore.","fa-circle-notch fa-spin");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],attendance:[],tab:"ringkasan"};
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
@@ -293,9 +293,9 @@ async function loadMaterials(){
 }
 async function loadTasks(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
- const form='<form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required maxlength="160"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field"><label for="taskLink">Link lampiran (opsional)</label><input id="taskLink" type="url"></div></div><div class="form-actions"><button class="btn primary" id="taskSave" type="submit">Terbitkan Tugas</button></div></form>';
+ const form='<form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required maxlength="160"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field full"><label>Google Drive</label><a class="btn outline" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</a><small>Unggah atau pilih berkas di Drive, lalu salin link berbagi file ke kolom di bawah.</small></div><div class="field full"><label for="taskLink">Link file tugas (opsional)</label><input id="taskLink" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..."><small>Jika diisi, siswa dapat membuka file tugas melalui tombol pada daftar tugas.</small></div></div><div class="form-actions"><button class="btn primary" id="taskSave" type="submit">Terbitkan Tugas</button></div></form>';
  formShell("Pengelolaan Tugas","Buat tugas untuk "+safe(c.namaKelas)+".",form,empty("Memuat tugas",""));
- try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
+ try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka file tugas</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
  $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("taskSave");btn.disabled=true;const link=$("taskLink").value.trim();if(link&&!validWebUrl(link)){show("Link lampiran harus HTTPS.","error");btn.disabled=false;return;}try{await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas:$("taskTitle").value.trim(),deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});show("Tugas berhasil diterbitkan.","success");await loadTasks();}catch(err){show("Gagal menerbitkan tugas: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
 }
 async function loadSchedule(){
@@ -307,10 +307,10 @@ async function loadSchedule(){
 }
 async function loadAnnouncements(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
- const form='<form id="announcementForm"><div class="form-grid"><div class="field full"><label for="announcementTitle">Judul pengumuman</label><input id="announcementTitle" required maxlength="160"></div><div class="field full"><label for="announcementText">Isi pengumuman</label><textarea id="announcementText" required></textarea></div><div class="field"><label for="announcementType">Jenis</label><select id="announcementType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div></div><div class="form-actions"><button class="btn primary" id="announcementSave" type="submit">Kirim Pengumuman</button></div></form>';
+ const form='<form id="announcementForm"><div class="form-grid"><div class="field full"><label for="announcementTitle">Judul pengumuman</label><input id="announcementTitle" required maxlength="160"></div><div class="field full"><label for="announcementText">Isi pengumuman</label><textarea id="announcementText" required></textarea></div><div class="field"><label for="announcementType">Jenis</label><select id="announcementType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div><div class="field full"><label>Google Drive</label><a class="btn outline" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</a><small>Opsional. Unggah berkas ke Drive lalu salin link berbagi ke kolom ini.</small></div><div class="field full"><label for="announcementDriveLink">Link file Drive (opsional)</label><input id="announcementDriveLink" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..."></div></div><div class="form-actions"><button class="btn primary" id="announcementSave" type="submit">Kirim Pengumuman</button></div></form>';
  formShell("Pengumuman Kelas","Kirim informasi untuk siswa "+safe(c.namaKelas)+".",form,empty("Memuat pengumuman",""));
- try{const data=await getClassDocs("pengumuman");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.Judul_pengumuman||x.judulPengumuman||"Pengumuman")+'</div><div class="record-description">'+safe(x.isiPengumuman||"")+'</div><div class="record-meta"><span>'+safe(x.statusPengumuman||"Informasi")+'</span><span>'+dateText(x.dibuatPada)+'</span></div></article>').join(""):empty("Belum ada pengumuman","Belum ada pengumuman untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat pengumuman",e.code||e.message,"fa-triangle-exclamation");}
- $("announcementForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("announcementSave");btn.disabled=true;try{const title=$("announcementTitle").value.trim();await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});show("Pengumuman berhasil dikirim.","success");await loadAnnouncements();}catch(err){show("Gagal mengirim pengumuman: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
+ try{const data=await getClassDocs("pengumuman");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.Judul_pengumuman||x.judulPengumuman||"Pengumuman")+'</div><div class="record-description">'+safe(x.isiPengumuman||"")+'</div><div class="record-meta"><span>'+safe(x.statusPengumuman||"Informasi")+'</span><span>'+dateText(x.dibuatPada)+'</span></div>'+(validWebUrl(x.linkDrivePengumuman)?'<a class="btn outline" href="'+safe(x.linkDrivePengumuman)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka file Drive</a>':"")+'</article>').join(""):empty("Belum ada pengumuman","Belum ada pengumuman untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat pengumuman",e.code||e.message,"fa-triangle-exclamation");}
+ $("announcementForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("announcementSave");btn.disabled=true;try{const title=$("announcementTitle").value.trim();const driveLink=$("announcementDriveLink").value.trim();if(driveLink&&!validWebUrl(driveLink)){show("Link Google Drive harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),linkDrivePengumuman:driveLink,statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});show("Pengumuman berhasil dikirim.","success");await loadAnnouncements();}catch(err){show("Gagal mengirim pengumuman: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
 }
 async function loadMembers(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
