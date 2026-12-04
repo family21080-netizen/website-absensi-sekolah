@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f3f6fb">
+<title>Sinkronisasi Anggota | Absensi Sekolah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--blue:#3978c8;--navy:#17365d;--bg:#f3f6fb;--text:#26364a;--muted:#8290a3;--border:#e5eaf1;--green:#198754;--orange:#b7791f;--red:#c0392b}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text)}
+.sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:var(--navy);color:#fff;padding:22px 15px;z-index:1000;overflow-y:auto;transition:transform .25s}
+.brand{display:flex;gap:12px;align-items:center;padding:5px 10px 25px;border-bottom:1px solid #ffffff22}
+.brand-icon{width:42px;height:42px;border-radius:12px;background:#ffffff26;display:grid;place-items:center}
+.brand h2{font-size:16px}.brand small{display:block;color:#bdcde0;font-size:11px;margin-top:4px}
+.nav-title{color:#a9bed6;font-size:10px;font-weight:bold;letter-spacing:1px;margin:25px 10px 10px}
+.nav-link{display:flex;align-items:center;gap:12px;padding:13px 12px;margin:5px 0;color:#d7e3f1;text-decoration:none;border-radius:9px;font-size:13px}
+.nav-link:hover,.nav-link.active{background:#ffffff26;color:white}.nav-link i{width:19px;text-align:center}
+.main{margin-left:250px;min-height:100vh}.topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:500}
+.top-left{display:flex;align-items:center;gap:14px}.topbar h3{font-size:16px}.topbar small{font-size:11px;color:var(--muted)}
+.menu-btn{display:none;border:0;background:none;font-size:20px;color:var(--text)}
+.content{max-width:1150px;margin:auto;padding:28px}
+.intro,.panel{background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 5px 20px rgba(25,55,90,.05)}
+.intro{padding:22px;margin-bottom:18px}.intro h1{font-size:21px;margin:0 0 9px}.intro p{font-size:13px;line-height:1.7;color:var(--muted);margin:0}
+.notice{margin-top:15px;padding:12px 14px;border-radius:9px;background:#edf4ff;color:#315d91;font-size:12px;line-height:1.6}
+.panel{overflow:hidden}.panel-head{padding:17px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel-head h2{font-size:15px;margin:0}.panel-head p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:8px;padding:10px 13px;font-size:12px;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--blue);color:white}.btn-light{background:#edf2f8;color:var(--navy)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--border);font-size:12px}th{font-size:10px;color:var(--muted);background:#fafbfd;text-transform:uppercase}
+td strong{display:block;margin-bottom:4px}td small{color:var(--muted);font-size:10px}
+.state{display:inline-block;padding:6px 8px;border-radius:20px;font-size:10px;font-weight:bold;background:#edf2f8;color:#526174}
+.state.good{background:#e5f5ec;color:var(--green)}.state.warn{background:#fff3df;color:var(--orange)}.state.bad{background:#fdecea;color:var(--red)}
+.empty{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+.toast{position:fixed;bottom:20px;right:20px;z-index:2000;background:#26364a;color:#fff;padding:13px 16px;border-radius:9px;font-size:12px;max-width:360px;display:none}.toast.show{display:block}
+.overlay{display:none;position:fixed;inset:0;background:#0a192d73;z-index:900}
+@media(max-width:850px){.sidebar{transform:translateX(-100%);height:100dvh}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.menu-btn{display:block}.content{padding:18px}.topbar{padding:0 17px}}
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-icon"><i class="fa-solid fa-school"></i></div><div><h2>Absensi Sekolah</h2><small>Panel Pengelola</small></div></div>
+ <div class="nav-title">MENU UTAMA</div>
+ <a href="./dashboard-pengelola.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+ <a href="./persetujuan-siswa.html" class="nav-link"><i class="fa-solid fa-user-graduate"></i> Persetujuan Siswa</a>
+ <a href="./sinkronisasi-anggota.html" class="nav-link active"><i class="fa-solid fa-arrows-rotate"></i> Sinkronisasi Anggota</a>
+ <div class="nav-title">LAINNYA</div><a href="./index.html" class="nav-link"><i class="fa-solid fa-house"></i> Halaman Utama</a>
+</aside>
+<div class="overlay" id="overlay"></div>
+<main class="main">
+<header class="topbar"><div class="top-left"><button class="menu-btn" id="menuBtn" aria-label="Buka navigasi"><i class="fa-solid fa-bars"></i></button><div><h3>Sinkronisasi Anggota</h3><small>Pemulihan profil anggota kelas yang belum lengkap</small></div></div><small id="managerLabel">Memeriksa akun...</small></header>
+<section class="content">
+ <div class="intro">
+  <h1>Periksa dan pulihkan data anggota</h1>
+  <p>Halaman ini membandingkan data keanggotaan internal, pemetaan privat, profil akun, dan profil publik. Hanya Pengembang dan Admin Utama yang dapat menjalankan pemulihan.</p>
+  <div class="notice"><strong>Perlindungan data:</strong> proses hanya membuat dokumen pemetaan atau profil publik yang benar-benar belum ada. Data anggota dan profil yang sudah cocok tidak diubah. UID dan email tidak ditampilkan.</div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><div><h2>Hasil pemeriksaan</h2><p id="summary">Tekan periksa untuk memuat data Firestore.</p></div><div class="actions"><button class="btn btn-light" id="scanBtn"><i class="fa-solid fa-magnifying-glass"></i> Periksa Data</button></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>No. Absen</th><th>Status Data</th><th>Tindakan</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Menunggu pemeriksaan data.</td></tr></tbody></table></div>
+ </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {logout} from "./js/auth.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {collection,doc,getDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const $=id=>document.getElementById(id);
+const sidebar=$("sidebar"),overlay=$("overlay");
+let authorized=false,working=false,records=[];
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4000)}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function openNav(){sidebar.classList.add("open");overlay.style.display="block"}
+function closeNav(){sidebar.classList.remove("open");overlay.style.display="none"}
+$("menuBtn").addEventListener("click",openNav);overlay.addEventListener("click",closeNav);
+document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",closeNav));
+$("scanBtn").addEventListener("click",scan);
+
+function stateLabel(status,cls=""){return '<span class="state '+cls+'">'+esc(status)+'</span>'}
+function render(){
+ const tbody=$("rows");
+ if(!records.length){tbody.innerHTML='<tr><td colspan="5" class="empty">Tidak ada data anggota aktif yang perlu diperiksa.</td></tr>';$("summary").textContent="Tidak ditemukan anggota aktif.";return}
+ const needs=records.filter(x=>x.repairable).length;
+ $("summary").textContent=records.length+" anggota aktif diperiksa · "+needs+" perlu dipulihkan.";
+ tbody.innerHTML=records.map((x,i)=>'<tr><td><strong>'+esc(x.name)+'</strong><small>Data akun dan keanggotaan diverifikasi</small></td><td>'+esc(x.className||x.classId)+'</td><td>'+esc(x.number)+'</td><td>'+stateLabel(x.status,x.repairable?"warn":x.error?"bad":"good")+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+'</td><td>'+(x.repairable?'<button class="btn btn-primary" data-repair="'+i+'"><i class="fa-solid fa-wrench"></i> Pulihkan</button>':'—')+'</td></tr>').join("");
+ tbody.querySelectorAll("[data-repair]").forEach(btn=>btn.addEventListener("click",()=>repair(records[Number(btn.dataset.repair)])));
+}
+
+async function scan(){
+ if(!authorized||working)return;working=true;$("scanBtn").disabled=true;
+ $("rows").innerHTML='<tr><td colspan="5" class="empty"><i class="fa-solid fa-spinner fa-spin"></i> Memeriksa Firestore...</td></tr>';
+ try{
+  const [membersSnap,mapsSnap,publicSnap]=await Promise.all([
+   getDocs(collection(db,"anggotaKelas")),
+   getDocs(collection(db,"pemetaanProfilAnggota")),
+   getDocs(collection(db,"profilAnggotaKelas"))
+  ]);
+  const maps=mapsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const publicDocs=publicSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const activeMembers=membersSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>m.statusKeanggotaan==="aktif");
+  records=[];
+  for(const member of activeMembers){
+   const accountSnap=await getDoc(doc(db,"sekolah","utama","pengguna",member.uid));
+   const account=accountSnap.exists()?accountSnap.data():null;
+   const name=account?.namaLengkap||member.namaSiswa||"Siswa";
+   const valid=account&&account.statusAkun==="aktif"&&Array.isArray(account.peran)&&account.peran.includes("siswa")&&account.idKelas===member.idKelas&&Number(account.nomorAbsen)===Number(member.nomorAbsen)&&member.uid===member.idSiswa;
+   const row={uid:member.uid,name,classId:member.idKelas,className:member.namaKelas||account?.namaKelas||"",number:Number(member.nomorAbsen),repairable:false};
+   if(!valid){row.status="Data tidak cocok";row.error=true;row.detail="Profil akun tidak cocok dengan keanggotaan aktif.";records.push(row);continue}
+   const userMaps=maps.filter(x=>x.uid===member.uid);
+   if(userMaps.length>1){row.status="Pemetaan ganda";row.error=true;row.detail="Perlu pemeriksaan manual; tidak ada perubahan otomatis.";records.push(row);continue}
+   let map=userMaps[0]||null;
+   if(map&&(map.idKelas!==member.idKelas||Number(map.nomorAbsen)!==Number(member.nomorAbsen))){row.status="Pemetaan tidak cocok";row.error=true;row.detail="Pemetaan yang ada tidak sesuai dengan anggota.";records.push(row);continue}
+   let publicDoc=map?publicDocs.find(x=>x.id===map.id):null;
+   if(!map){
+    const matches=publicDocs.filter(x=>x.idKelas===member.idKelas&&Number(x.nomorAbsen)===Number(member.nomorAbsen));
+    if(matches.length>1){row.status="Profil ganda";row.error=true;row.detail="Ada beberapa profil pada nomor absen ini.";records.push(row);continue}
+    if(matches.length===1){
+     publicDoc=matches[0];
+     if(publicDoc.namaLengkap!==name){row.status="Profil perlu pemeriksaan";row.error=true;row.detail="Nama profil tidak sama dengan akun siswa.";records.push(row);continue}
+     row.mappingId=publicDoc.id;
+    }else row.mappingId=doc(collection(db,"pemetaanProfilAnggota")).id;
+   }else row.mappingId=map.id;
+   if(publicDoc&&(
+     publicDoc.idKelas!==member.idKelas||
+     Number(publicDoc.nomorAbsen)!==Number(member.nomorAbsen)||
+     publicDoc.statusKeanggotaan!=="aktif"||
+     publicDoc.namaLengkap!==name
+   )){row.status="Profil tidak cocok";row.error=true;row.detail="Profil publik tidak cocok; tidak diubah otomatis.";records.push(row);continue}
+   const missingMap=!map,missingPublic=!publicDoc;
+   row.account=account;row.member=member;row.needMap=missingMap;row.needPublic=missingPublic;
+   row.repairable=missingMap||missingPublic;
+   row.status=row.repairable?"Belum lengkap":"Tersinkron";
+   row.detail=row.repairable?((missingMap?"Pemetaan belum ada. ":"")+(missingPublic?"Profil publik belum ada. "")):"";
+   records.push(row);
+  }
+  render();
+ }catch(error){
+  console.error(error);$("rows").innerHTML='<tr><td colspan="5" class="empty">Gagal memeriksa data: '+esc(error.code||error.message)+'</td></tr>';
+  $("summary").textContent="Pemeriksaan gagal. Periksa Rules Firestore yang sudah dipublikasikan.";
+ }finally{working=false;$("scanBtn").disabled=false}
+}
+
+async function repair(row){
+ if(!authorized||working||!row?.repairable)return;
+ if(!confirm("Pulihkan profil publik untuk "+row.name+" (No. "+row.number+")? Data anggota yang sudah ada tidak akan diubah."))return;
+ working=true;
+ document.querySelectorAll("[data-repair]").forEach(b=>b.disabled=true);
+ try{
+  const memberRef=doc(db,"anggotaKelas",row.uid);
+  const accountRef=doc(db,"sekolah","utama","pengguna",row.uid);
+  const mapRef=doc(db,"pemetaanProfilAnggota",row.mappingId);
+  const publicRef=doc(db,"profilAnggotaKelas",row.mappingId);
+  await runTransaction(db,async tx=>{
+   const [memberSnap,accountSnap,mapSnap,publicSnap]=await Promise.all([
+    tx.get(memberRef),tx.get(accountRef),tx.get(mapRef),tx.get(publicRef)
+   ]);
+   if(!memberSnap.exists()||!accountSnap.exists())throw new Error("Data anggota atau akun tidak ditemukan.");
+   const member=memberSnap.data(),account=accountSnap.data();
+   if(member.statusKeanggotaan!=="aktif"||account.statusAkun!=="aktif"||!Array.isArray(account.peran)||!account.peran.includes("siswa")||member.idKelas!==row.classId||account.idKelas!==row.classId||Number(member.nomorAbsen)!==row.number||Number(account.nomorAbsen)!==row.number)throw new Error("Data berubah atau tidak cocok. Jalankan pemeriksaan ulang.");
+   if(mapSnap.exists()&&(mapSnap.data().uid!==row.uid||mapSnap.data().idKelas!==row.classId||Number(mapSnap.data().nomorAbsen)!==row.number))throw new Error("ID pemetaan sudah digunakan oleh data lain.");
+   if(publicSnap.exists()){
+    const p=publicSnap.data();
+    if(p.idKelas!==row.classId||Number(p.nomorAbsen)!==row.number||p.namaLengkap!==account.namaLengkap||p.statusKeanggotaan!=="aktif")throw new Error("Dokumen profil publik sudah ada tetapi datanya berbeda.");
+   }
+   if(!mapSnap.exists())tx.set(mapRef,{uid:row.uid,idKelas:row.classId,nomorAbsen:row.number});
+   if(!publicSnap.exists())tx.set(publicRef,{
+    namaLengkap:account.namaLengkap||member.namaSiswa||"Siswa",
+    fotoProfil:account.fotoProfil||"",
+    idKelas:member.idKelas,
+    namaKelas:account.namaKelas||member.namaKelas||"",
+    nomorAbsen:row.number,
+    statusKeanggotaan:"aktif"
+   });
+  });
+  toast("Profil anggota berhasil dipulihkan.");await scan();
+ }catch(error){console.error(error);toast("Pemulihan gagal: "+(error.code||error.message));}
+ finally{working=false;document.querySelectorAll("[data-repair]").forEach(b=>b.disabled=false)}
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./index.html");return}
+ try{
+  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
+  const p=snap.exists()?snap.data():null,roles=Array.isArray(p?.peran)?p.peran:[];
+  if(!p||p.statusAkun!=="aktif"||(!roles.includes("developer_admin")&&!roles.includes("super_admin"))){alert("Akses ditolak. Khusus Pengembang dan Admin Utama.");location.replace("./index.html");return}
+  authorized=true;$("managerLabel").textContent=p.namaLengkap||"Pengelola Utama";await scan();
+ }catch(error){console.error(error);toast("Gagal memeriksa akun: "+(error.code||error.message))}
+});
+</script>
+</body>
+</html>
