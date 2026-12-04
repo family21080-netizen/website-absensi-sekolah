@@ -58,7 +58,7 @@ a{color:inherit;text-decoration:none}
 .panel-heading h2{font-size:14px;margin:0;color:var(--navy)}
 .panel-heading p{font-size:10px;color:var(--muted);margin:5px 0 0;line-height:1.5}
 .panel-heading-icon{color:var(--blue)}
-.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:12px;border-bottom:1px solid var(--border);background:#fcfdff}
+.tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:12px;border-bottom:1px solid var(--border);background:#fcfdff}
 .tab-button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:11px 7px;border:1px solid transparent;border-radius:9px;background:transparent;color:#6f8097;font-size:10px;font-weight:700}
 .tab-button i{font-size:12px}
 .tab-button.active{background:#eaf2ff;border-color:#dbe8fb;color:#285fae}
@@ -183,6 +183,7 @@ a{color:inherit;text-decoration:none}
     <button class="tab-button active" data-tab="ringkasan"><i class="fa-solid fa-chart-pie"></i>Ringkasan</button>
     <button class="tab-button" data-tab="materi"><i class="fa-solid fa-book-open"></i>Materi</button>
     <button class="tab-button" data-tab="tugas"><i class="fa-solid fa-file-pen"></i>Tugas</button>
+    <button class="tab-button" data-tab="pengumpulan"><i class="fa-solid fa-folder-open"></i>Pengumpulan Tugas</button>
     <button class="tab-button" data-tab="jadwal"><i class="fa-solid fa-calendar-days"></i>Jadwal</button>
     <button class="tab-button" data-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i>Pengumuman</button>
     <button class="tab-button" data-tab="anggota"><i class="fa-solid fa-users"></i>Anggota</button>
@@ -238,6 +239,7 @@ function setTab(tab){
  if(tab==="ringkasan")renderSummary();
  if(tab==="materi")loadMaterials();
  if(tab==="tugas")loadTasks();
+ if(tab==="pengumpulan")loadSubmissionFolders();
  if(tab==="jadwal")loadSchedule();
  if(tab==="pengumuman")loadAnnouncements();
  if(tab==="anggota")loadMembers();
@@ -298,6 +300,29 @@ async function loadTasks(){
  try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka file tugas</a>':"")+(validWebUrl(x.linkFolderPengumpulan)?'<a class="btn outline" href="'+safe(x.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Folder pengumpulan: '+safe(x.judulPengumpulan||x.judulTugas||"Tugas")+'</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
  $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("taskSave");btn.disabled=true;const link=$("taskLink").value.trim();const folderLink=$("linkFolderPengumpulan").value.trim();const judulTugas=$("taskTitle").value.trim();const judulPengumpulan=$("judulPengumpulan").value.trim()||judulTugas;if(link&&!validWebUrl(link)){show("Link lampiran harus HTTPS.","error");btn.disabled=false;return;}if(folderLink&&!validWebUrl(folderLink)){show("Link folder pengumpulan harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}try{await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas,deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,judulPengumpulan,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});show("Tugas berhasil diterbitkan.","success");await loadTasks();}catch(err){show("Gagal menerbitkan tugas: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
 }
+
+async function loadSubmissionFolders(){
+ const c=selectedClass();
+ if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ $("tabContent").innerHTML='<div class="section-intro"><h3>Pengumpulan Tugas</h3><p>Daftar folder Google Drive untuk pengumpulan tugas kelas '+safe(c.namaKelas)+'.</p></div><div class="loading-inline"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat folder pengumpulan...</div>';
+ try{
+  const data=await getClassDocs("tugas");
+  const folders=data.filter(x=>validWebUrl(x.linkFolderPengumpulan))
+   .sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
+  const intro='<div class="section-intro"><h3>Pengumpulan Tugas</h3><p>Kelola tautan folder melalui formulir pada tab Tugas. Daftar di bawah menampilkan folder yang sudah dibagikan ke kelas.</p></div>';
+  if(!folders.length){
+   $("tabContent").innerHTML=intro+empty("Belum Ada Folder Pengumpulan","Buka tab Tugas saat membuat atau mengedit data tugas, lalu isi judul pengumpulan dan link folder Google Drive.","fa-folder-open");
+   return;
+  }
+  $("tabContent").innerHTML=intro+'<div class="record-list">'+folders.map(x=>{
+   const title=x.judulPengumpulan||x.judulTugas||"Pengumpulan Tugas";
+   return '<article class="record-card"><div class="record-head"><div class="record-title">'+safe(title)+'</div><span class="status">Folder tersedia</span></div><div class="record-description">Tugas: '+safe(x.judulTugas||"Tugas")+(x.deskripsiTugas?"\n"+safe(x.deskripsiTugas):"")+'</div><div class="record-meta"><span><i class="fa-solid fa-clock"></i>Batas: '+dateText(x.batasPengumpulan)+'</span></div><a class="btn outline" href="'+safe(x.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Pengumpulan</a></article>';
+  }).join("")+'</div>';
+ }catch(e){
+  $("tabContent").innerHTML=empty("Gagal memuat pengumpulan tugas",e.code||e.message,"fa-triangle-exclamation");
+ }
+}
+
 async function loadSchedule(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
  const form='<form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" value="'+safe(c.namaKelas)+'"></div></div><div class="form-actions"><button class="btn primary" id="scheduleSave" type="submit">Simpan Jadwal</button></div></form>';
