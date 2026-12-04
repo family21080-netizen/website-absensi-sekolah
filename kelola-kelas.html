@@ -128,8 +128,12 @@ button:disabled {opacity:.6;cursor:not-allowed}
 .btn-secondary {background:#eaf0f8;color:var(--navy)}
 .btn-danger {background:#fff0f0;color:var(--red)}
 .btn-small {padding:8px 10px;font-size:12px}
-.table-wrap {overflow-x:auto}
-table {width:100%;border-collapse:collapse;min-width:620px}
+.table-wrap {overflow-x:auto;position:relative}
+table {width:100%;border-collapse:separate;border-spacing:0;min-width:620px}
+thead th:last-child,tbody td:last-child{position:sticky;right:0;background:#fff;z-index:2;min-width:150px;box-shadow:-7px 0 12px rgba(20,40,70,.07)}
+thead th:last-child{z-index:3;background:#f8fafc}
+.actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;white-space:nowrap}
+.class-menu-button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 38px;min-width:38px;min-height:36px;visibility:visible!important;opacity:1!important;font-size:22px;line-height:1;color:var(--navy);border:1px solid var(--border)}
 th,td {
   padding:14px 12px;
   text-align:left;
@@ -463,7 +467,7 @@ function renderClasses() {
             <div class="actions">
               <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Lihat tautan folder Drive"><i class="fa-brands fa-google-drive"></i> Drive</button>
               <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Lihat daftar siswa"><i class="fa-solid fa-users"></i> Akses siswa</button>
-              <button class="class-menu-button" data-class-menu="${safeText(item.id)}" aria-label="Tindakan kelas ${safeText(item.namaKelas || "")}" title="Tindakan kelas"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+              <button type="button" class="class-menu-button" data-class-menu="${safeText(item.id)}" aria-label="Tindakan kelas ${safeText(item.namaKelas || "")}" title="Tindakan kelas"><span aria-hidden="true">⋮</span></button>
             </div>
           ` : "-"}
         </td>
