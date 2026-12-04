@@ -671,7 +671,20 @@
         gap: 8px;
       }
     }
-  </style>
+  
+/* FIX NAVIGASI: scroll mandiri dan overlay langsung hilang */
+@media (min-width: 851px) {
+  .app { align-items: flex-start; }
+  .sidebar { position: sticky !important; top: 0 !important; height: 100vh !important; max-height: 100vh !important; overflow-y: auto !important; overscroll-behavior: contain; align-self: flex-start; }
+}
+@media (max-width: 850px) {
+  .sidebar { position: fixed !important; inset: 0 auto 0 0 !important; height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 1200 !important; }
+  .sidebar.open { transform: translateX(0) !important; }
+  .overlay { position: fixed !important; inset: 0 !important; z-index: 1100 !important; display: none !important; pointer-events: none !important; visibility: hidden !important; }
+  .overlay.show { display: block !important; pointer-events: auto !important; visibility: visible !important; }
+}
+
+</style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 
@@ -1085,12 +1098,14 @@
 
     document.getElementById("menuBtn").addEventListener("click", () => {
       sidebar.classList.add("open");
+      overlay.style.display = "block";
       overlay.classList.add("show");
     });
 
     function tutupMenu() {
       sidebar.classList.remove("open");
       overlay.classList.remove("show");
+      overlay.style.display = "none";
     }
 
     overlay.addEventListener("click", tutupMenu);
