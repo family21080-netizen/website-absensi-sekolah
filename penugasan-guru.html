@@ -118,19 +118,26 @@ async function loadData(reset=true){
  $("prevPage").disabled=true;$("nextPage").disabled=true;
  try{
   if(!teachers.length){
-   const userSnap=await getDocs(query(collection(db,"sekolah","utama","pengguna"),where("peran","array-contains","guru")));
-   teachers=userSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>
+   const penggunaRef=collection(db,"sekolah","utama","pengguna");
+   const [guruArraySnap,guruLamaSnap]=await Promise.all([
+    getDocs(query(penggunaRef,where("peran","array-contains","guru"))),
+    getDocs(query(penggunaRef,where("peran","==","guru")))
+   ]);
+   const akunGuru=new Map();
+   [...guruArraySnap.docs,...guruLamaSnap.docs].forEach(d=>akunGuru.set(d.id,{uid:d.id,...d.data()}));
+   teachers=[...akunGuru.values()].filter(u=>
     String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase()==="aktif"
    ).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
    teacherByUid=new Map(teachers.map(t=>[t.uid,t]));
   }
   const kelasRef=collection(db,"sekolah","utama","kelas");
-  const constraints=[orderBy(documentId()),limit(PAGE_SIZE)];
+  const constraints=[orderBy(documentId()),limit(PAGE_SIZE+1)];
   if(currentPage>0&&pageCursors[currentPage-1])constraints.splice(1,0,startAfter(pageCursors[currentPage-1]));
   const classSnap=await getDocs(query(kelasRef,...constraints));
-  classes=classSnap.docs.map(d=>({id:d.id,...d.data()}));
-  hasNextPage=classSnap.size===PAGE_SIZE;
-  if(classSnap.docs.length)pageCursors[currentPage]=classSnap.docs[classSnap.docs.length-1];
+  const visibleDocs=classSnap.docs.slice(0,PAGE_SIZE);
+  classes=visibleDocs.map(d=>({id:d.id,...d.data()}));
+  hasNextPage=classSnap.size>PAGE_SIZE;
+  if(visibleDocs.length)pageCursors[currentPage]=visibleDocs[visibleDocs.length-1];
   // Sinkronkan nama hanya untuk kelas pada halaman aktif; UID penugasan tidak diubah.
   const perbaikanNama=[];
   for(const cls of classes){
@@ -157,7 +164,7 @@ async function saveAssignment(classId,teacherUid,select){
  const cls=classes.find(c=>c.id===classId);
  if(!cls||select.disabled)return;
  const previousUid=cls.guruPengampu||"";
- const chosen=teachers.find(t=>t.uid===teacherUid);
+ const chosen=teacherByUid.get(teacherUid);
  if(teacherUid&&!chosen){select.value=previousUid;toast("Akun Guru yang dipilih tidak ditemukan.");return;}
  select.disabled=true;
  try{
