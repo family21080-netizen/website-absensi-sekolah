@@ -708,14 +708,14 @@
           <div id="profileLargeAvatar" style="width:76px;height:76px;flex:0 0 76px;border-radius:50%;overflow:hidden;background:#e8f1ff;color:#3977d5;display:grid;place-items:center;font-size:27px"><i class="fa-solid fa-user"></i></div>
           <div style="min-width:0;flex:1">
             <strong id="profileDisplayName" style="display:block;font-size:13px">Profil Google</strong>
-            <p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px">Foto diambil dari akun Google yang sedang digunakan untuk login. Website tidak menyimpan atau mengunggah foto.</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px">Foto profil mengikuti akun Google yang sedang digunakan untuk login. Website tidak menyimpan atau mengunggah foto.</p>
           </div>
         </div>
         <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:17px">
           <a class="btn" id="googlePhotoSettings" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#3977d5;color:#fff;padding:11px 14px;border-radius:9px;font-size:11px;font-weight:700;text-decoration:none"><i class="fa-brands fa-google"></i> Ubah Foto di Google</a>
-          <button type="button" id="refreshGooglePhoto" style="border:0;border-radius:9px;background:#eaf1fb;color:#17345f;padding:11px 14px;font-size:11px;font-weight:700"><i class="fa-solid fa-rotate"></i> Perbarui Foto di Website</button>
+          <button type="button" id="refreshGooglePhoto" style="border:0;border-radius:9px;background:#eaf1fb;color:#17345f;padding:11px 14px;font-size:11px;font-weight:700"><i class="fa-solid fa-rotate"></i> Muat Ulang Foto di Website</button>
         </div>
-        <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini dan perbarui foto.</p>
+        <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini untuk memuat ulang foto. Perubahan dari Google mungkin tidak langsung tersinkron ke Firebase.</p>
       </section>
 
       <section class="status-panel">
@@ -899,9 +899,7 @@
 
     import {
       onAuthStateChanged,
-      reauthenticateWithPopup,
-      GoogleAuthProvider,
-      updateProfile
+      reload
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
     import {
@@ -1016,10 +1014,17 @@
       profilAktif = data;
       penggunaAktif = user;
       document.getElementById("profileDisplayName").textContent = nama;
+      // Arahkan pengaturan Google ke akun yang sama dengan sesi website.
+      const pengaturanGoogle = document.getElementById("googlePhotoSettings");
+      if (pengaturanGoogle && user.email) {
+        pengaturanGoogle.href =
+          "https://myaccount.google.com/personal-info?authuser=" +
+          encodeURIComponent(user.email);
+      }
       tampilkanFotoGoogle(user.photoURL || "");
     }
 
-    function tampilkanFotoGoogle(url) {
+    function tampilkanFotoGoogle(url, paksaMuatUlang = false) {
       const targets = [
         document.getElementById("sidebarAvatar"),
         document.getElementById("profileLargeAvatar")
@@ -1028,54 +1033,53 @@
         if (!target) return;
         if (url) {
           const img = document.createElement("img");
-          img.src = url;
-          img.alt = "Foto profil Google";
-          img.referrerPolicy = "no-referrer";
-          img.style.width = "100%";
-          img.style.height = "100%";
-          img.style.objectFit = "cover";
-          img.onerror = () => { target.innerHTML = '<i class="fa-solid fa-user"></i>'; };
-          target.replaceChildren(img);
-        } else {
-          target.innerHTML = '<i class="fa-solid fa-user"></i>';
-        }
-      });
-    }
-
-    async function perbaruiFotoGoogle() {
+          // Parameter waktu meminta browser mengambil ulang gambar, bukan memakai cache lama.
+          const pemisah = url.includes("?") ? "&" : "?";
+           async function perbaruiFotoGoogle() {
       const status = document.getElementById("photoRefreshStatus");
       const tombol = document.getElementById("refreshGooglePhoto");
       const userSebelum = auth.currentUser;
+
       if (!userSebelum) {
-        status.textContent = "Sesi login tidak ditemukan. Silakan login kembali.";
+        status.textContent = "Sesi akun website tidak ditemukan. Muat ulang halaman dan periksa koneksi.";
         return;
       }
+
       tombol.disabled = true;
-      status.textContent = "Memperbarui foto dari akun Google. Jendela verifikasi Google mungkin akan terbuka...";
+      status.textContent = "Memuat ulang data akun yang sedang digunakan...";
       try {
-        const provider = new GoogleAuthProvider();
-        provider.addScope("profile");
-        const hasil = await reauthenticateWithPopup(userSebelum, provider);
-        if (hasil.user.uid !== userSebelum.uid) {
-          throw new Error("Akun Google yang diverifikasi tidak cocok dengan akun siswa yang sedang login.");
+        // Hanya menyegarkan sesi Firebase yang sudah aktif. Tidak membuka popup,
+        // tidak memilih akun lain, dan tidak mengeluarkan pengguna.
+        await reload(userSebelum);
+        const userTerbaru = auth.currentUser;
+
+        if (!userTerbaru || userTerbaru.uid !== userSebelum.uid) {
+          throw new Error("Sesi akun berubah. Muat ulang halaman sebelum melanjutkan.");
         }
-        const kredensial = GoogleAuthProvider.credentialFromResult(hasil);
-        if (!kredensial?.accessToken) {
-          throw new Error("Google tidak memberikan token profil. Coba ulangi proses verifikasi.");
-        }
-        const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: "Bearer " + kredensial.accessToken }
-        });
-        if (!response.ok) throw new Error("Google tidak dapat mengirim data foto profil.");
-        const dataGoogle = await response.json();
-        if (!dataGoogle.picture) throw new Error("Akun Google tidak menyediakan foto profil.");
-        await updateProfile(auth.currentUser, {
-          photoURL: dataGoogle.picture,
-          displayName: dataGoogle.name || auth.currentUser.displayName || ""
-        });
-        await auth.currentUser.reload();
-        penggunaAktif = auth.currentUser;
-        tampilkanFotoGoogle(penggunaAktif.photoURL || dataGoogle.picture);
+
+        penggunaAktif = userTerbaru;
+        const fotoTerbaru =
+          userTerbaru.photoURL ||
+          userTerbaru.providerData?.find(p => p.providerId === "google.com")?.photoURL ||
+          "";
+
+        tampilkanFotoGoogle(fotoTerbaru, true);
+        document.getElementById("profileDisplayName").textContent =
+          profilAktif?.namaLengkap || userTerbaru.displayName || "Profil Google";
+
+        status.textContent = fotoTerbaru
+          ? "Foto dari sesi akun yang sedang aktif sudah dimuat ulang. Jika foto Google baru belum muncul, Firebase belum menerima perubahan foto terbaru dari Google; tombol ini tidak akan meminta login ulang."
+          : "Akun aktif belum memiliki foto profil Google. Kamu tetap masuk dengan akun yang sama.";
+      } catch (error) {
+        console.error("Gagal memuat ulang foto profil:", error);
+        status.textContent =
+          error.message || "Foto belum dapat dimuat ulang. Periksa koneksi internet.";
+      } finally {
+        tombol.disabled = false;
+      }
+    }
+
+;
         status.textContent = "Foto profil terbaru dari Google sudah diterapkan pada akun website. Tidak ada foto yang diunggah ke Firebase Storage.";
       } catch (error) {
         console.error("Gagal memperbarui foto Google:", error);
@@ -1419,7 +1423,7 @@
     document.addEventListener("visibilitychange", async () => {
       if (!document.hidden && document.getElementById("profilePanel") && !document.getElementById("profilePanel").classList.contains("hidden")) {
         const status = document.getElementById("photoRefreshStatus");
-        status.textContent = "Kamu kembali dari halaman Google. Tekan Perbarui Foto di Website untuk mengambil foto terbaru dari akun Google.";
+        status.textContent = "Kamu kembali dari pengaturan Google. Tekan Perbarui Foto di Website untuk memuat ulang foto dari sesi akun yang sedang aktif.";
       }
     });
 
