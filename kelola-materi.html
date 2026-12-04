@@ -172,10 +172,8 @@ $("refreshBtn").addEventListener("click",async()=>{
  catch(e){message(e.message);}
 });
 const guruSidebar=document.getElementById("guruSidebar"),sidebarOverlay=document.getElementById("sidebarOverlay");
-document.getElementById("menuButton")?.addEventListener("click",()=>{guruSidebar.classList.add("open");sidebarOverlay.classList.add("show");});
-function closeGuruSidebar(){guruSidebar.classList.remove("open");sidebarOverlay.classList.remove("show");}
-sidebarOverlay?.addEventListener("click",closeGuruSidebar);
-document.querySelectorAll("#guruSidebar a").forEach(link=>link.addEventListener("click",event=>{if(link.hasAttribute("data-placeholder")){event.preventDefault();alert("Menu ini belum tersedia.");}closeGuruSidebar();}));
+function closeGuruSidebar(){window.closeSharedSidebar?.();}
+document.querySelectorAll("#guruSidebar a[data-placeholder]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();closeGuruSidebar();alert("Menu ini belum tersedia.");}));
 onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";message("Silakan login terlebih dahulu.");return;}
  userAktif=user;
