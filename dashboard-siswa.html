@@ -594,19 +594,29 @@
           <span>Absensi Saya</span>
         </a>
 
-        <a href="#" class="nav-link" data-placeholder>
+        <a href="#" class="nav-link disabled" data-room-link data-room-tab="jadwal" aria-disabled="true">
           <i class="fa-solid fa-calendar-days"></i>
           <span>Jadwal Pelajaran</span>
         </a>
 
-        <a href="#" class="nav-link" data-placeholder>
+        <a href="#" class="nav-link disabled" data-room-link data-room-tab="materi" aria-disabled="true">
           <i class="fa-solid fa-book-open"></i>
           <span>Materi Pelajaran</span>
         </a>
 
-        <a href="#" class="nav-link" data-placeholder>
+        <a href="#" class="nav-link disabled" data-room-link data-room-tab="tugas" aria-disabled="true">
           <i class="fa-solid fa-file-pen"></i>
           <span>Tugas Saya</span>
+        </a>
+
+        <a href="#" class="nav-link disabled" data-room-link data-room-tab="pengumpulan" aria-disabled="true">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>Pengumpulan Tugas</span>
+        </a>
+
+        <a href="#" class="nav-link disabled" data-room-link data-room-tab="anggota" aria-disabled="true">
+          <i class="fa-solid fa-users"></i>
+          <span>Anggota Kelas</span>
         </a>
 
         <a href="#" class="nav-link" data-placeholder>
@@ -833,22 +843,28 @@
               <span>Lihat catatan kehadiran</span>
             </a>
 
-            <a href="#" class="quick-link" data-placeholder>
+            <a href="#" class="quick-link disabled" data-room-link data-room-tab="jadwal" aria-disabled="true">
               <i class="fa-solid fa-calendar-days"></i>
               <strong>Jadwal</strong>
               <span>Lihat jadwal pelajaran</span>
             </a>
 
-            <a href="#" class="quick-link" data-placeholder>
+            <a href="#" class="quick-link disabled" data-room-link data-room-tab="materi" aria-disabled="true">
               <i class="fa-solid fa-book-open"></i>
               <strong>Materi</strong>
               <span>Akses materi pelajaran</span>
             </a>
 
-            <a href="#" class="quick-link" data-placeholder>
+            <a href="#" class="quick-link disabled" data-room-link data-room-tab="tugas" aria-disabled="true">
               <i class="fa-solid fa-file-pen"></i>
               <strong>Tugas</strong>
               <span>Lihat tugas sekolah</span>
+            </a>
+
+            <a href="#" class="quick-link disabled" data-room-link data-room-tab="pengumpulan" aria-disabled="true">
+              <i class="fa-solid fa-folder-open"></i>
+              <strong>Pengumpulan Tugas</strong>
+              <span>Buka folder pengumpulan kelas</span>
             </a>
 
           </div>
@@ -943,7 +959,10 @@
         if (bolehMasuk) {
           link.classList.remove("disabled");
           link.removeAttribute("aria-disabled");
-          link.href = "./ruang-kelas.html";
+          const tabTujuan = link.dataset.roomTab;
+          link.href = tabTujuan
+            ? "./ruang-kelas.html?tab=" + encodeURIComponent(tabTujuan)
+            : "./ruang-kelas.html";
         } else {
           link.classList.add("disabled");
           link.setAttribute("aria-disabled", "true");
