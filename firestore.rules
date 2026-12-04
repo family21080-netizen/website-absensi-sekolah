@@ -715,14 +715,20 @@ service cloud.firestore {
 
     match /anggotaKelas/{uid} {
 
+      // Pengelola dan Admin dapat melihat seluruh keanggotaan.
+      // Guru hanya dapat melihat anggota dari kelas yang ditugaskan.
+      // Siswa hanya dapat mengambil dokumen keanggotaannya sendiri.
       allow get: if pengelolaUtama()
+        || punyaPeran(['admin'])
         || (
           sudahLogin()
           && request.auth.uid == uid
         )
-        || petugasSiswa();
+        || guruUntukKelas(resource.data.idKelas);
 
-      allow list: if petugasSiswa();
+      allow list: if pengelolaUtama()
+        || punyaPeran(['admin'])
+        || guruUntukKelas(resource.data.idKelas);
 
       allow create: if petugasSiswa()
         && exists(pengajuanSiswaPath(uid))
@@ -1049,7 +1055,12 @@ service cloud.firestore {
 
     match /profilAnggotaKelas/{idProfil} {
 
-      allow get, list: if petugasSiswa()
+      // Pengelola dan Admin dapat melihat semua profil anggota.
+      // Guru dibatasi hanya pada kelas yang ditugaskan.
+      // Siswa hanya dapat melihat anggota aktif di kelasnya sendiri.
+      allow get, list: if pengelolaUtama()
+        || punyaPeran(['admin'])
+        || guruUntukKelas(resource.data.idKelas)
         || (
           punyaPeran(['siswa'])
           && resource.data.idKelas == profilSaya().idKelas
