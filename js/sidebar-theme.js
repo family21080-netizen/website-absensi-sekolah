@@ -28,34 +28,74 @@ if (sidebar) {
     }
   }
 
+  let savedScrollY = 0;
+  let savedBodyStyles = null;
+  const mobileNav = window.matchMedia("(max-width: 850px)");
+
+  const lockPageScroll = () => {
+    if (!mobileNav.matches || savedBodyStyles) return;
+    savedScrollY = window.scrollY || window.pageYOffset || 0;
+    savedBodyStyles = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow
+    };
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("sidebar-page-locked");
+  };
+
+  const unlockPageScroll = () => {
+    if (!savedBodyStyles) return;
+    Object.assign(document.body.style, savedBodyStyles);
+    savedBodyStyles = null;
+    document.documentElement.classList.remove("sidebar-page-locked");
+    window.scrollTo(0, savedScrollY);
+  };
+
   const closeMenu = () => {
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
-
-    // Paksa overlay langsung nonaktif agar tidak meninggalkan lapisan gelap.
-    overlay.style.setProperty("opacity", "0", "important");
-    overlay.style.setProperty("visibility", "hidden", "important");
-    overlay.style.setProperty("pointer-events", "none", "important");
-    overlay.style.setProperty("transition", "none", "important");
     overlay.setAttribute("aria-hidden", "true");
-
+    overlay.style.pointerEvents = "none";
     menuButton?.setAttribute("aria-expanded", "false");
+    unlockPageScroll();
   };
-  const openMenu = () => {
-    overlay.removeAttribute("aria-hidden");
-    overlay.style.removeProperty("opacity");
-    overlay.style.removeProperty("visibility");
-    overlay.style.removeProperty("pointer-events");
-    overlay.style.removeProperty("transition");
 
+  const openMenu = () => {
+    if (!mobileNav.matches) return;
+    overlay.setAttribute("aria-hidden", "false");
+    overlay.style.pointerEvents = "auto";
     sidebar.classList.add("open");
     overlay.classList.add("show");
     menuButton?.setAttribute("aria-expanded", "true");
+    lockPageScroll();
   };
-  menuButton?.addEventListener("click", openMenu);
+
+  window.closeSharedSidebar = closeMenu;
+  menuButton?.setAttribute("aria-controls", sidebar.id || "sidebar");
+  menuButton?.setAttribute("aria-expanded", "false");
+  menuButton?.addEventListener("click", () => {
+    if (sidebar.classList.contains("open")) closeMenu();
+    else openMenu();
+  });
   overlay.addEventListener("click", closeMenu);
   sidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
-  document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) closeMenu();
+  });
+  const handleViewportChange = () => {
+    if (!mobileNav.matches) closeMenu();
+  };
+  if (mobileNav.addEventListener) mobileNav.addEventListener("change", handleViewportChange);
+  else mobileNav.addListener(handleViewportChange);
 
   const hasExistingProfile = sidebar.querySelector("#sidebarAvatar") && sidebar.querySelector("#sidebarName");
   if (!hasExistingProfile && !sidebar.querySelector(".shared-sidebar-account")) {
