@@ -83,6 +83,7 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
  .pager{flex-wrap:wrap}
 }
 </style>
+  <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 <body>
 <aside class="sidebar" id="sidebar">
@@ -242,4 +243,5 @@ onAuthStateChanged(auth,async user=>{
  }catch(e){console.error(e);$("summary").textContent=e.message;$("classTable").innerHTML='<tr><td colspan="4" class="empty">'+escapeHTML(e.message)+'</td></tr>';}
 });
 </script>
+  <script type="module" src="./js/sidebar-theme.js"></script>
 </body></html>
