@@ -304,25 +304,31 @@ async function loadTasks(){
 async function loadSubmissionFolders(){
  const c=selectedClass();
  if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
- $("tabContent").innerHTML='<div class="section-intro"><h3>Pengumpulan Tugas</h3><p>Daftar folder Google Drive untuk pengumpulan tugas kelas '+safe(c.namaKelas)+'.</p></div><div class="loading-inline"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat folder pengumpulan...</div>';
+ const form='<div class="section-intro"><h3>Buat Folder Pengumpulan Tugas</h3><p>Buat folder langsung di Google Drive milik Guru, atur akses berbagi, lalu tempel tautannya di bawah.</p></div><form id="submissionForm"><div class="form-grid"><div class="field full"><label for="submissionTaskTitle">Judul tugas</label><input id="submissionTaskTitle" required maxlength="160" placeholder="Contoh: Praktik Instalasi Linux"></div><div class="field full"><label for="submissionTaskDescription">Deskripsi / instruksi tugas</label><textarea id="submissionTaskDescription" required placeholder="Jelaskan tugas yang harus dikerjakan siswa."></textarea></div><div class="field"><label for="submissionDeadline">Batas pengumpulan</label><input id="submissionDeadline" type="datetime-local" required></div><div class="field full"><label>Langkah membuat folder di Google Drive</label><a class="btn outline" href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fdrive.google.com%2Fdrive%2Fmy-drive" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Pilih Akun dan Buka Google Drive</a><small>Setelah Drive terbuka: buat folder baru, atur akses agar siswa kelas dapat mengirim berkas, lalu salin link folder.</small></div><div class="field full"><label for="submissionFolderTitle">Judul folder pengumpulan</label><input id="submissionFolderTitle" required maxlength="160" placeholder="Contoh: Pengumpulan Praktik Instalasi Linux"></div><div class="field full"><label for="submissionFolderDescription">Deskripsi folder</label><textarea id="submissionFolderDescription" maxlength="1000" placeholder="Ketentuan berkas, format nama, dan informasi pengumpulan."></textarea></div><div class="field full"><label for="submissionFolderLink">Link folder Google Drive</label><input id="submissionFolderLink" type="url" inputmode="url" required placeholder="Tempel link folder Google Drive di sini"></div></div><div class="form-actions"><button class="btn primary" id="submissionSave" type="submit"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan dan Terbitkan</button></div><p class="form-note">Folder dibuat oleh Guru di akun Drive sendiri. Website hanya menyimpan tautan dan informasi folder; website tidak mengambil alih atau mengelola akun Drive.</p></form>';
+ $("tabContent").innerHTML=form+'<div class="section-intro" style="margin-top:24px"><h3>Folder yang Sudah Dibagikan</h3><p>Folder pengumpulan tugas yang sudah tersimpan untuk kelas '+safe(c.namaKelas)+'.</p></div><div id="submissionFolderList" class="record-list"><div class="loading-inline">Memuat folder...</div></div>';
+ const formEl=$("submissionForm");
+ formEl.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const btn=$("submissionSave");btn.disabled=true;
+  const taskTitle=$("submissionTaskTitle").value.trim();
+  const taskDescription=$("submissionTaskDescription").value.trim();
+  const folderTitle=$("submissionFolderTitle").value.trim();
+  const folderDescription=$("submissionFolderDescription").value.trim();
+  const folderLink=$("submissionFolderLink").value.trim();
+  const deadline=$("submissionDeadline").value;
+  if(!validWebUrl(folderLink)){show("Link folder harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}
+  try{
+   await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas:taskTitle,deskripsiTugas:taskDescription,batasPengumpulan:new Date(deadline),fileTugas:"",judulPengumpulan:folderTitle,deskripsiPengumpulan:folderDescription,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
+   show("Tugas dan folder pengumpulan berhasil disimpan.","success");
+   await loadSubmissionFolders();
+  }catch(err){show("Gagal menyimpan: "+(err.code||err.message),"error");btn.disabled=false;}
+ });
  try{
   const data=await getClassDocs("tugas");
-  const folders=data.filter(x=>validWebUrl(x.linkFolderPengumpulan))
-   .sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
-  const intro='<div class="section-intro"><h3>Pengumpulan Tugas</h3><p>Kelola tautan folder melalui formulir pada tab Tugas. Daftar di bawah menampilkan folder yang sudah dibagikan ke kelas.</p></div>';
-  if(!folders.length){
-   $("tabContent").innerHTML=intro+empty("Belum Ada Folder Pengumpulan","Buka tab Tugas saat membuat atau mengedit data tugas, lalu isi judul pengumpulan dan link folder Google Drive.","fa-folder-open");
-   return;
-  }
-  $("tabContent").innerHTML=intro+'<div class="record-list">'+folders.map(x=>{
-   const title=x.judulPengumpulan||x.judulTugas||"Pengumpulan Tugas";
-   return '<article class="record-card"><div class="record-head"><div class="record-title">'+safe(title)+'</div><span class="status">Folder tersedia</span></div><div class="record-description">'+safe(x.deskripsiPengumpulan||"Deskripsi folder belum ditambahkan") + '<br>Tugas: '+safe(x.judulTugas||"Tugas")+(x.deskripsiTugas?"\n"+safe(x.deskripsiTugas):"")+'</div><div class="record-meta"><span><i class="fa-solid fa-clock"></i>Batas: '+dateText(x.batasPengumpulan)+'</span></div><a class="btn outline" href="'+safe(x.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Pengumpulan</a></article>';
-  }).join("")+'</div>';
- }catch(e){
-  $("tabContent").innerHTML=empty("Gagal memuat pengumpulan tugas",e.code||e.message,"fa-triangle-exclamation");
- }
+  const folders=data.filter(x=>validWebUrl(x.linkFolderPengumpulan)).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
+  $("submissionFolderList").innerHTML=folders.length?folders.map(x=>'<article class="record-card"><div class="record-head"><div class="record-title">'+safe(x.judulPengumpulan||x.judulTugas||"Pengumpulan Tugas")+'</div><span class="status">Folder tersedia</span></div><div class="record-description">'+safe(x.deskripsiPengumpulan||"Deskripsi folder belum ditambahkan")+'<br>Tugas: '+safe(x.judulTugas||"Tugas")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span></div><a class="btn outline" href="'+safe(x.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Pengumpulan</a></article>').join(""):empty("Belum Ada Folder Pengumpulan","Buat folder melalui formulir di atas, lalu simpan link Google Drive-nya.","fa-folder-open");
+ }catch(e){$("submissionFolderList").innerHTML=empty("Gagal memuat folder",e.code||e.message,"fa-triangle-exclamation");}
 }
-
 async function loadSchedule(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
  const form='<form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" value="'+safe(c.namaKelas)+'"></div></div><div class="form-actions"><button class="btn primary" id="scheduleSave" type="submit">Simpan Jadwal</button></div></form>';
