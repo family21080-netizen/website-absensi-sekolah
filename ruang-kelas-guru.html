@@ -10,33 +10,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{--navy:#17345f;--blue:#3977d5;--bg:#f3f7fd;--text:#24344d;--muted:#8290a5;--border:#e8edf5}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--text)}
-.sidebar{position:fixed;inset:0 auto 0 0;width:255px;background:var(--navy);color:#fff;padding:24px 16px;overflow-y:auto;z-index:1000}
+:root{--navy:#17345f;--blue:#3977d5;--blue2:#5b91e8;--bg:#f3f7fd;--text:#24344d;--muted:#8290a5;--border:#e6edf7;--soft:#edf4ff;--green:#16866a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--text)}
+.sidebar{position:fixed;inset:0 auto 0 0;width:255px;background:linear-gradient(180deg,#17345f 0%,#10294d 100%);color:#fff;padding:24px 16px;overflow-y:auto;z-index:1000;box-shadow:8px 0 28px #142d5012}
 .brand{font-size:16px;font-weight:800;padding:0 8px 22px;border-bottom:1px solid #ffffff22}
-.brand i{margin-right:9px}.nav-label{font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:22px 10px 9px;font-weight:700}
-.nav-menu{display:flex;flex-direction:column;gap:4px}
-.nav-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;color:#d5e0ef;text-decoration:none;font-size:13px}
-.nav-link i{width:18px;text-align:center}.nav-link.active,.nav-link:hover{background:#294b78;color:#fff}
-.main{margin-left:255px;padding:30px;max-width:1450px}.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-.menu-toggle{display:none;border:0;background:#eaf1fb;color:var(--navy);border-radius:9px;padding:10px 12px;font-size:18px}
-h1{font-size:24px;margin:0 0 6px}.sub{font-size:12px;color:var(--muted);margin:0}
-.account{margin-left:auto;background:#fff;border:1px solid var(--border);padding:10px 13px;border-radius:10px;font-size:12px}
-.panel{background:#fff;border:1px solid var(--border);border-radius:15px;padding:20px;box-shadow:0 8px 28px #20416e0a}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.panel-head h2{font-size:16px;margin:0}
-.summary{font-size:11px;color:var(--muted)}
-.class-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:13px}
-.class-card{border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
-.class-card h3{font-size:15px;margin:0 0 9px;overflow-wrap:anywhere}
-.meta{font-size:11px;color:var(--muted);line-height:1.8}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border-radius:8px;background:#eaf1fb;color:var(--navy);text-decoration:none;font-size:11px;font-weight:700}
-.empty{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
-.empty i{display:block;font-size:27px;color:#a9c6ec;margin-bottom:10px}
-.error{display:none;padding:13px;margin-bottom:14px;border-radius:9px;background:#fff0f0;color:#b33;font-size:12px}
-.overlay{display:none;position:fixed;inset:0;background:#0f1d3273;z-index:900}.overlay.show{display:block}
-@media(max-width:850px){.sidebar{transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.main{margin:0;padding:20px 15px}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}.top{align-items:flex-start}.account{margin-left:auto}}
-@media(max-width:480px){.top{flex-wrap:wrap}.account{width:100%;margin-left:0}h1{font-size:20px}.panel{padding:15px}}
+.brand i{margin-right:9px;color:#9fc4ff}
+.nav-label{font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:22px 10px 9px;font-weight:700}
+.nav-menu{display:flex;flex-direction:column;gap:5px}
+.nav-link{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#d5e0ef;text-decoration:none;font-size:13px;transition:background .18s,color .18s}
+.nav-link i{width:18px;text-align:center}
+.nav-link.active,.nav-link:hover{background:#ffffff19;color:#fff}
+.main{margin-left:255px;padding:30px;max-width:1500px;min-height:100vh}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.menu-toggle{display:none;border:0;background:#eaf1fb;color:var(--navy);border-radius:10px;padding:10px 12px;font-size:18px}
+h1{font-size:25px;letter-spacing:-.7px;margin:0 0 6px;font-weight:800}
+.sub{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+.account{margin-left:auto;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--border);padding:10px 14px;border-radius:13px;font-size:12px;font-weight:700;box-shadow:0 5px 18px #20416e08;max-width:240px;overflow-wrap:anywhere}
+.account:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#20a77d;box-shadow:0 0 0 4px #e4f6ef}
+.welcome{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 27px;margin:0 0 18px;border-radius:19px;background:linear-gradient(115deg,#1b477f 0%,#3977d5 65%,#6399e7 100%);color:#fff;box-shadow:0 12px 28px #285b9b20}
+.welcome:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff26;border-radius:50%;right:7%;top:-145px;box-shadow:0 0 0 25px #ffffff09,0 0 0 55px #ffffff08}
+.welcome-copy{position:relative;z-index:1;max-width:620px}
+.eyebrow{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#d5e6ff;font-weight:800;margin-bottom:9px}
+.welcome h2{font-size:21px;line-height:1.3;margin:0 0 7px;letter-spacing:-.4px}
+.welcome p{font-size:12px;line-height:1.7;color:#e1edff;margin:0;max-width:520px}
+.welcome-mark{position:relative;z-index:1;width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border:1px solid #ffffff45;border-radius:22px;background:#ffffff18;font-size:31px;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:18px}
+.stat{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:16px 18px;box-shadow:0 6px 22px #20416e08}
+.stat-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--soft);color:var(--blue);font-size:17px;flex:0 0 42px}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.stat-value{font-size:21px;font-weight:800;letter-spacing:-.5px;color:var(--navy);font-variant-numeric:tabular-nums}
+.panel{background:#fff;border:1px solid var(--border);border-radius:17px;padding:21px;box-shadow:0 8px 28px #20416e09}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.panel-head h2{font-size:16px;margin:0;font-weight:800;color:var(--navy)}
+.summary{font-size:11px;color:#54739c;background:#f0f5fc;padding:7px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
+.class-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.class-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:15px;padding:17px;min-width:0;background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);transition:transform .18s,box-shadow .18s,border-color .18s}
+.class-card:hover{transform:translateY(-2px);border-color:#cbdcf4;box-shadow:0 10px 24px #244b7b12}
+.class-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:13px}
+.class-icon{width:40px;height:40px;border-radius:12px;background:#edf4ff;color:#3977d5;display:grid;place-items:center;font-size:17px;flex:0 0 40px}
+.class-status{font-size:10px;font-weight:800;color:#16866a;background:#e9f7f1;padding:6px 9px;border-radius:20px}
+.class-card h3{font-size:16px;line-height:1.4;margin:0 0 13px;overflow-wrap:anywhere;color:#203a5f}
+.class-info{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #eef2f8;color:var(--muted);font-size:11px}
+.class-info i{width:15px;text-align:center;color:#7b9bc6}
+.class-info strong{color:#344d70;font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border-radius:9px;background:#eaf1fb;color:var(--navy);text-decoration:none;font-size:11px;font-weight:700;transition:background .18s}
+.btn:hover{background:#dce9fb}
+.btn.primary{background:#3977d5;color:#fff}
+.btn.primary:hover{background:#2e67bd}
+.empty{grid-column:1/-1;padding:38px 18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8;background:#fbfdff;border:1px dashed #d7e2f1;border-radius:13px}
+.empty i{display:block;font-size:28px;color:#9bb9e3;margin-bottom:12px}
+.error{display:none;padding:13px 15px;margin-bottom:14px;border-radius:11px;background:#fff0f0;color:#b33;font-size:12px;border:1px solid #f7dada}
+.overlay{display:none;position:fixed;inset:0;background:#0f1d3273;z-index:900}
+.overlay.show{display:block}
+@media(max-width:1050px){.main{padding:24px}.class-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.sidebar{transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.main{margin:0;padding:20px 16px}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}.top{align-items:flex-start}.account{margin-left:auto}}
+@media(max-width:560px){.main{padding:16px 12px}.top{gap:10px;margin-bottom:16px}.account{width:100%;max-width:none;margin:3px 0 0 0}.top>div:first-of-type{flex:1;min-width:0}h1{font-size:20px}.sub{font-size:11px}.welcome{padding:20px 18px;border-radius:16px;min-height:145px}.welcome h2{font-size:18px}.welcome p{font-size:11px}.welcome-mark{width:54px;height:54px;flex-basis:54px;border-radius:16px;font-size:23px}.stats{gap:9px}.stat{padding:13px 11px;gap:9px}.stat-icon{width:35px;height:35px;flex-basis:35px;font-size:14px;border-radius:10px}.stat-label{font-size:10px}.stat-value{font-size:19px}.panel{padding:15px;border-radius:15px}.panel-head{align-items:flex-start;flex-wrap:wrap}.panel-head h2{font-size:15px}.class-list{grid-template-columns:1fr;gap:11px}.class-card{padding:15px}.actions .btn{flex:1 1 auto}}
+@media(max-width:360px){.welcome-mark{display:none}.stats{grid-template-columns:1fr}.stat{padding:12px 14px}}
 </style>
 </head>
 <body>
@@ -63,6 +94,18 @@ h1{font-size:24px;margin:0 0 6px}.sub{font-size:12px;color:var(--muted);margin:0
   <div class="account" id="accountInfo">Memeriksa akun...</div>
  </header>
  <div class="error" id="errorBox"></div>
+ <section class="welcome">
+  <div class="welcome-copy">
+   <div class="eyebrow">Area pembelajaran guru</div>
+   <h2>Kelola kelas, mulai kegiatan belajar.</h2>
+   <p>Pantau kelas yang diampu dan buka akses pengelolaan kelas atau materi dari satu tempat.</p>
+  </div>
+  <div class="welcome-mark" aria-hidden="true"><i class="fa-solid fa-chalkboard-user"></i></div>
+ </section>
+ <section class="stats" aria-label="Ringkasan kelas">
+  <article class="stat"><div class="stat-icon"><i class="fa-solid fa-door-open"></i></div><div><div class="stat-label">Kelas aktif</div><div class="stat-value" id="statClasses">—</div></div></article>
+  <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
+ </section>
  <section class="panel">
   <div class="panel-head"><h2>Kelas yang Diampu</h2><span class="summary" id="summary">Memuat kelas...</span></div>
   <div class="class-list" id="classList"><div class="empty"><i class="fa-solid fa-circle-notch fa-spin"></i>Memuat data kelas...</div></div>
@@ -93,9 +136,12 @@ onAuthStateChanged(auth,async user=>{
   const q=query(collection(db,"sekolah","utama","kelas"),where("guruPengampu","==",user.uid));
   const snap=await getDocs(q);
   const classes=snap.docs.map(d=>({id:d.id,...d.data()})).filter(k=>String(k.statusKelas||"").trim().toLowerCase()==="aktif").sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
+  const totalStudents=classes.reduce((sum,k)=>sum+(Number(k.jumlahTerisi)||0),0);
   $("summary").textContent=classes.length+" kelas aktif";
-  if(!classes.length){$("classList").innerHTML='<div class="empty"><i class="fa-solid fa-door-closed"></i>Belum ada kelas aktif yang ditugaskan ke akun ini. Minta Pengelola memeriksa Penugasan Guru.</div>';return;}
-  $("classList").innerHTML=classes.map(k=>'<article class="class-card"><h3>'+safe(k.namaKelas||"Kelas tanpa nama")+'</h3><div class="meta">Siswa terdaftar: '+(Number(k.jumlahTerisi)||0)+(Number(k.kapasitasSiswa)?' / '+Number(k.kapasitasSiswa):'')+'<br>Status: '+safe(k.statusKelas||"aktif")+'<br>Guru Pengampu: '+safe(k.guruPengampuNama||k.namaGuru||profile.namaLengkap||"Guru")+'</div><div class="actions"><a class="btn" href="./kelola-kelas.html"><i class="fa-solid fa-users"></i>Manajemen Kelas</a><a class="btn" href="./kelola-materi.html"><i class="fa-solid fa-book-open"></i>Kelola Materi</a></div></article>').join("");
+  $("statClasses").textContent=classes.length;
+  $("statStudents").textContent=totalStudents;
+  if(!classes.length){$("classList").innerHTML='<div class="empty"><i class="fa-solid fa-door-closed"></i>Belum ada kelas aktif yang ditugaskan ke akun ini.<br>Minta Pengelola memeriksa Penugasan Guru.</div>';return;}
+  $("classList").innerHTML=classes.map(k=>'<article class="class-card"><div class="class-card-top"><div class="class-icon"><i class="fa-solid fa-chalkboard"></i></div><span class="class-status"><i class="fa-solid fa-circle-check"></i> Aktif</span></div><h3>'+safe(k.namaKelas||"Kelas tanpa nama")+'</h3><div class="class-info"><i class="fa-solid fa-user-group"></i><span><strong>'+(Number(k.jumlahTerisi)||0)+'</strong> siswa terdaftar'+(Number(k.kapasitasSiswa)?' dari '+Number(k.kapasitasSiswa):'')+'</span></div><div class="class-info"><i class="fa-solid fa-chalkboard-user"></i><span>Pengampu: <strong>'+safe(k.guruPengampuNama||k.namaGuru||profile.namaLengkap||"Guru")+'</strong></span></div><div class="actions"><a class="btn primary" href="./kelola-kelas.html"><i class="fa-solid fa-users"></i>Manajemen Kelas</a><a class="btn" href="./kelola-materi.html"><i class="fa-solid fa-book-open"></i>Kelola Materi</a></div></article>').join("");
  }catch(e){console.error(e);showError("Gagal memuat Ruang Kelas: "+(e.code||e.message));$("summary").textContent="Tidak dapat memuat data";}
 });
 </script>
