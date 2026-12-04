@@ -177,6 +177,21 @@ th {color:var(--muted);font-weight:bold}
 .class-action-buttons button {flex:1}
 .class-menu-button {width:36px;height:36px;padding:8px;background:#eaf0f8;color:var(--navy);border-radius:9px}
 .class-menu-button:active {background:#dce7f6}
+.info-overlay {position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,29,50,.48)}
+.info-overlay.open {display:flex}
+.info-panel {width:100%;max-width:560px;max-height:82vh;overflow:auto;padding:22px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 55px rgba(20,40,70,.22)}
+.info-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.info-head h2 {font-size:18px;margin:0}
+.student-list {display:grid;gap:9px}
+.student-row {display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.student-avatar {width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#edf3fb;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--navy)}
+.student-avatar img {width:100%;height:100%;object-fit:cover}
+.student-detail {min-width:0;flex:1}
+.student-detail strong {display:block;font-size:13px}
+.student-detail small {color:var(--muted);font-size:12px}
+.drive-link-box {padding:12px;background:#f3f7fd;border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+.info-actions {display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.info-actions button {flex:1}
 @keyframes panelIn {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:801px) {.class-action-overlay {align-items:center}}
 .mobile-menu {display:none}
@@ -304,6 +319,16 @@ th {color:var(--muted);font-weight:bold}
       <button type="button" class="btn-danger" id="panelDeleteClass"><i class="fa-solid fa-trash"></i> Hapus kelas</button>
       <button type="button" class="btn-secondary" id="cancelClassAction">Tutup</button>
     </div>
+  </section>
+</div>
+
+<div class="info-overlay" id="classInfoOverlay" role="dialog" aria-modal="true" aria-labelledby="classInfoTitle">
+  <section class="info-panel">
+    <div class="info-head">
+      <h2 id="classInfoTitle">Informasi Kelas</h2>
+      <button type="button" class="btn-secondary btn-small" id="closeClassInfo" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="classInfoContent"></div>
   </section>
 </div>
 
@@ -436,8 +461,8 @@ function renderClasses() {
         <td>
           ${editable ? `
             <div class="actions">
-              <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Buat / hubungkan folder Drive"><i class="fa-brands fa-google-drive"></i></button>
-              <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Ubah akses siswa">Akses siswa</button>
+              <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Lihat tautan folder Drive"><i class="fa-brands fa-google-drive"></i> Drive</button>
+              <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Lihat daftar siswa"><i class="fa-solid fa-users"></i> Akses siswa</button>
               <button class="class-menu-button" data-class-menu="${safeText(item.id)}" aria-label="Tindakan kelas ${safeText(item.namaKelas || "")}" title="Tindakan kelas"><i class="fa-solid fa-ellipsis-vertical"></i></button>
             </div>
           ` : "-"}
@@ -453,11 +478,11 @@ function renderClasses() {
   });
 
   document.querySelectorAll("[data-access]").forEach(button => {
-    button.addEventListener("click", () => ubahAksesSiswa(button.dataset.access));
+    button.addEventListener("click", () => tampilkanDaftarSiswa(button.dataset.access));
   });
 
   document.querySelectorAll("[data-drive]").forEach(button => {
-    button.addEventListener("click", () => buatFolderDrive(button.dataset.drive));
+    button.addEventListener("click", () => tampilkanLinkDrive(button.dataset.drive));
   });
 
   document.querySelectorAll("[data-toggle]").forEach(button => {
@@ -582,6 +607,74 @@ $("classForm").addEventListener("submit", async event => {
   }
 });
 
+
+function tutupInfoKelas() {
+  $("classInfoOverlay").classList.remove("open");
+  $("classInfoContent").innerHTML = "";
+}
+$("closeClassInfo").addEventListener("click", tutupInfoKelas);
+$("classInfoOverlay").addEventListener("click", event => {
+  if (event.target === $("classInfoOverlay")) tutupInfoKelas();
+});
+
+async function tampilkanDaftarSiswa(id) {
+  const item = kelasData.find(x => x.id === id);
+  if (!item || !canManage(item)) {
+    showMessage("Tidak memiliki akses untuk melihat siswa kelas ini.", "error");
+    return;
+  }
+  $("classInfoTitle").textContent = "Siswa — " + (item.namaKelas || "Kelas");
+  $("classInfoContent").innerHTML = '<div class="empty">Memuat daftar siswa...</div>';
+  $("classInfoOverlay").classList.add("open");
+  try {
+    const snapshot = await getDocs(query(
+      collection(db, "profilAnggotaKelas"),
+      where("idKelas", "==", id),
+      where("statusKeanggotaan", "==", "aktif")
+    ));
+    const students = snapshot.docs.map(d => d.data()).sort((a,b) =>
+      Number(a.nomorAbsen || 0) - Number(b.nomorAbsen || 0)
+    );
+    if (!students.length) {
+      $("classInfoContent").innerHTML = '<div class="empty">Belum ada siswa aktif yang terdaftar di kelas ini.</div>';
+      return;
+    }
+    $("classInfoContent").innerHTML = '<p class="subtitle">' + students.length + ' siswa aktif</p><div class="student-list">' +
+      students.map(student => '<div class="student-row"><div class="student-avatar">' +
+        (student.fotoProfil ? '<img src="' + safeText(student.fotoProfil) + '" alt="Foto siswa">' : '<i class="fa-solid fa-user"></i>') +
+        '</div><div class="student-detail"><strong>' + safeText(student.namaLengkap || "Siswa") +
+        '</strong><small>Nomor absen: ' + safeText(student.nomorAbsen || "—") + '</small></div></div>'
+      ).join("") + '</div>';
+  } catch (error) {
+    console.error(error);
+    $("classInfoContent").innerHTML = '<div class="message error">Gagal memuat daftar siswa: ' + safeText(error.message) + '</div>';
+  }
+}
+
+function tampilkanLinkDrive(id) {
+  const item = kelasData.find(x => x.id === id);
+  if (!item || !canManage(item)) {
+    showMessage("Tidak memiliki akses ke tautan Drive kelas ini.", "error");
+    return;
+  }
+  const url = item.driveFolderUrl || (item.driveFolderId ? "https://drive.google.com/drive/folders/" + item.driveFolderId : "");
+  $("classInfoTitle").textContent = "Tautan Drive — " + (item.namaKelas || "Kelas");
+  if (!url) {
+    $("classInfoContent").innerHTML = '<div class="empty">Folder Drive kelas ini belum dibuat atau belum ditautkan. Tautan belum tersedia.</div>';
+  } else {
+    $("classInfoContent").innerHTML = '<p class="subtitle">Ini adalah tautan folder kelas yang digunakan untuk berbagi materi dengan siswa.</p><div class="drive-link-box" id="driveLinkText">' + safeText(url) + '</div><div class="info-actions"><button type="button" class="btn-secondary" id="copyDriveLink"><i class="fa-solid fa-copy"></i> Salin tautan</button><button type="button" id="openDriveLink"><i class="fa-brands fa-google-drive"></i> Buka Drive</button></div>';
+    $("copyDriveLink").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        showMessage("Tautan folder Drive berhasil disalin.", "success");
+      } catch (error) {
+        showMessage("Tidak dapat menyalin otomatis. Tekan lama tautan lalu pilih Salin.", "error");
+      }
+    });
+    $("openDriveLink").addEventListener("click", () => window.open(url, "_blank", "noopener,noreferrer"));
+  }
+  $("classInfoOverlay").classList.add("open");
+}
 
 async function ubahAksesSiswa(id) {
   const item = kelasData.find(x => x.id === id);
