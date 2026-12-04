@@ -614,6 +614,11 @@
           <span>Pengumpulan Tugas</span>
         </a>
 
+        <a href="./pengumuman-siswa.html" class="nav-link">
+          <i class="fa-solid fa-bullhorn"></i>
+          <span>Pengumuman Kelas</span>
+        </a>
+
         <a href="./anggota-kelas.html" class="nav-link">
           <i class="fa-solid fa-users"></i>
           <span>Anggota Kelas</span>
@@ -1403,6 +1408,11 @@
       document.getElementById("profilePanel").classList.remove("hidden");
       document.getElementById("profilePanel").scrollIntoView({ behavior: "smooth", block: "start" });
     });
+
+    if (new URLSearchParams(window.location.search).get("bukaProfil") === "1") {
+      document.getElementById("profilePanel").classList.remove("hidden");
+      setTimeout(() => document.getElementById("profilePanel").scrollIntoView({behavior:"smooth",block:"start"}), 120);
+    }
 
     document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
 
