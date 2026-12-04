@@ -903,7 +903,22 @@ service cloud.firestore {
     // ==========================================
 
     match /pengumpulanTugas/{id} {
-      allow read, write: if pengelolaUtama();
+      // Pengelola dan guru kelas dapat mengelola folder; siswa aktif kelas dapat membacanya.
+      allow read: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
+        || siswaAktifUntukKelas(resource.data.idKelas);
+
+      allow create: if pengelolaUtama()
+        || guruUntukKelas(request.resource.data.idKelas);
+
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+        );
+
+      allow delete: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas);
     }
 
     // ==========================================
