@@ -385,10 +385,13 @@ async function refreshClass(){
  catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
  if(state.tab==="ringkasan")renderSummary();else setTab(state.tab);
 }
+let authCheckStarted=false;
 onAuthStateChanged(auth,async user=>{
+ if(authCheckStarted)return;
+ authCheckStarted=true;
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
  state.user=user;
- // Tampilkan identitas dari sesi autentikasi lebih dahulu, jangan menunggu profil Firestore.
+ // Identitas sesi ditampilkan langsung, sebelum validasi profil Firestore.
  $("accountInfo").textContent=user.email||"Akun terhubung";
  try{
   const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
@@ -398,6 +401,10 @@ onAuthStateChanged(auth,async user=>{
   if(status&&status!=="aktif")throw new Error("Akun tidak aktif.");
   if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
   $("accountInfo").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
+  // Seperti Dashboard Guru: setelah profil valid, tampilkan status siap lebih dahulu,
+  // lalu lanjutkan pemuatan kelas tanpa menahan tampilan autentikasi.
+  $("classSelect").disabled=true;
+  $("tabContent").innerHTML=empty("Akun terverifikasi","Mengambil daftar kelas yang ditugaskan…","fa-circle-notch fa-spin");
   await loadClasses();
  }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
 });
