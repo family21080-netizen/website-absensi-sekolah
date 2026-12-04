@@ -775,8 +775,8 @@
             </div>
             <span class="stat-tag">Kehadiran</span>
           </div>
-          <h2>—</h2>
-          <p>Belum terhubung dengan data absensi</p>
+          <h2>Absensi</h2>
+          <p><a href="./absensi-saya.html">Lihat catatan kehadiran</a></p>
         </div>
 
       </section>
@@ -875,9 +875,9 @@
       <div class="notice">
         <i class="fa-solid fa-circle-info"></i>
         <p>
-          Modul absensi, jadwal, materi, dan tugas masih dalam tahap
-          pengembangan. Ruang Kelas hanya dapat dibuka oleh siswa yang
-          sudah memiliki keanggotaan kelas aktif.
+          Menu absensi, jadwal, materi, tugas, pengumpulan tugas, dan anggota
+          kelas terhubung ke data kelas yang sesuai. Data hanya dapat dibuka
+          setelah akun dan keanggotaan kelas siswa dinyatakan aktif.
         </p>
       </div>
 
@@ -1396,14 +1396,6 @@
     }
 
     overlay.addEventListener("click", tutupMenu);
-
-    document.querySelectorAll("[data-placeholder]").forEach(link => {
-      link.addEventListener("click", event => {
-        event.preventDefault();
-        tutupMenu();
-        alert("Menu ini masih dalam tahap pengembangan.");
-      });
-    });
 
     document.getElementById("profileMenuLink").addEventListener("click", event => {
       event.preventDefault();
