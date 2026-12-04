@@ -158,6 +158,27 @@ th {color:var(--muted);font-weight:bold}
 .message.error {display:block;background:#fff0f0;color:#b33}
 .message.success {display:block;background:#e9f8f0;color:#16734e}
 .empty {padding:25px;text-align:center;color:var(--muted)}
+.class-action-overlay {
+  position:fixed; inset:0; z-index:1000; display:none;
+  align-items:flex-end; justify-content:center;
+  padding:18px; background:rgba(15,29,50,.42);
+}
+.class-action-overlay.open {display:flex}
+.class-action-panel {
+  width:100%; max-width:460px; padding:22px;
+  border:1px solid var(--border); border-radius:18px;
+  background:#fff; box-shadow:0 18px 55px rgba(20,40,70,.22);
+  animation:panelIn .18s ease-out;
+}
+.class-action-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.class-action-head h2 {margin:0;font-size:18px}
+.class-action-detail {color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 18px}
+.class-action-buttons {display:flex;gap:10px}
+.class-action-buttons button {flex:1}
+.class-hold-cell {cursor:pointer;touch-action:pan-y}
+.class-hold-cell:active {background:#f5f8fd}
+@keyframes panelIn {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:801px) {.class-action-overlay {align-items:center}}
 .mobile-menu {display:none}
 @media(max-width:800px) {
   .sidebar {
@@ -269,6 +290,20 @@ th {color:var(--muted);font-weight:bold}
     </div>
   </section>
 </main>
+
+<div class="class-action-overlay" id="classActionOverlay" role="dialog" aria-modal="true" aria-labelledby="classActionTitle">
+  <section class="class-action-panel">
+    <div class="class-action-head">
+      <h2 id="classActionTitle">Tindakan Kelas</h2>
+      <button type="button" class="btn-secondary btn-small" id="closeClassAction" aria-label="Tutup panel"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="class-action-detail" id="classActionDetail">Pilih tindakan untuk kelas.</p>
+    <div class="class-action-buttons">
+      <button type="button" class="btn-secondary" id="cancelClassAction">Tutup</button>
+      <button type="button" class="btn-danger" id="panelDeleteClass"><i class="fa-solid fa-trash"></i> Hapus kelas</button>
+    </div>
+  </section>
+</div>
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
@@ -388,7 +423,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
+        <td class="class-hold-cell" data-class-hold="${safeText(item.id)}" title="Tekan dan tahan untuk membuka tindakan kelas"><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small><br><small style="color:var(--blue)">Tekan & tahan untuk tindakan</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -403,7 +438,6 @@ function renderClasses() {
               <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Ubah akses siswa">Akses siswa</button>
               <button class="btn-small btn-secondary" data-edit="${safeText(item.id)}"><i class="fa-solid fa-pen"></i></button>
               <button class="btn-small ${active ? "btn-danger" : ""}" data-toggle="${safeText(item.id)}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
-              ${isManager() ? `<button class="btn-small btn-danger" data-delete="${safeText(item.id)}" title="Hapus kelas"><i class="fa-solid fa-trash"></i> Hapus</button>` : ""}
             </div>
           ` : "-"}
         </td>
@@ -431,8 +465,26 @@ function renderClasses() {
     );
   });
 
-  document.querySelectorAll("[data-delete]").forEach(button => {
-    button.addEventListener("click", () => hapusKelas(button.dataset.delete, button));
+  // Tekan dan tahan nama kelas untuk membuka panel tindakan.
+  document.querySelectorAll("[data-class-hold]").forEach(cell => {
+    let holdTimer = null;
+    const openPanel = () => tampilkanPanelKelas(cell.dataset.classHold);
+    cell.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      holdTimer = window.setTimeout(openPanel, 600);
+    });
+    const clearHold = () => {
+      if (holdTimer !== null) window.clearTimeout(holdTimer);
+      holdTimer = null;
+    };
+    cell.addEventListener("pointerup", clearHold);
+    cell.addEventListener("pointercancel", clearHold);
+    cell.addEventListener("pointerleave", clearHold);
+    cell.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      clearHold();
+      openPanel();
+    });
   });
 }
 
@@ -627,6 +679,37 @@ async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
     if (button) button.disabled = false;
   }
 }
+
+function tutupPanelKelas() {
+  $("classActionOverlay").classList.remove("open");
+  $("panelDeleteClass").dataset.classId = "";
+}
+
+function tampilkanPanelKelas(id) {
+  const item = kelasData.find(x => x.id === id);
+  if (!item || !isManager()) return;
+  $("classActionTitle").textContent = "Tindakan Kelas";
+  $("classActionDetail").textContent =
+    (item.namaKelas || "Kelas tanpa nama") +
+    " · " + (Number(item.jumlahTerisi) || 0) + " siswa terdaftar. Tekan Hapus kelas untuk memulai pemeriksaan sebelum penghapusan.";
+  $("panelDeleteClass").dataset.classId = id;
+  $("panelDeleteClass").disabled = false;
+  $("classActionOverlay").classList.add("open");
+}
+
+$("closeClassAction").addEventListener("click", tutupPanelKelas);
+$("cancelClassAction").addEventListener("click", tutupPanelKelas);
+$("classActionOverlay").addEventListener("click", event => {
+  if (event.target === $("classActionOverlay")) tutupPanelKelas();
+});
+$("panelDeleteClass").addEventListener("click", async event => {
+  const id = event.currentTarget.dataset.classId;
+  if (!id) return;
+  event.currentTarget.disabled = true;
+  await hapusKelas(id, event.currentTarget);
+  if (!$("message").classList.contains("error")) tutupPanelKelas();
+  else event.currentTarget.disabled = false;
+});
 
 async function hapusKelas(id, button) {
   if (!isManager()) {
