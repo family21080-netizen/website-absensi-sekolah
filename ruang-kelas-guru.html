@@ -208,40 +208,196 @@ a{color:inherit;text-decoration:none}
  <footer class="footer">Sistem Absensi Sekolah · Ruang Kelas Guru</footer>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const sidebar=$("sidebar"),overlay=$("overlay"),content=$("tabContent");
- function toast(message){const box=$("toast");box.textContent=message;box.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>box.classList.remove("show"),3200);}
- function closeMenu(){sidebar.classList.remove("open");overlay.classList.remove("show");}
- $("menuButton").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
- overlay.addEventListener("click",closeMenu);
- document.querySelectorAll("#sidebar a").forEach(a=>a.addEventListener("click",closeMenu));
- document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();closeMenu();toast("Menu ini belum tersedia.");}));
- const templates={
-  ringkasan:'<div class="section-intro"><h3>Ringkasan Kelas</h3><p>Ringkasan aktivitas dan akses cepat untuk mengelola kelas.</p></div><div class="quick-actions"><button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button><button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button><button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button></div><div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>Menunggu koneksi Tahap 2</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>Menunggu koneksi Tahap 2</strong></div><div class="info-card"><span>Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div><div class="info-card"><span>Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div></div><div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi. Data akan disambungkan pada Tahap 2.</div>',
-  materi:'<div class="section-intro"><h3>Materi Pembelajaran</h3><p>Bagikan materi melalui tautan Google Drive. Thumbnail dapat ditambahkan sebagai pilihan.</p></div><form id="materialForm"><div class="form-grid"><div class="field full"><label for="materialTitle">Judul materi</label><input id="materialTitle" required placeholder="Contoh: Dasar jaringan komputer"></div><div class="field full"><label for="materialDescription">Deskripsi</label><textarea id="materialDescription" placeholder="Tuliskan keterangan materi"></textarea></div><div class="field full"><label for="materialLink">Link Google Drive</label><input id="materialLink" type="url" placeholder="https://drive.google.com/..." required></div><div class="field"><label for="materialType">Jenis file</label><select id="materialType"><option>Dokumen</option><option>PDF</option><option>Video</option><option>Presentasi</option><option>Lainnya</option></select></div><div class="field"><label for="materialThumb">Link thumbnail (opsional)</label><input id="materialThumb" type="url" placeholder="https://..."></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-cloud-arrow-up"></i>Simpan Materi</button></div><p class="form-note">Form sudah disiapkan. Proses penyimpanan dan integrasi Drive diaktifkan pada Tahap 2.</p></form><div class="record-list" id="materialList"><div class="empty-state"><i class="fa-solid fa-book-open"></i><h4>Daftar Materi</h4><p>Materi dari Firestore akan ditampilkan di bagian ini pada Tahap 2.</p></div></div>',
-  tugas:'<div class="section-intro"><h3>Pengelolaan Tugas</h3><p>Buat tugas untuk kelas terpilih dan tentukan batas pengumpulan.</p></div><form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required placeholder="Masukkan judul tugas"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required placeholder="Jelaskan tugas yang harus dikerjakan siswa"></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field"><label for="taskLink">Link lampiran (opsional)</label><input id="taskLink" type="url" placeholder="https://..."></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-paper-plane"></i>Terbitkan Tugas</button></div><p class="form-note">Penyimpanan tugas dan status pengumpulan siswa dihubungkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-file-pen"></i><h4>Daftar Tugas</h4><p>Daftar tugas dan pengumpulan akan dimuat dari Firestore pada Tahap 2.</p></div>',
-  jadwal:'<div class="section-intro"><h3>Jadwal Pelajaran</h3><p>Atur hari, mata pelajaran, dan waktu pembelajaran kelas.</p></div><form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required placeholder="Nama mata pelajaran"></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" placeholder="Nama ruang (opsional)"></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-calendar-plus"></i>Simpan Jadwal</button></div><p class="form-note">Penyimpanan jadwal dan pemeriksaan bentrok waktu diaktifkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-calendar-days"></i><h4>Jadwal Kelas</h4><p>Jadwal tersimpan akan ditampilkan di sini setelah terhubung ke Firestore.</p></div>',
-  pengumuman:'<div class="section-intro"><h3>Pengumuman Kelas</h3><p>Kirim informasi penting kepada seluruh siswa di kelas yang dipilih.</p></div><form id="announcementForm"><div class="form-grid"><div class="field full"><label for="announcementTitle">Judul pengumuman</label><input id="announcementTitle" required placeholder="Contoh: Perubahan jadwal pelajaran"></div><div class="field full"><label for="announcementText">Isi pengumuman</label><textarea id="announcementText" required placeholder="Tulis informasi untuk siswa"></textarea></div><div class="field"><label for="announcementType">Jenis pengumuman</label><select id="announcementType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div></div><div class="form-actions"><button class="btn primary" type="submit"><i class="fa-solid fa-bullhorn"></i>Kirim Pengumuman</button></div><p class="form-note">Pengumuman belum dikirim pada tahap ini. Pengiriman ke Firestore diaktifkan pada Tahap 2.</p></form><div class="empty-state"><i class="fa-solid fa-bullhorn"></i><h4>Riwayat Pengumuman</h4><p>Pengumuman yang sudah diterbitkan akan muncul di sini setelah integrasi.</p></div>',
-  anggota:'<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar siswa aktif dalam kelas yang dipilih.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama siswa..."></div><span class="status pending">Menunggu data</span></div><div id="memberList" class="member-list"><div class="empty-state"><i class="fa-solid fa-users"></i><h4>Daftar Siswa</h4><p>Data anggota aktif akan dimuat dari profil anggota kelas pada Tahap 2.</p></div></div>',
-  status:'<div class="section-intro"><h3>Status Kehadiran Siswa</h3><p>Pantau rekap kehadiran siswa berdasarkan catatan absensi yang tersimpan.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="attendanceSearch" type="search" placeholder="Cari nama siswa..."></div><div class="field" style="min-width:0;flex:0 1 170px"><select class="filter" id="attendancePeriod" aria-label="Periode rekap"><option value="month">Bulan ini</option><option value="semester">Semester ini</option><option value="all">Semua riwayat</option></select></div></div><div class="attendance-summary"><div class="attendance-chip"><span>Hadir</span><strong>—</strong></div><div class="attendance-chip"><span>Sakit</span><strong>—</strong></div><div class="attendance-chip"><span>Izin</span><strong>—</strong></div><div class="attendance-chip"><span>Alpa</span><strong>—</strong></div></div><div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5"><div class="empty-state"><i class="fa-solid fa-clipboard-check"></i><h4>Rekap Belum Terhubung</h4><p>Angka dan status akan dihitung dari dokumen absensi sebenarnya pada Tahap 2. Tidak ada data contoh yang ditampilkan.</p></div></td></tr></tbody></table></div><div class="notice"><i class="fa-solid fa-shield-halved"></i>Status kehadiran hanya ditampilkan berdasarkan catatan absensi Firestore yang dapat diakses akun Guru. Tahap 2 akan memeriksa aturan akses sebelum mengaktifkan pembacaan.</div>'
- };
- function bindForms(){
-  content.querySelectorAll("form").forEach(form=>form.addEventListener("submit",e=>{e.preventDefault();toast("Form siap. Penyimpanan akan diaktifkan pada Tahap 2.");}));
-  content.querySelectorAll("[data-open-tab]").forEach(btn=>btn.addEventListener("click",()=>activate(btn.dataset.openTab)));
-  const memberSearch=$("memberSearch");if(memberSearch)memberSearch.addEventListener("input",()=>toast("Pencarian siswa aktif setelah data anggota dimuat pada Tahap 2."));
-  const attendanceSearch=$("attendanceSearch");if(attendanceSearch)attendanceSearch.addEventListener("input",()=>toast("Pencarian status aktif setelah data absensi dimuat pada Tahap 2."));
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {
+ collection,doc,getDoc,getDocs,addDoc,query,where,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const $=id=>document.getElementById(id);
+const kelasRef=collection(db,"sekolah","utama","kelas");
+const materiRef=collection(db,"materi");
+const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],attendance:[],tab:"ringkasan"};
+const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
+const isTeacher=()=>state.roles.includes("guru");
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+const show=(msg,type="info")=>{const el=$("toast");el.textContent=msg;el.style.background=type==="error"?"#8d3030":type==="success"?"#176b56":"#233a5b";el.classList.add("show");clearTimeout(show.timer);show.timer=setTimeout(()=>el.classList.remove("show"),4200);};
+const dateText=v=>{let d=v?.toDate?.()||(v instanceof Date?v:(typeof v==="string"||typeof v==="number"?new Date(v):null));return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d):"—";};
+const timeText=v=>{if(!v)return "—";if(typeof v==="string")return v;if(v?.toDate)return dateText(v);return String(v);};
+const selectedClass=()=>state.classes.find(x=>x.id===state.classId)||null;
+const empty=(title,desc,icon="fa-folder-open")=>'<div class="empty-state"><i class="fa-solid '+icon+'"></i><h4>'+safe(title)+'</h4><p>'+safe(desc)+'</p></div>';
+function closeMenu(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show");}
+$("menuButton").addEventListener("click",()=>{$("sidebar").classList.add("open");$("overlay").classList.add("show");});
+$("overlay").addEventListener("click",closeMenu);
+document.querySelectorAll("#sidebar a").forEach(a=>a.addEventListener("click",closeMenu));
+document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();closeMenu();show("Menu ini belum tersedia.");}));
+function setTab(tab){
+ state.tab=tab;
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(tab==="ringkasan")renderSummary();
+ if(tab==="materi")loadMaterials();
+ if(tab==="tugas")loadTasks();
+ if(tab==="jadwal")loadSchedule();
+ if(tab==="pengumuman")loadAnnouncements();
+ if(tab==="anggota")loadMembers();
+ if(tab==="status")loadAttendance();
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+function setStats(){ $("statStudents").textContent=state.members.length?String(state.members.length):"0"; }
+function renderSummary(){
+ const c=selectedClass();
+ $("tabContent").innerHTML='<div class="section-intro"><h3>Ringkasan Kelas</h3><p>Data kelas dimuat langsung dari Firestore.</p></div>'+
+ '<div class="quick-actions"><button class="quick-action" data-open-tab="materi"><i class="fa-solid fa-cloud-arrow-up"></i><span><strong>Tambah Materi</strong><small>Bagikan tautan Google Drive</small></span></button><button class="quick-action" data-open-tab="tugas"><i class="fa-solid fa-file-circle-plus"></i><span><strong>Buat Tugas</strong><small>Atur instruksi dan tenggat</small></span></button><button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button></div>'+
+ '<div class="info-grid"><div class="info-card"><span>Kelas terpilih</span><strong>'+safe(c?.namaKelas||"Belum ada kelas")+'</strong></div><div class="info-card"><span>Guru Pengampu</span><strong>'+safe(c?.guruPengampuNama||c?.namaGuru||state.profile?.namaLengkap||"Belum ditentukan")+'</strong></div><div class="info-card"><span>Status Kelas</span><strong>'+safe(c?.statusKelas||"—")+'</strong></div><div class="info-card"><span>Jumlah anggota aktif</span><strong>'+state.members.length+' siswa</strong></div></div>'+
+ '<div class="notice"><i class="fa-solid fa-circle-info"></i>Data diambil berdasarkan kelas yang ditugaskan kepada akun ini. Status kehadiran dihitung dari dokumen absensi yang tersimpan.</div>';
+ bindQuickActions();
+}
+function bindQuickActions(){document.querySelectorAll("[data-open-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.openTab)));}
+async function getClassDocs(name){
+ if(!state.classId)throw new Error("Pilih kelas terlebih dahulu.");
+ const snap=await getDocs(query(collection(db,name),where("idKelas","==",state.classId)));
+ return snap.docs.map(d=>({id:d.id,...d.data()}));
+}
+function renderRecords(items,kind){
+ if(!items.length)return empty("Belum ada data","Belum ada data untuk kelas ini.");
+ const c=selectedClass();
+ const html=items.map(x=>{
+  let title="",desc="",meta=[];
+  if(kind==="materi"){title=x.judulMateri||x.namaFile||"Materi";desc=x.deskripsi||"";meta=[x.jenisFile||"Berkas",dateText(x.dibuatPada)];}
+  if(kind==="tugas"){title=x.judulTugas||"Tugas";desc=x.deskripsiTugas||"";meta=["Batas: "+dateText(x.batasPengumpulan),x.statusTugas||""]; }
+  if(kind==="jadwal"){title=x.namaMataPelajaran||"Mata pelajaran";desc=(x.Hari||"Hari belum ditentukan")+" · "+timeText(x.jamMulai)+"–"+timeText(x.jamSelesai);meta=[x.ruangKelas||c?.namaKelas||""]; }
+  if(kind==="pengumuman"){title=x.Judul_pengumuman||x.judulPengumuman||"Pengumuman";desc=x.isiPengumuman||"";meta=[x.statusPengumuman||"Informasi",dateText(x.dibuatPada)];}
+  const link=kind==="materi"?x.fileMateri:kind==="tugas"?x.fileTugas:"";
+  const safeLink=validWebUrl(link)?'<a class="btn outline" href="'+safe(link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a>':"";
+  return '<article class="record-card"><div class="record-head"><div class="record-title">'+safe(title)+'</div></div><div class="record-description">'+safe(desc)+'</div><div class="record-meta">'+meta.filter(Boolean).map(v=>'<span>'+safe(v)+'</span>').join("")+'</div>'+safeLink+'</article>';
+ }).join("");
+ $("tabContent").innerHTML='<div class="record-list">'+html+'</div>';
+}
+function validWebUrl(v){try{const u=new URL(String(v||""));return u.protocol==="https:";}catch{return false;}}
+function formShell(title,desc,form,items){$("tabContent").innerHTML='<div class="section-intro"><h3>'+title+'</h3><p>'+desc+'</p></div>'+form+'<div class="record-list" id="loadedRecords" style="margin-top:16px">'+(items||empty("Memuat data","Data akan dimuat dari Firestore."))+'</div>';}
+async function loadMaterials(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas untuk melihat materi.");return;}
+ const form='<form id="materialForm"><div class="form-grid"><div class="field full"><label for="materialTitle">Judul materi</label><input id="materialTitle" required maxlength="160"></div><div class="field full"><label for="materialDescription">Deskripsi</label><textarea id="materialDescription"></textarea></div><div class="field full"><label for="materialLink">Link file Google Drive / Docs</label><input id="materialLink" type="url" required placeholder="https://drive.google.com/..."></div><div class="field"><label for="materialType">Jenis file</label><select id="materialType"><option>Dokumen</option><option>PDF</option><option>Video</option><option>Presentasi</option><option>Lainnya</option></select></div><div class="field"><label for="materialThumb">Thumbnail (opsional)</label><input id="materialThumb" type="url"></div></div><div class="form-actions"><button class="btn primary" id="materialSave" type="submit">Simpan Materi</button></div><p class="form-note">Materi disimpan di koleksi materi. Pengunggahan file tetap dilakukan melalui Google Drive.</p></form>';
+ formShell("Materi Pembelajaran","Tambah dan lihat materi untuk "+safe(c.namaKelas)+".",form,empty("Memuat materi",""));
+ try{const data=await getClassDocs("materi");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulMateri||x.namaFile||"Materi")+'</div><div class="record-description">'+safe(x.deskripsi||"")+'</div><div class="record-meta"><span>'+safe(x.jenisFile||"Berkas")+'</span><span>'+dateText(x.dibuatPada)+'</span></div>'+(validWebUrl(x.fileMateri)?'<a class="btn outline" href="'+safe(x.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka di Drive</a>':"")+'</article>').join(""):empty("Belum ada materi","Belum ada materi di kelas ini.");}
+ catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat materi",e.code||e.message,"fa-triangle-exclamation");}
+ $("materialForm").addEventListener("submit",async e=>{
+  e.preventDefault();const btn=$("materialSave");btn.disabled=true;
+  const title=$("materialTitle").value.trim(),link=$("materialLink").value.trim(),thumb=$("materialThumb").value.trim();
+  if(!validWebUrl(link)){show("Gunakan tautan HTTPS yang valid.","error");btn.disabled=false;return;}
+  if(thumb&&!validWebUrl(thumb)){show("Thumbnail harus berupa tautan HTTPS.","error");btn.disabled=false;return;}
+  try{await addDoc(materiRef,{idKelas:state.classId,judulMateri:title,deskripsi:$("materialDescription").value.trim(),statusMateri:"aktif",namaFile:title,jenisFile:$("materialType").value,mimeType:"",ukuranFile:0,fileMateri:link,driveFileId:"",driveFolderId:"",thumbnailMateri:thumb,diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});show("Materi berhasil disimpan.","success");await loadMaterials();}
+  catch(err){console.error(err);show("Gagal menyimpan materi: "+(err.code||err.message),"error");}finally{btn.disabled=false;}
+ });
+}
+async function loadTasks(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ const form='<form id="taskForm"><div class="form-grid"><div class="field full"><label for="taskTitle">Judul tugas</label><input id="taskTitle" required maxlength="160"></div><div class="field full"><label for="taskDescription">Instruksi tugas</label><textarea id="taskDescription" required></textarea></div><div class="field"><label for="taskDeadline">Batas pengumpulan</label><input id="taskDeadline" type="datetime-local" required></div><div class="field"><label for="taskLink">Link lampiran (opsional)</label><input id="taskLink" type="url"></div></div><div class="form-actions"><button class="btn primary" id="taskSave" type="submit">Terbitkan Tugas</button></div></form>';
+ formShell("Pengelolaan Tugas","Buat tugas untuk "+safe(c.namaKelas)+".",form,empty("Memuat tugas",""));
+ try{const data=await getClassDocs("tugas");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.judulTugas||"Tugas")+'</div><div class="record-description">'+safe(x.deskripsiTugas||"")+'</div><div class="record-meta"><span>Batas: '+dateText(x.batasPengumpulan)+'</span><span>'+safe(x.statusTugas||"")+'</span></div>'+(validWebUrl(x.fileTugas)?'<a class="btn outline" href="'+safe(x.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a>':"")+'</article>').join(""):empty("Belum ada tugas","Belum ada tugas untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat tugas",e.code||e.message,"fa-triangle-exclamation");}
+ $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("taskSave");btn.disabled=true;const link=$("taskLink").value.trim();if(link&&!validWebUrl(link)){show("Link lampiran harus HTTPS.","error");btn.disabled=false;return;}try{await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas:$("taskTitle").value.trim(),deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});show("Tugas berhasil diterbitkan.","success");await loadTasks();}catch(err){show("Gagal menerbitkan tugas: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
+}
+async function loadSchedule(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ const form='<form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" value="'+safe(c.namaKelas)+'"></div></div><div class="form-actions"><button class="btn primary" id="scheduleSave" type="submit">Simpan Jadwal</button></div></form>';
+ formShell("Jadwal Pelajaran","Atur jadwal kelas "+safe(c.namaKelas)+".",form,empty("Memuat jadwal",""));
+ try{const data=await getClassDocs("jadwalPelajaran");const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));$("loadedRecords").innerHTML=data.length?data.map(x=>'<article class="record-card"><div class="record-title">'+safe(x.namaMataPelajaran||"Mata pelajaran")+'</div><div class="record-meta"><span>'+safe(x.Hari||"—")+'</span><span>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—")+'</span><span>'+safe(x.ruangKelas||c.namaKelas)+'</span></div></article>').join(""):empty("Belum ada jadwal","Jadwal kelas belum tersedia.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat jadwal",e.code||e.message,"fa-triangle-exclamation");}
+ $("scheduleForm").addEventListener("submit",async e=>{e.preventDefault();const start=$("scheduleStart").value,end=$("scheduleEnd").value;if(end<=start){show("Jam selesai harus setelah jam mulai.","error");return;}const btn=$("scheduleSave");btn.disabled=true;try{await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,Hari:$("scheduleDay").value,namaMataPelajaran:$("scheduleSubject").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});show("Jadwal berhasil disimpan.","success");await loadSchedule();}catch(err){show("Gagal menyimpan jadwal: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
+}
+async function loadAnnouncements(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ const form='<form id="announcementForm"><div class="form-grid"><div class="field full"><label for="announcementTitle">Judul pengumuman</label><input id="announcementTitle" required maxlength="160"></div><div class="field full"><label for="announcementText">Isi pengumuman</label><textarea id="announcementText" required></textarea></div><div class="field"><label for="announcementType">Jenis</label><select id="announcementType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div></div><div class="form-actions"><button class="btn primary" id="announcementSave" type="submit">Kirim Pengumuman</button></div></form>';
+ formShell("Pengumuman Kelas","Kirim informasi untuk siswa "+safe(c.namaKelas)+".",form,empty("Memuat pengumuman",""));
+ try{const data=await getClassDocs("pengumuman");$("loadedRecords").innerHTML=data.length?data.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0)).map(x=>'<article class="record-card"><div class="record-title">'+safe(x.Judul_pengumuman||x.judulPengumuman||"Pengumuman")+'</div><div class="record-description">'+safe(x.isiPengumuman||"")+'</div><div class="record-meta"><span>'+safe(x.statusPengumuman||"Informasi")+'</span><span>'+dateText(x.dibuatPada)+'</span></div></article>').join(""):empty("Belum ada pengumuman","Belum ada pengumuman untuk kelas ini.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat pengumuman",e.code||e.message,"fa-triangle-exclamation");}
+ $("announcementForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("announcementSave");btn.disabled=true;try{const title=$("announcementTitle").value.trim();await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});show("Pengumuman berhasil dikirim.","success");await loadAnnouncements();}catch(err){show("Gagal mengirim pengumuman: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
+}
+async function loadMembers(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ $("tabContent").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar siswa aktif kelas '+safe(c.namaKelas)+'.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama siswa..."></div></div><div id="memberResults" class="member-list">'+empty("Memuat anggota","")+'</div>';
+ try{
+  let snap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));
+  let list=snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(!list.length){snap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));list=snap.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"}));}
+  list.sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));state.members=list;setStats();
+  const render=()=>{const q=$("memberSearch").value.trim().toLocaleLowerCase("id");const found=list.filter(x=>String(x.namaLengkap||"").toLocaleLowerCase("id").includes(q));$("memberResults").innerHTML=found.length?found.map(x=>'<div class="member-card"><div class="avatar">'+(x.fotoProfil?'<img src="'+safe(x.fotoProfil)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<i class="fa-solid fa-user"></i>')+'</div><div class="member-info"><strong>'+safe(x.namaLengkap||"Siswa")+'</strong><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span></div><span class="member-status">Aktif</span></div>').join(""):empty("Siswa tidak ditemukan","Tidak ada nama yang cocok.");};
+  render();$("memberSearch").addEventListener("input",render);
+ }catch(e){$("memberResults").innerHTML=empty("Gagal memuat anggota",e.code||e.message,"fa-triangle-exclamation");}
+}
+function pick(obj,keys){for(const k of keys){if(obj[k]!==undefined&&obj[k]!==null&&obj[k]!=="")return obj[k];}return "";}
+function normStatus(v){const s=String(v||"").trim().toLowerCase();if(["hadir","h","present"].includes(s))return "Hadir";if(["sakit","s"].includes(s))return "Sakit";if(["izin","i"].includes(s))return "Izin";if(["alpa","alpha","a","tidak hadir"].includes(s))return "Alpa";return s?String(v):"Belum diketahui";}
+async function loadAttendance(){
+ const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
+ $("tabContent").innerHTML='<div class="section-intro"><h3>Status Kehadiran Siswa</h3><p>Catatan yang ditampilkan berasal dari koleksi absensi Firestore kelas '+safe(c.namaKelas)+'.</p></div><div id="attendanceData">'+empty("Memuat catatan absensi","")+'</div>';
+ try{
+  const [membersSnap,absSnap]=await Promise.all([
+   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif"))),
+   getDocs(query(collection(db,"absensi"),where("idKelas","==",state.classId)))
+  ]);
+  let members=membersSnap.docs.map(d=>({id:d.id,...d.data()}));
+  if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"}));}
+  state.members=members;setStats();
+  const records=absSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const statusKey=["statusKehadiran","statusAbsensi","status","kehadiran"].find(k=>records.some(r=>r[k]!==undefined));
+  const uidKey=["uidSiswa","idSiswa","siswaUid","uid"].find(k=>records.some(r=>r[k]!==undefined));
+  const nameKey=["namaSiswa","namaLengkap","nama"].find(k=>records.some(r=>r[k]!==undefined));
+  if(records.length&&!statusKey){
+   $("attendanceData").innerHTML=empty("Catatan ditemukan, format status belum dikenali","Ada "+records.length+" dokumen absensi untuk kelas ini, tetapi tidak ditemukan field status yang dapat dipastikan. Tidak ada angka rekap yang akan ditebak. Perlu penyesuaian setelah format dokumen absensi diperiksa.","fa-circle-info");return;
+  }
+  const counts=new Map(members.map(m=>[m.uid||m.id||m.idSiswa,{nama:m.namaLengkap||m.namaSiswa||"Siswa",Hadir:0,Sakit:0,Izin:0,Alpa:0}]));
+  const totals={Hadir:0,Sakit:0,Izin:0,Alpa:0};
+  records.forEach(r=>{const st=normStatus(r[statusKey]);if(totals[st]!==undefined)totals[st]++;const key=uidKey?r[uidKey]:"";const row=counts.get(key);if(row&&row[st]!==undefined)row[st]++;});
+  const summary='<div class="attendance-summary">'+["Hadir","Sakit","Izin","Alpa"].map(k=>'<div class="attendance-chip"><span>'+k+'</span><strong>'+totals[k]+'</strong></div>').join("")+'</div>';
+  const rows=[...counts.values()].map(x=>'<tr><td>'+safe(x.nama)+'</td><td>'+x.Hadir+'</td><td>'+x.Sakit+'</td><td>'+x.Izin+'</td><td>'+x.Alpa+'</td></tr>').join("");
+  const unlinked=!uidKey?'<div class="notice">Dokumen absensi belum memiliki penanda UID siswa yang dikenali. Rekap total kelas tersedia, tetapi rekap per siswa tidak dapat dipetakan dengan aman.</div>':"";
+  $("attendanceData").innerHTML=summary+'<div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">Belum ada anggota aktif.</td></tr>')+'</tbody></table></div>'+unlinked+'<p class="form-note">Sumber: '+records.length+' dokumen absensi Firestore. Data tidak dibuat otomatis.</p>';
+ }catch(e){$("attendanceData").innerHTML=empty("Gagal membaca absensi",e.code||e.message,"fa-triangle-exclamation");}
+}
+async function loadClasses(){
+ const docs=[];
+ if(manager()){const s=await getDocs(kelasRef);s.docs.forEach(d=>docs.push({id:d.id,...d.data()}));}
+ else{
+  const [a,b]=await Promise.all([getDocs(query(kelasRef,where("guruPengampu","==",state.user.uid))),getDocs(query(kelasRef,where("dibuatOleh","==",state.user.uid)))]);
+  [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
  }
- function activate(tab){
-  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
-  content.innerHTML=templates[tab]||templates.ringkasan;
-  bindForms();
-  content.scrollIntoView({behavior:"smooth",block:"nearest"});
- }
- document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>activate(btn.dataset.tab)));
- bindForms();
-})();
+ const map=new Map(docs.map(x=>[x.id,x]));
+ state.classes=[...map.values()].filter(c=>c.statusKelas!=="nonaktif");
+ const select=$("classSelect");
+ select.disabled=false;
+ select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
+ if(!state.classes.length){state.classId="";$("classTitle").textContent="Belum ada kelas";$("infoClass").textContent="Belum ada kelas";$("infoTeacher").textContent=state.profile.namaLengkap||"—";$("statStudents").textContent="0";$("statMaterials").textContent="0";$("statTasks").textContent="0";$("tabContent").innerHTML=empty("Kelas belum ditentukan","Akun ini belum memiliki kelas yang ditugaskan. Hubungi Pengelola untuk menetapkan kelas.");return;}
+ state.classId=state.classes[0].id;
+ select.value=state.classId;
+ select.addEventListener("change",async()=>{state.classId=select.value;await refreshClass();});
+ await refreshClass();
+}
+async function refreshClass(){
+ const c=selectedClass();if(!c)return;
+ $("classTitle").textContent=c.namaKelas||"Ruang Kelas";
+ $("infoClass").textContent=c.namaKelas||"—";
+ $("infoTeacher").textContent=c.guruPengampuNama||c.namaGuru||state.profile.namaLengkap||"Belum ditentukan";
+ $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
+ try{const [m,t,member]=await Promise.all([
+  getClassDocs("materi"),getClassDocs("tugas"),
+  getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")))
+ ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()}));if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()}));}if(state.members.length)setStats();}
+ catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
+ setTab(state.tab||"ringkasan");
+}
+onAuthStateChanged(auth,async user=>{
+ if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
+ state.user=user;
+ try{
+  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
+  if(!snap.exists())throw new Error("Profil pengguna tidak ditemukan.");
+  state.profile=snap.data();state.roles=Array.isArray(state.profile.peran)?state.profile.peran:[];
+  const status=String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase();
+  if(status&&status!=="aktif")throw new Error("Akun tidak aktif.");
+  if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
+  $("accountInfo").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
+  await loadClasses();
+ }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
+});
 </script>
 </body>
 </html>
