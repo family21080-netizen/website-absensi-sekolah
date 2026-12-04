@@ -15,7 +15,7 @@
 .layout{display:flex;min-height:100vh}.sidebar{width:245px;background:var(--navy);color:#fff;padding:25px 17px;flex-shrink:0}
 .brand{font-weight:800;font-size:16px;padding:0 8px 25px;border-bottom:1px solid #ffffff20}.brand i{margin-right:9px}
 .nav-label{font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:25px 10px 10px;font-weight:700}
-.nav a{display:flex;gap:12px;align-items:center;padding:12px;border-radius:9px;color:#d5e0ef;font-size:13px;margin:4px 0;text-decoration:none}.nav a.active,.nav a:hover{background:#294b78;color:white}.nav i{width:18px;text-align:center}
+.nav a,.nav-link{display:flex;gap:12px;align-items:center;padding:12px;border-radius:9px;color:#d5e0ef;font-size:13px;margin:4px 0;text-decoration:none}.nav a.active,.nav a:hover,.nav-link.active,.nav-link:hover{background:#294b78;color:white}.nav i,.nav-link i{width:18px;text-align:center}
 .main{flex:1;min-width:0;padding:30px;max-width:1450px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}
 h1{font-size:24px;margin:0 0 7px}.sub{font-size:12px;color:var(--muted)}.account{font-size:12px;background:#fff;border:1px solid var(--border);padding:11px 14px;border-radius:10px}
 .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:18px;align-items:start}
@@ -31,23 +31,25 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 .empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:12px;line-height:1.7}.empty i{font-size:25px;color:#a9c6ec;display:block;margin-bottom:10px}
 .statusline{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sidebar{width:210px}.main{padding:22px}}
-@media(max-width:680px){.layout{display:block}.sidebar{width:100%;padding:14px}.brand{padding:0 5px 12px}.nav-label{margin:12px 5px 5px}.nav{display:flex;overflow:auto;gap:5px}.nav a{white-space:nowrap;margin:0;padding:10px}.main{padding:18px 13px}.top{align-items:flex-start;flex-direction:column}h1{font-size:20px}.card{padding:17px}}
+@media(max-width:680px){.layout{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:270px;height:100vh;padding:22px 15px;z-index:1200;overflow-y:auto;transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:translateX(0)}.brand{padding:0 5px 18px}.nav-label{margin:18px 5px 8px}.nav{display:flex;flex-direction:column;overflow:visible;gap:4px}.nav a,.nav-link{white-space:normal;margin:0;padding:12px}.main{padding:18px 13px}.top{align-items:flex-start;flex-direction:column}h1{font-size:20px}.card{padding:17px}}
+.menu-toggle{display:none;border:0;background:#eaf1fb;color:var(--navy);border-radius:9px;padding:10px 12px;font-size:18px;cursor:pointer}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}.sidebar-overlay.show{display:block}
+@media(max-width:680px){.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
 </style>
 </head>
 <body>
-<div class="layout">
-<aside class="sidebar">
-  <div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div>
-  <div class="nav-label">PEMBELAJARAN</div>
-  <nav class="nav">
-    <a href="./dashboard-guru.html"><i class="fa-solid fa-house"></i>Dashboard Guru</a>
-    <a class="active" href="./kelola-materi.html"><i class="fa-solid fa-book-open"></i>Kelola Materi</a>
-    <a href="./ruang-kelas.html"><i class="fa-solid fa-door-open"></i>Ruang Kelas</a>
-    <a href="./kelola-kelas.html"><i class="fa-solid fa-users"></i>Manajemen Kelas</a>
-  </nav>
-</aside>
+<div class="layout">\n<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<aside class="sidebar" id="guruSidebar"><div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav-menu">
+<a href="./dashboard-guru.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+<a href="./ruang-kelas-guru.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
+<a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
+<a href="./kelola-materi.html" class="nav-link active"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
+<a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
+<a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
+<a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
+</nav><div class="nav-label">AKUN</div><nav class="nav-menu"><a href="#" class="nav-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
 <main class="main">
-  <header class="top"><div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah berkas melalui Google Drive, lalu tempelkan tautannya di sini.</p></div><div class="account" id="accountInfo">Memeriksa akun...</div></header>
+  <header class="top"><div style="display:flex;align-items:flex-start;gap:12px"><button class="menu-toggle" id="menuButton" type="button" aria-label="Buka menu Guru"><i class="fa-solid fa-bars"></i></button><div><h1>Kelola Materi Pembelajaran</h1><p class="sub">Unggah berkas melalui Google Drive, lalu tempelkan tautannya di sini.</p></div></div><div class="account" id="accountInfo">Memeriksa akun...</div></header>
   <div id="notice" class="notice"></div>
   <div class="grid">
     <section class="card">
@@ -167,6 +169,11 @@ $("refreshBtn").addEventListener("click",async()=>{
  try{await loadClasses();await loadMaterials();message("Daftar kelas dan materi diperbarui.","success");}
  catch(e){message(e.message);}
 });
+const guruSidebar=document.getElementById("guruSidebar"),sidebarOverlay=document.getElementById("sidebarOverlay");
+document.getElementById("menuButton")?.addEventListener("click",()=>{guruSidebar.classList.add("open");sidebarOverlay.classList.add("show");});
+function closeGuruSidebar(){guruSidebar.classList.remove("open");sidebarOverlay.classList.remove("show");}
+sidebarOverlay?.addEventListener("click",closeGuruSidebar);
+document.querySelectorAll("#guruSidebar a").forEach(link=>link.addEventListener("click",event=>{if(link.hasAttribute("data-placeholder")){event.preventDefault();alert("Menu ini belum tersedia.");}closeGuruSidebar();}));
 onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";message("Silakan login terlebih dahulu.");return;}
  userAktif=user;
