@@ -175,8 +175,8 @@ th {color:var(--muted);font-weight:bold}
 .class-action-detail {color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 18px}
 .class-action-buttons {display:flex;gap:10px}
 .class-action-buttons button {flex:1}
-.class-hold-cell {cursor:pointer;touch-action:pan-y}
-.class-hold-cell:active {background:#f5f8fd}
+.class-menu-button {width:36px;height:36px;padding:8px;background:#eaf0f8;color:var(--navy);border-radius:9px}
+.class-menu-button:active {background:#dce7f6}
 @keyframes panelIn {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:801px) {.class-action-overlay {align-items:center}}
 .mobile-menu {display:none}
@@ -298,9 +298,11 @@ th {color:var(--muted);font-weight:bold}
       <button type="button" class="btn-secondary btn-small" id="closeClassAction" aria-label="Tutup panel"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <p class="class-action-detail" id="classActionDetail">Pilih tindakan untuk kelas.</p>
-    <div class="class-action-buttons">
-      <button type="button" class="btn-secondary" id="cancelClassAction">Tutup</button>
+    <div style="display:grid;gap:10px">
+      <button type="button" class="btn-secondary" id="panelRenameClass"><i class="fa-solid fa-pen"></i> Ganti nama kelas</button>
+      <button type="button" class="btn-secondary" id="panelToggleClass"><i class="fa-solid fa-power-off"></i> Nonaktifkan kelas</button>
       <button type="button" class="btn-danger" id="panelDeleteClass"><i class="fa-solid fa-trash"></i> Hapus kelas</button>
+      <button type="button" class="btn-secondary" id="cancelClassAction">Tutup</button>
     </div>
   </section>
 </div>
@@ -423,7 +425,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td class="class-hold-cell" data-class-hold="${safeText(item.id)}" title="Tekan dan tahan untuk membuka tindakan kelas"><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small><br><small style="color:var(--blue)">Tekan & tahan untuk tindakan</small></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -436,8 +438,7 @@ function renderClasses() {
             <div class="actions">
               <button class="btn-small btn-secondary" data-drive="${safeText(item.id)}" title="Buat / hubungkan folder Drive"><i class="fa-brands fa-google-drive"></i></button>
               <button class="btn-small btn-secondary" data-access="${safeText(item.id)}" title="Ubah akses siswa">Akses siswa</button>
-              <button class="btn-small btn-secondary" data-edit="${safeText(item.id)}"><i class="fa-solid fa-pen"></i></button>
-              <button class="btn-small ${active ? "btn-danger" : ""}" data-toggle="${safeText(item.id)}">${active ? "Nonaktifkan" : "Aktifkan"}</button>
+              <button class="class-menu-button" data-class-menu="${safeText(item.id)}" aria-label="Tindakan kelas ${safeText(item.namaKelas || "")}" title="Tindakan kelas"><i class="fa-solid fa-ellipsis-vertical"></i></button>
             </div>
           ` : "-"}
         </td>
@@ -465,26 +466,10 @@ function renderClasses() {
     );
   });
 
-  // Tekan dan tahan nama kelas untuk membuka panel tindakan.
-  document.querySelectorAll("[data-class-hold]").forEach(cell => {
-    let holdTimer = null;
-    const openPanel = () => tampilkanPanelKelas(cell.dataset.classHold);
-    cell.addEventListener("pointerdown", event => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      holdTimer = window.setTimeout(openPanel, 600);
-    });
-    const clearHold = () => {
-      if (holdTimer !== null) window.clearTimeout(holdTimer);
-      holdTimer = null;
-    };
-    cell.addEventListener("pointerup", clearHold);
-    cell.addEventListener("pointercancel", clearHold);
-    cell.addEventListener("pointerleave", clearHold);
-    cell.addEventListener("contextmenu", event => {
-      event.preventDefault();
-      clearHold();
-      openPanel();
-    });
+  document.querySelectorAll("[data-class-menu]").forEach(button => {
+    button.addEventListener("click", () =>
+      tampilkanPanelKelas(button.dataset.classMenu)
+    );
   });
 }
 
@@ -682,18 +667,28 @@ async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
 
 function tutupPanelKelas() {
   $("classActionOverlay").classList.remove("open");
-  $("panelDeleteClass").dataset.classId = "";
+  ["panelDeleteClass","panelRenameClass","panelToggleClass"].forEach(id => {
+    $(id).dataset.classId = "";
+    $(id).disabled = false;
+  });
 }
 
 function tampilkanPanelKelas(id) {
   const item = kelasData.find(x => x.id === id);
-  if (!item || !isManager()) return;
+  if (!item || !canManage(item)) return;
+  const active = item.statusKelas === "aktif";
   $("classActionTitle").textContent = "Tindakan Kelas";
   $("classActionDetail").textContent =
     (item.namaKelas || "Kelas tanpa nama") +
-    " · " + (Number(item.jumlahTerisi) || 0) + " siswa terdaftar. Tekan Hapus kelas untuk memulai pemeriksaan sebelum penghapusan.";
-  $("panelDeleteClass").dataset.classId = id;
-  $("panelDeleteClass").disabled = false;
+    " · " + (Number(item.jumlahTerisi) || 0) + " siswa · Status: " + (active ? "Aktif" : "Nonaktif");
+  ["panelDeleteClass","panelRenameClass","panelToggleClass"].forEach(buttonId => {
+    $(buttonId).dataset.classId = id;
+    $(buttonId).disabled = false;
+  });
+  $("panelDeleteClass").style.display = isManager() ? "" : "none";
+  $("panelToggleClass").innerHTML = active
+    ? '<i class="fa-solid fa-power-off"></i> Nonaktifkan kelas'
+    : '<i class="fa-solid fa-circle-check"></i> Aktifkan kelas';
   $("classActionOverlay").classList.add("open");
 }
 
@@ -701,6 +696,17 @@ $("closeClassAction").addEventListener("click", tutupPanelKelas);
 $("cancelClassAction").addEventListener("click", tutupPanelKelas);
 $("classActionOverlay").addEventListener("click", event => {
   if (event.target === $("classActionOverlay")) tutupPanelKelas();
+});
+$("panelRenameClass").addEventListener("click", () => {
+  const id = $("panelRenameClass").dataset.classId;
+  tutupPanelKelas();
+  startEdit(id);
+});
+$("panelToggleClass").addEventListener("click", async () => {
+  const id = $("panelToggleClass").dataset.classId;
+  if (!id) return;
+  tutupPanelKelas();
+  await toggleStatus(id);
 });
 $("panelDeleteClass").addEventListener("click", async event => {
   const id = event.currentTarget.dataset.classId;
