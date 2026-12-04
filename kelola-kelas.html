@@ -41,7 +41,7 @@ body {
   font-weight:bold;
   margin:0 0 35px 8px;
 }
-.sidebar a {
+.sidebar a, .sidebar-link {
   display:flex;
   gap:12px;
   align-items:center;
@@ -52,7 +52,7 @@ body {
   border-radius:9px;
   font-size:14px;
 }
-.sidebar a.active,.sidebar a:hover {
+.sidebar a.active,.sidebar a:hover,.sidebar-link.active,.sidebar-link:hover {
   background:#29446d;
   color:white;
 }
@@ -233,7 +233,9 @@ th {color:var(--muted);font-weight:bold}
 .info-actions button {flex:1}
 @keyframes panelIn {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:801px) {.class-action-overlay {align-items:center}}
-.mobile-menu {display:none}
+.mobile-menu {display:none;border:0;background:#eaf0f8;color:var(--navy);border-radius:9px;padding:10px 12px;font-size:18px;cursor:pointer}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}
+.sidebar-overlay.show{display:block}
 @media(max-width:800px) {
   .sidebar {
     position:static;
@@ -259,11 +261,15 @@ th {color:var(--muted);font-weight:bold}
 
 <body>
 
-<aside class="sidebar">
-  <div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div>
-  <a href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
-  <a class="active" href="kelola-kelas.html"><i class="fa-solid fa-door-open"></i> Manajemen Kelas</a>
-</aside>
+<aside class="sidebar" id="guruSidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav">
+<a href="./dashboard-guru.html" class="sidebar-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+<a href="./ruang-kelas-guru.html" class="sidebar-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
+<a href="./kelola-kelas.html" class="sidebar-link active"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
+<a href="./kelola-materi.html" class="sidebar-link"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
+<a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
+<a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
+<a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
+</nav><div class="nav-label">AKUN</div><nav class="nav"><a href="#" class="sidebar-link" data-placeholder><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
 
 <main class="main">
   <div class="top">
@@ -1031,6 +1037,14 @@ async function toggleStatus(id) {
     showMessage("Gagal mengubah status: " + error.message);
   }
 }
+
+const guruSidebar=document.getElementById("guruSidebar");
+const sidebarOverlay=document.getElementById("sidebarOverlay");
+document.getElementById("menuButton")?.addEventListener("click",()=>{guruSidebar.classList.add("open");sidebarOverlay.classList.add("show");});
+function closeGuruSidebar(){guruSidebar.classList.remove("open");sidebarOverlay.classList.remove("show");}
+sidebarOverlay?.addEventListener("click",closeGuruSidebar);
+document.querySelectorAll("[data-placeholder]").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();closeGuruSidebar();alert("Menu ini belum tersedia.");}));
+document.querySelectorAll("#guruSidebar a").forEach(link=>link.addEventListener("click",closeGuruSidebar));
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
