@@ -561,7 +561,7 @@
             </div>
             <span class="stat-tag">Absensi</span>
           </div>
-          <h2>—</h2>
+          <h2 id="teacherAttendanceCount">—</h2>
           <p>Catatan kehadiran</p>
         </div>
 
@@ -572,7 +572,7 @@
             </div>
             <span class="stat-tag">Materi</span>
           </div>
-          <h2>—</h2>
+          <h2 id="teacherMaterialCount">—</h2>
           <p>Materi pembelajaran</p>
         </div>
 
@@ -583,7 +583,7 @@
             </div>
             <span class="stat-tag">Tugas</span>
           </div>
-          <h2>—</h2>
+          <h2 id="teacherTaskCount">—</h2>
           <p>Tugas yang diberikan</p>
         </div>
       </section>
@@ -764,6 +764,23 @@
         kelas.sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
         document.getElementById("teacherClassCount").textContent = kelas.length;
         summary.textContent = kelas.length + " kelas aktif";
+        const hitung = async namaKoleksi => {
+          try {
+            const snapshots = await Promise.all(kelas.map(k =>
+              getDocs(query(collection(db, namaKoleksi), where("idKelas", "==", k.id)))
+            ));
+            return snapshots.reduce((total, item) => total + item.size, 0);
+          } catch (error) {
+            console.warn("Ringkasan "+namaKoleksi+" belum dapat dibaca:", error);
+            return null;
+          }
+        };
+        const [jumlahAbsensi, jumlahMateri, jumlahTugas] = await Promise.all([
+          hitung("absensi"), hitung("materi"), hitung("tugas")
+        ]);
+        document.getElementById("teacherAttendanceCount").textContent = jumlahAbsensi === null ? "—" : jumlahAbsensi;
+        document.getElementById("teacherMaterialCount").textContent = jumlahMateri === null ? "—" : jumlahMateri;
+        document.getElementById("teacherTaskCount").textContent = jumlahTugas === null ? "—" : jumlahTugas;
         if (!kelas.length) {
           list.textContent = "Belum ada kelas aktif yang ditugaskan ke akun ini. Minta Pengelola memeriksa kembali penugasan Guru.";
           return;
