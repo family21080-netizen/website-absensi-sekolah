@@ -69,7 +69,7 @@ async function saveAttendance(member,status){
  if(!member.uid)throw new Error("UID siswa tidak ditemukan. Periksa pemetaan anggota kelas.");
  if(!["Hadir","Alpa","Sakit","Izin"].includes(status))throw new Error("Status absensi tidak valid.");
  const date=localDateKey(),ref=doc(db,"absensi",attendanceId(member.uid));
- const existing=state.attendanceRows?.find(r=>String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
+ const existing=state.attendanceRows?.find(r=>String(r.tanggal||"")===date&&String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
  const data={idKelas:state.classId,uidSiswa:member.uid,namaSiswa:member.namaLengkap||member.namaSiswa||"Siswa",nomorAbsen:Number(member.nomorAbsen)||0,tanggal:date,statusKehadiran:status,diambilOleh:state.user.uid,namaGuru:state.profile?.namaLengkap||state.user.email||"Guru"};
  if(existing)await setDoc(ref,{statusKehadiran:status,diperbaruiPada:serverTimestamp()},{merge:true});
  else await setDoc(ref,{...data,dibuatPada:serverTimestamp()});
