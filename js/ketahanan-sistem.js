@@ -58,8 +58,17 @@ function periksaKoneksi() {
     tampilkanPesan("Koneksi internet terputus. Data belum tentu tersimpan. Periksa jaringan sebelum mengulangi tindakan.", "offline");
     return;
   }
-  const tipe = navigator.connection?.effectiveType;
-  if (tipe === "slow-2g" || tipe === "2g") {
+  const infoJaringan = navigator.connection;
+  const tipe = infoJaringan?.effectiveType;
+  const rtt = Number(infoJaringan?.rtt || 0);
+  const downlink = Number(infoJaringan?.downlink || 0);
+  const jaringanLambat =
+    tipe === "slow-2g" ||
+    tipe === "2g" ||
+    rtt >= 1500 ||
+    (downlink > 0 && downlink < 0.25);
+
+  if (jaringanLambat) {
     tampilkanPesan("Jaringan terdeteksi lambat. Tunggu hasil proses sebelum menekan tombol lagi.", "offline");
   }
 }
@@ -71,6 +80,9 @@ window.addEventListener("offline", () => {
 window.addEventListener("online", () => {
   tampilkanPesan("Koneksi kembali tersedia. Periksa status data, lalu muat ulang bagian yang gagal jika diperlukan.", "success", true);
 });
+
+// Periksa ulang setelah halaman kembali dari cache browser atau tab latar belakang.
+window.addEventListener("pageshow", periksaKoneksi);
 
 window.addEventListener("error", event => {
   console.error("Gangguan JavaScript halaman:", event.error || event.message);
