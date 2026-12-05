@@ -382,7 +382,7 @@ async function simpanAbsensiSiswa(member,status){
  if(!member?.uid||!state.classId)throw new Error("Identitas siswa atau kelas tidak tersedia.");
  const tanggal=localDateKey();
  const ref=doc(db,"absensi",attendanceDocId(member.uid,tanggal));
- const snap=await getDoc(ref);
+ const existing=state.attendance.find(r=>String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
  const payload={
   idKelas:state.classId,
   uidSiswa:member.uid,
@@ -393,7 +393,7 @@ async function simpanAbsensiSiswa(member,status){
   diambilOleh:state.user.uid,
   namaGuru:state.profile?.namaLengkap||state.user.email||"Guru"
  };
- if(snap.exists()){
+ if(existing){
   await setDoc(ref,{statusKehadiran:status,diperbaruiPada:serverTimestamp()},{merge:true});
  }else{
   await setDoc(ref,{...payload,dibuatPada:serverTimestamp()});
