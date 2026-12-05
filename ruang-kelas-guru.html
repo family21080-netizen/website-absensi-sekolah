@@ -361,11 +361,11 @@ async function loadAttendance(){
  $("tabContent").innerHTML='<div class="section-intro"><h3>Status Kehadiran Siswa</h3><p>Catatan yang ditampilkan berasal dari koleksi absensi Firestore kelas '+safe(c.namaKelas)+'.</p></div><div id="attendanceData">'+empty("Memuat catatan absensi","")+'</div>';
  try{
   const [membersSnap,absSnap]=await Promise.all([
-   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif"))),
+   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId))),
    getDocs(query(collection(db,"absensi"),where("idKelas","==",state.classId)))
   ]);
   let members=membersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
-  if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>x.statusKeanggotaan==="aktif");}
+  if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>x.statusKeanggotaan==="aktif");}
   state.members=members;setStats();
   const records=absSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!r.canceledAt&&!r.dibatalkanPada);
   const statusKey=["statusKehadiran","statusAbsensi","status","kehadiran"].find(k=>records.some(r=>r[k]!==undefined));
@@ -419,8 +419,8 @@ async function refreshClass(){
  $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
  try{const [m,t,member]=await Promise.all([
   getClassDocs("materi"),getClassDocs("tugas"),
-  getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")))
- ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");}if(state.members.length)setStats();}
+  getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId)))
+ ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));state.members=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");}if(state.members.length)setStats();}
  catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
  setTab(state.tab||"ringkasan");
 }
