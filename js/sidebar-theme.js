@@ -1,3 +1,4 @@
+import "./ketahanan-sistem.js";
 import { auth } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
 import { logout } from "./auth.js";
