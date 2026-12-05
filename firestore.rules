@@ -914,11 +914,9 @@ service cloud.firestore {
       allow update: if pengelolaUtama()
         || (
           guruUntukKelas(resource.data.idKelas)
-          && resource.data.diambilOleh == request.auth.uid
           && request.resource.data.idKelas == resource.data.idKelas
           && request.resource.data.uidSiswa == resource.data.uidSiswa
           && request.resource.data.tanggal == resource.data.tanggal
-          && request.resource.data.diambilOleh == request.auth.uid
           && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
           && (request.resource.data.statusKehadiran in ['Hadir', 'Alpa'] || (request.resource.data.alasan is string && request.resource.data.alasan.size() > 0))
           && request.resource.data.diff(resource.data).affectedKeys()
