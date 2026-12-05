@@ -920,6 +920,7 @@ service cloud.firestore {
           && request.resource.data.tanggal == resource.data.tanggal
           && request.resource.data.diambilOleh == request.auth.uid
           && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
+          && (request.resource.data.statusKehadiran in ['Hadir', 'Alpa'] || (request.resource.data.alasan is string && request.resource.data.alasan.size() > 0))
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['statusKehadiran', 'alasan', 'diperbaruiPada'])
         );
