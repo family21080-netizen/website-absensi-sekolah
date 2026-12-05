@@ -150,6 +150,10 @@ async function loadMaterials(){
   }).join(""):'<div class="empty"><i class="fa-solid fa-folder-open"></i>Belum ada materi di kelas ini.</div>';
  }catch(e){console.error(e);$("materiList").innerHTML='<div class="empty">Gagal memuat materi: '+safe(e.code||e.message)+'</div>';}
 }
+document.addEventListener("click",e=>{
+ const current=e.target.closest("details.record-menu");
+ document.querySelectorAll("details.record-menu[open]").forEach(menu=>{if(menu!==current&&!menu.contains(e.target))menu.open=false;});
+});
 $("materiList").addEventListener("click",async e=>{
  const b=e.target.closest("[data-material-action]");if(!b)return;
  const menu=b.closest("details.record-menu");if(menu)menu.open=false;
