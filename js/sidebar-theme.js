@@ -15,7 +15,7 @@ function prefetchHalamanInternal(link) {
   let tujuan;
   try { tujuan = new URL(link.href, location.href); } catch (_) { return; }
   if (tujuan.origin !== location.origin ||
-      !/\\.html$/i.test(tujuan.pathname) ||
+      !/\.html$/i.test(tujuan.pathname) ||
       tujuan.pathname === location.pathname ||
       tujuan.search) return;
 
