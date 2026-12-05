@@ -1,0 +1,52 @@
+/* Shared teacher-page visual system */
+:root{--g-blue:#3977d5;--g-navy:#17345f;--g-bg:#f3f7fd;--g-text:#24344d;--g-muted:#8290a5;--g-line:#e8edf5}
+body{background:linear-gradient(180deg,#f7faff 0%,#f1f5fb 100%)}
+.main{max-width:1560px;padding:clamp(16px,2.5vw,34px)}
+.top{align-items:flex-start;padding:4px 0 18px;border-bottom:1px solid var(--g-line)}
+.top h1{font-size:clamp(20px,2.3vw,27px);letter-spacing:-.45px;color:var(--g-navy)}
+.sub{max-width:680px}
+.account{border-radius:999px;padding:10px 15px;box-shadow:0 4px 14px #203d6508}
+.toolbar{border-radius:15px;padding:16px;box-shadow:0 7px 22px #203d6508;gap:12px}
+.toolbar select{min-height:42px;border-radius:10px;max-width:420px}
+.btn{min-height:40px;border-radius:10px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #3977d52b}
+.content{border-radius:16px;padding:clamp(15px,2vw,24px);box-shadow:0 10px 30px #203d6508;min-height:240px}
+.item,.stat,.profile-field{border-radius:13px;background:#fff;transition:border-color .15s,transform .15s}
+.item:hover{border-color:#cbdaf0;transform:translateY(-1px)}
+.stats{gap:12px}
+.stat span,.profile-field span{letter-spacing:.2px}
+.stat strong{color:var(--g-navy)}
+table{min-width:560px}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.45px}
+td{line-height:1.6}
+a{color:var(--g-blue)}
+.empty{border:1px dashed #dce5f1;border-radius:13px;background:#fbfdff;padding:42px 16px}
+.attendance-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.attendance-heading h2{margin:0;font-size:17px;color:var(--g-navy)}
+.attendance-heading p{margin:6px 0 0;font-size:11px;color:var(--g-muted)}
+.attendance-class{background:#edf4ff;color:#315f9f;padding:8px 12px;border-radius:999px;font-size:10px;font-weight:700}
+.attendance-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:16px 0}
+.attendance-summary>div{padding:12px;border:1px solid var(--g-line);border-radius:12px;background:#fbfdff}
+.attendance-summary small{display:block;font-size:10px;color:var(--g-muted);margin-bottom:6px}
+.attendance-summary strong{font-size:21px;color:var(--g-navy)}
+.attendance-list{display:grid;gap:9px;margin-top:14px}
+.attendance-row{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--g-line);border-radius:13px;background:#fff;min-width:0}
+.attendance-identity{flex:1;min-width:0}
+.attendance-identity strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.attendance-identity small{display:block;color:var(--g-muted);font-size:10px;margin-top:5px}
+.attendance-actions{display:flex;gap:6px;flex-wrap:wrap}
+.attendance-action{width:35px;height:35px;border:1px solid var(--g-line);border-radius:10px;background:#fff;color:#61738d;font-weight:800;font-size:15px;cursor:pointer}
+.attendance-action[data-attendance="Hadir"]{color:#16866a}
+.attendance-action[data-attendance="Alpa"]{color:#bd4545}
+.attendance-action[data-attendance="Sakit"]{color:#a87922}
+.attendance-action[data-attendance="Izin"]{color:#3977d5}
+.attendance-action.selected{background:#edf4ff;border-color:#a9c6ee;box-shadow:inset 0 0 0 1px #a9c6ee}
+.attendance-menu{position:relative}
+.attendance-menu summary{list-style:none;width:34px;height:35px;display:grid;place-items:center;border:1px solid var(--g-line);border-radius:10px;cursor:pointer;color:#61738d;font-size:20px}
+.attendance-menu summary::-webkit-details-marker{display:none}
+.attendance-menu>div{position:absolute;z-index:15;right:0;top:40px;min-width:195px;padding:7px;background:#fff;border:1px solid var(--g-line);border-radius:11px;box-shadow:0 10px 30px #1c35521c;display:grid;gap:4px}
+.attendance-menu button{border:0;background:#fff;text-align:left;padding:10px;border-radius:8px;font-size:10px;color:var(--g-text);cursor:pointer}
+.attendance-menu button:hover{background:#f3f7fd}
+.attendance-menu .danger{color:#bd4545}
+.attendance-menu span{font-size:10px;padding:9px;color:var(--g-muted)}
+@media(max-width:760px){.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-row{flex-wrap:wrap}.attendance-identity{min-width:calc(100% - 60px)}.attendance-actions{order:3;width:100%;padding-left:0}.attendance-menu{margin-left:auto}}
