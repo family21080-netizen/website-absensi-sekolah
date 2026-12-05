@@ -252,6 +252,10 @@ function setTab(tab){
  state.tab=tab;
  document.getElementById("navRuangKelas")?.classList.toggle("active",tab!=="pengumuman");
  document.getElementById("navPengumuman")?.classList.toggle("active",tab==="pengumuman");
+  document.querySelectorAll('.nav a[href*="?tab="]').forEach(link=>{
+   const linkTab=new URL(link.href,window.location.href).searchParams.get("tab");
+   link.classList.toggle("active",linkTab===tab);
+  });
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  if(tab==="ringkasan")renderSummary();
  if(tab==="materi")loadMaterials();
