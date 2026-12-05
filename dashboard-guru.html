@@ -752,26 +752,41 @@
     }
 
 
-    async function muatKelasGuru(uid) {
+    async function muatKelasGuru(uid, peran = []) {
       const list = document.getElementById("teacherClassesList");
       const summary = document.getElementById("teacherClassesSummary");
       try {
         const refKelas = collection(db, "sekolah", "utama", "kelas");
-        const qKelas = query(refKelas, where("guruPengampu", "==", uid));
-        const snap = await getDocs(qKelas);
-        const kelas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-          .filter(k => String(k.statusKelas || "").toLowerCase() === "aktif");
-        kelas.sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
+        let docs = [];
+        if (peran.includes("developer_admin") || peran.includes("super_admin")) {
+          const snap = await getDocs(refKelas);
+          docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } else {
+          const [byTeacher, byCreator] = await Promise.all([
+            getDocs(query(refKelas, where("guruPengampu", "==", uid))),
+            getDocs(query(refKelas, where("dibuatOleh", "==", uid)))
+          ]);
+          docs = [...byTeacher.docs, ...byCreator.docs].map(d => ({ id: d.id, ...d.data() }));
+        }
+        const unique = new Map(docs.map(k => [k.id, k]));
+        const kelas = [...unique.values()]
+          .filter(k => String(k.statusKelas || "").trim().toLowerCase() === "aktif")
+          .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
         document.getElementById("teacherClassCount").textContent = kelas.length;
         summary.textContent = kelas.length + " kelas aktif";
+
         const hitung = async namaKoleksi => {
           try {
             const snapshots = await Promise.all(kelas.map(k =>
               getDocs(query(collection(db, namaKoleksi), where("idKelas", "==", k.id)))
             ));
-            return snapshots.reduce((total, item) => total + (namaKoleksi === "absensi" ? item.docs.filter(d => !d.data().canceledAt && !d.data().dibatalkanPada).length : item.size), 0);
+            return snapshots.reduce((total, item) => total + (
+              namaKoleksi === "absensi"
+                ? item.docs.filter(d => !d.data().canceledAt && !d.data().dibatalkanPada).length
+                : item.size
+            ), 0);
           } catch (error) {
-            console.warn("Ringkasan "+namaKoleksi+" belum dapat dibaca:", error);
+            console.warn("Ringkasan " + namaKoleksi + " belum dapat dibaca:", error);
             return null;
           }
         };
@@ -781,70 +796,91 @@
         document.getElementById("teacherAttendanceCount").textContent = jumlahAbsensi === null ? "—" : jumlahAbsensi;
         document.getElementById("teacherMaterialCount").textContent = jumlahMateri === null ? "—" : jumlahMateri;
         document.getElementById("teacherTaskCount").textContent = jumlahTugas === null ? "—" : jumlahTugas;
+
         if (!kelas.length) {
-          list.textContent = "Belum ada kelas aktif yang ditugaskan ke akun ini. Minta Pengelola memeriksa kembali penugasan Guru.";
-          return;
+          list.textContent = "Belum ada kelas aktif yang ditugaskan atau dibuat oleh akun ini. Minta Pengelola memeriksa penugasan Guru.";
+          return [];
         }
         list.innerHTML = kelas.map(k => {
           const nama = String(k.namaKelas || "Kelas tanpa nama").replace(/[&<>"]/g, "");
           const jumlah = Number(k.jumlahTerisi) || 0;
           const kapasitas = Number(k.kapasitasSiswa) || 0;
-          return '<div style="padding:13px 0;border-bottom:1px solid #e5eaf1"><strong style="display:block;font-size:14px;margin-bottom:5px">' + nama + '</strong><small style="color:#8290a3">Siswa: ' + jumlah + (kapasitas ? ' / ' + kapasitas : '') + '</small><div style="margin-top:8px"><a href="./kelola-materi.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Kelola Materi</a></div></div>';
+          return '<div style="padding:13px 0;border-bottom:1px solid #e5eaf1">' +
+            '<strong style="display:block;font-size:14px;margin-bottom:5px">' + nama + '</strong>' +
+            '<small style="color:#8290a3">Siswa: ' + jumlah + (kapasitas ? ' / ' + kapasitas : '') + '</small>' +
+            '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:9px">' +
+            '<a href="./ruang-kelas-guru.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Buka Ruang Kelas</a>' +
+            '<a href="./kelola-materi.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Kelola Materi</a>' +
+            '</div></div>';
         }).join("");
+        return kelas;
       } catch (error) {
         console.error("Gagal memuat kelas Guru:", error);
         document.getElementById("teacherClassCount").textContent = "—";
         summary.textContent = "Gagal membaca kelas";
-        list.textContent = "Daftar kelas gagal dibaca. Kode: " + (error.code || "unknown") + ". Jika permission-denied, periksa Firestore Rules untuk query guruPengampu berdasarkan UID.";
+        list.textContent = "Daftar kelas gagal dibaca. Kode: " + (error.code || "unknown") + ". Periksa izin Firestore dan penugasan Guru.";
+        return [];
       }
     }
 
-
-    let driveSyncUnsubscribe = null;
-    let driveSyncInitialized = false;
-    let driveSyncSeen = new Set();
-
-    function pantauSinkronisasiDrive(user) {
-      if (typeof driveSyncUnsubscribe === "function") driveSyncUnsubscribe();
+    let driveSyncUnsubscribe = [];
+    function pantauSinkronisasiDrive(user, kelas = []) {
+      driveSyncUnsubscribe.forEach(unsubscribe => {
+        if (typeof unsubscribe === "function") unsubscribe();
+      });
+      driveSyncUnsubscribe = [];
       const panel = document.getElementById("driveSyncPanel");
       const text = document.getElementById("driveSyncText");
-      if (!user.email) {
+      if (!kelas.length) {
         panel.style.display = "block";
-        text.textContent = "Email akun tidak tersedia; status sinkronisasi belum dapat ditampilkan.";
+        text.textContent = "Belum ada kelas aktif untuk memantau materi.";
         return;
       }
-      const materiGuru = query(
-        collection(db, "materi"),
-        where("pengunggahEmail", "==", user.email.toLowerCase())
-      );
-      driveSyncInitialized = false;
-      driveSyncSeen = new Set();
-      driveSyncUnsubscribe = onSnapshot(materiGuru, snapshot => {
-        const docs = snapshot.docs;
-        if (!driveSyncInitialized) {
-          docs.forEach(item => driveSyncSeen.add(item.id));
-          driveSyncInitialized = true;
-          panel.style.display = "block";
-          text.textContent = docs.length
-            ? docs.length + " materi dari akun ini sudah tercatat di ruang kelas."
-            : "Belum ada materi baru yang tersinkron. Kamu dapat kembali ke dashboard; sistem memeriksa folder secara otomatis.";
-          return;
-        }
-        const added = snapshot.docChanges().filter(change =>
-          change.type === "added" && !driveSyncSeen.has(change.doc.id)
+
+      const seenByClass = new Map();
+      const initialized = new Set();
+      let initialPending = kelas.length;
+      let initialTotal = 0;
+
+      kelas.forEach(k => {
+        const qMateri = query(
+          collection(db, "materi"),
+          where("idKelas", "==", k.id)
         );
-        docs.forEach(item => driveSyncSeen.add(item.id));
-        if (added.length) {
-          const latest = added[added.length - 1].doc.data();
+        const unsubscribe = onSnapshot(qMateri, snapshot => {
+          if (!initialized.has(k.id)) {
+            initialized.add(k.id);
+            initialTotal += snapshot.size;
+            seenByClass.set(k.id, new Set(snapshot.docs.map(d => d.id)));
+            initialPending -= 1;
+            if (initialPending === 0) {
+              panel.style.display = "block";
+              text.textContent = initialTotal
+                ? initialTotal + " materi pada kelas yang ditugaskan sudah tercatat di ruang kelas."
+                : "Belum ada materi di kelas yang ditugaskan. Materi baru akan terpantau setelah disimpan.";
+            }
+            return;
+          }
+
+          const seen = seenByClass.get(k.id) || new Set();
+          const added = snapshot.docChanges().filter(change =>
+            change.type === "added" && !seen.has(change.doc.id)
+          );
+          snapshot.docs.forEach(d => seen.add(d.id));
+          seenByClass.set(k.id, seen);
+          if (added.length) {
+            const latest = added[added.length - 1].doc.data();
+            panel.style.display = "block";
+            text.textContent = "Materi baru tersimpan di " + (k.namaKelas || "kelas") + ": " +
+              (latest.judulMateri || latest.namaFile || "Materi baru") + ".";
+          }
+        }, error => {
+          console.error("Pantauan materi kelas gagal:", k.id, error);
           panel.style.display = "block";
-          text.textContent = "Materi berhasil tersinkron: " +
-            (latest.judulMateri || latest.namaFile || "Materi baru") +
-            ". Materi sekarang tersedia di ruang kelas.";
-        }
-      }, error => {
-        console.error("Pantauan sinkronisasi Drive gagal:", error);
-        panel.style.display = "block";
-        text.textContent = "Status sinkronisasi belum dapat dimuat. Kode: " + (error.code || "unknown");
+          text.textContent = "Pantauan materi tidak tersedia untuk kelas " +
+            (k.namaKelas || k.id) + ". Kode: " + (error.code || "unknown");
+        });
+        driveSyncUnsubscribe.push(unsubscribe);
       });
     }
 
@@ -882,8 +918,8 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
-        pantauSinkronisasiDrive(user);
-        await muatKelasGuru(user.uid);
+        const kelasGuru = await muatKelasGuru(user.uid, peran);
+        pantauSinkronisasiDrive(user, kelasGuru);
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
