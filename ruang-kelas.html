@@ -900,6 +900,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
 
     import {
       onAuthStateChanged
@@ -1812,13 +1813,9 @@
     async function periksaRuangKelas(user) {
       uidSiswaAktif = user.uid;
       try {
-        const profilRef = doc(
-          db,"sekolah","utama","pengguna",user.uid
-        );
+        const profil = await getProfilSesi(user);
 
-        const profilSnap = await getDoc(profilRef);
-
-        if (!profilSnap.exists()) {
+        if (!profil) {
           tampilkanError(
             "Profil Siswa Tidak Ditemukan",
             "Profil siswa belum ditemukan. Periksa status pendaftaran melalui Dashboard."
@@ -1826,7 +1823,6 @@
           return;
         }
 
-        const profil = profilSnap.data();
         const peran = Array.isArray(profil.peran) ? profil.peran : [];
 
         if (
