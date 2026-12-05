@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.guruPage || "absensi";
@@ -231,8 +231,24 @@ async function render(){
       $("content").innerHTML=html||'<div class="empty">Belum ada materi untuk kelas ini.</div>';
     } else if(page==="pengumuman"){
       const rows=await getClassRows("pengumuman");
-      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.Judul_pengumuman||r.judulPengumuman||"Pengumuman")+'</strong><p>'+esc(r.isiPengumuman||"")+'</p><small>'+esc(r.statusPengumuman||"Informasi")+' · '+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.linkDrivePengumuman)?'<p><a href="'+esc(r.linkDrivePengumuman)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a></p>':"")+'</article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada pengumuman untuk kelas ini.</div>';
+      const now=Date.now();
+      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>{
+        const start=asDate(r.waktuPublikasi),end=asDate(r.waktuHapus);
+        const expired=end&&end.getTime()<=now,scheduled=start&&start.getTime()>now;
+        const label=expired?"Kedaluwarsa":scheduled?"Terjadwal":"Tayang";
+        return '<article class="item"><strong>'+esc(r.Judul_pengumuman||r.judulPengumuman||"Pengumuman")+'</strong><p>'+esc(r.isiPengumuman||"")+'</p><small>'+esc(r.statusPengumuman||"Informasi")+' · '+esc(dateText(r.dibuatPada))+' · '+label+'</small>'+(start?'<p class="hint">Mulai tayang: '+esc(dateText(start))+'</p>':"")+(end?'<p class="hint">Berakhir: '+esc(dateText(end))+'</p>':"")+(validHttps(r.linkDrivePengumuman)?'<p><a href="'+esc(r.linkDrivePengumuman)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a></p>':"")+'<button class="btn" type="button" data-hapus-pengumuman="'+esc(r.id)+'" style="background:#a94444;margin-top:8px">Hapus pengumuman</button></article>';
+      }).join("");
+      $("content").innerHTML=rows.length?html:'<div class="empty">Belum ada pengumuman untuk kelas ini.</div>';
+      $("content").onclick=async e=>{
+        const btn=e.target.closest("[data-hapus-pengumuman]");
+        if(!btn)return;
+        const row=rows.find(x=>x.id===btn.dataset.hapusPengumuman);
+        if(!row)return;
+        if(!confirm("Hapus pengumuman ini dari Firestore? Tindakan ini tidak dapat dibatalkan."))return;
+        btn.disabled=true;
+        try{await deleteDoc(doc(db,"pengumuman",row.id));message("Pengumuman berhasil dihapus.");await render();}
+        catch(err){console.error(err);message("Gagal menghapus: "+(err.code||err.message),true);btn.disabled=false;}
+      };
     } else if(page==="pengumpulan"){
       const rows=await getClassRows("pengumpulanTugas");
       const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.judulFolder||r.namaFolder||"Folder Pengumpulan")+'</strong><p>'+esc(r.deskripsiFolder||"")+'</p><small>'+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.linkFolder)?'<p><a href="'+esc(r.linkFolder)+'" target="_blank" rel="noopener noreferrer">Buka folder Drive</a></p>':"")+'</article>').join("");
