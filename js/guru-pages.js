@@ -17,6 +17,12 @@ const titles = {
   anggota: ["Anggota Kelas", "Daftar siswa aktif pada kelas yang diampu."]
 };
 const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
+document.addEventListener("click",e=>{
+  const current=e.target.closest("details.attendance-menu,details.member-menu");
+  document.querySelectorAll("details.attendance-menu[open],details.member-menu[open]").forEach(menu=>{
+    if(menu!==current&&!menu.contains(e.target))menu.open=false;
+  });
+});
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const asDate = v => {
@@ -167,7 +173,7 @@ function renderTakeAttendance(members,rows,requests=[]){
   try{
    if(mark){const m=members.find(x=>String(x.uid)===mark.dataset.uid);if(m){const st=mark.dataset.attendance;let reason="";if(st==="Sakit"||st==="Izin"){reason=prompt("Masukkan alasan "+st.toLowerCase()+" untuk "+(m.namaLengkap||"siswa")+":")||"";if(!reason.trim())return;}await saveAttendance(m,st,reason);}}
    if(review){const req=requests.find(x=>x.id===review.dataset.id);if(req)await reviewLeaveRequest(req,review.dataset.reviewIzin);return;}
-   if(action){const m=members.find(x=>String(x.uid)===action.dataset.uid);if(!m)return;const s=action.dataset.memberStatus;if(s!=="aktif"&&!confirm(s==="nonaktif_permanen"?"Nonaktifkan siswa secara permanen?":"Nonaktifkan siswa sementara?"))return;if(s==="aktif"&&!confirm("Aktifkan kembali siswa ini?"))return;await changeMemberStatus(m,s);}
+   if(action){action.closest("details.attendance-menu")?.removeAttribute("open");const m=members.find(x=>String(x.uid)===action.dataset.uid);if(!m)return;const s=action.dataset.memberStatus;if(s!=="aktif"&&!confirm(s==="nonaktif_permanen"?"Nonaktifkan siswa secara permanen?":"Nonaktifkan siswa sementara?"))return;if(s==="aktif"&&!confirm("Aktifkan kembali siswa ini?"))return;await changeMemberStatus(m,s);}
   }catch(err){console.error(err);message("Gagal menyimpan: "+(err.code||err.message),true);}
  };
 }
