@@ -793,8 +793,8 @@
             </div>
             <span class="stat-tag">Kehadiran</span>
           </div>
-          <h2>—</h2>
-          <p><a href="./absensi-saya.html">Lihat catatan kehadiran</a></p>
+          <h2 id="statAttendance">Memuat...</h2>
+          <p id="statAttendanceNote"><a href="./absensi-saya.html">Lihat catatan kehadiran</a></p>
         </div>
 
       </section>
@@ -1183,6 +1183,52 @@
       tampilkanDashboard();
     }
 
+    function tanggalLokalISO() {
+      const now = new Date();
+      return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+      ].join("-");
+    }
+
+    async function muatStatusKehadiranHariIni(user, idKelas) {
+      const nilai = document.getElementById("statAttendance");
+      const catatan = document.getElementById("statAttendanceNote");
+      nilai.textContent = "Memuat...";
+      catatan.textContent = "Status kehadiran hari ini";
+
+      const tanggal = tanggalLokalISO();
+      const idAbsensi = idKelas + "_" + tanggal + "_" + user.uid;
+
+      try {
+        const snap = await getDoc(doc(db, "absensi", idAbsensi));
+        if (!snap.exists()) {
+          nilai.textContent = "Belum diisi";
+          catatan.textContent = "Guru belum mencatat kehadiran hari ini.";
+          return;
+        }
+
+        const data = snap.data();
+        const status = String(data.statusKehadiran || "").trim();
+        const statusNormal = status.toLowerCase();
+        const label = ({
+          hadir: "Hadir",
+          alpa: "Alpa",
+          alpha: "Alpa",
+          sakit: "Sakit",
+          izin: "Izin"
+        })[statusNormal] || "Belum diketahui";
+
+        nilai.textContent = label;
+        catatan.textContent = "Status hari ini · " + tanggal;
+      } catch (error) {
+        console.error("Gagal memuat status kehadiran dashboard:", error);
+        nilai.textContent = "Tidak tersedia";
+        catatan.textContent = "Periksa koneksi atau izin baca Firestore.";
+      }
+    }
+
     async function periksaKeanggotaan(user, profil) {
       const idKelas = profil.idKelas;
 
@@ -1291,6 +1337,8 @@
         "Data siswa dan keanggotaan kelas sudah cocok. Kamu sekarang dapat membuka Ruang Kelas.",
         "active"
       );
+
+      await muatStatusKehadiranHariIni(user, idKelas);
     }
 
     async function periksaAkses(user) {
