@@ -243,8 +243,8 @@ const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan"};
 document.addEventListener("click",e=>{
- const current=e.target.closest("details.member-menu,details.attendance-menu");
- document.querySelectorAll("details.member-menu[open],details.attendance-menu[open]").forEach(menu=>{
+ const current=e.target.closest("details.member-menu,details.attendance-menu,details.record-menu");
+ document.querySelectorAll("details.member-menu[open],details.attendance-menu[open],details.record-menu[open]").forEach(menu=>{
   if(menu!==current&&!menu.contains(e.target))menu.open=false;
  });
 });
