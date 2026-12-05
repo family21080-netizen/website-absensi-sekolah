@@ -32,6 +32,7 @@ async function sinkronkanEmailGoogle(user, profile) {
     user.emailVerified !== true ||
     emailNormal(profile.email) === emailNormal(user.email)
   ) {
+    if (profile) simpanCache(user.uid, profile);
     return profile;
   }
 
@@ -48,6 +49,7 @@ async function sinkronkanEmailGoogle(user, profile) {
       "Sinkronisasi email Google ke profil Firestore gagal. Login tetap dilanjutkan:",
       error
     );
+    simpanCache(user.uid, profile);
     return profile;
   }
 }
