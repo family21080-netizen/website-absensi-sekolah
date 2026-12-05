@@ -908,6 +908,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
     import { logout } from "./js/auth.js";
 
     import {
@@ -1294,22 +1295,13 @@
 
     async function periksaAkses(user) {
       try {
-        const profilRef = doc(
-          db,
-          "sekolah",
-          "utama",
-          "pengguna",
-          user.uid
-        );
+        const data = await getProfilSesi(user);
 
-        const profilSnap = await getDoc(profilRef);
-
-        if (!profilSnap.exists()) {
+        if (!data) {
           await periksaPengajuan(user);
           return;
         }
 
-        const data = profilSnap.data();
         const peran = Array.isArray(data.peran) ? data.peran : [];
 
         const akunAktif = data.statusAkun === "aktif";
