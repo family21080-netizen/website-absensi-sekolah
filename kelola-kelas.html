@@ -377,6 +377,7 @@ th {color:var(--muted);font-weight:bold}
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
 import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 
 import {
@@ -1051,17 +1052,11 @@ onAuthStateChanged(auth, async user => {
   currentUser = user;
 
   try {
-    const profileRef = doc(
-      db, "sekolah", "utama", "pengguna", user.uid
-    );
+    const profile = await getProfilSesi(user);
 
-    const profileSnap = await getDoc(profileRef);
-
-    if (!profileSnap.exists()) {
+    if (!profile) {
       throw new Error("Profil pengguna tidak ditemukan.");
     }
-
-    const profile = profileSnap.data();
 
     const status = String(
       profile.statusAkun ?? profile["Status akun "] ?? ""
