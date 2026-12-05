@@ -80,11 +80,16 @@ async function saveAttendance(member,status,reason=""){
  if(!member.uid)throw new Error("UID siswa tidak ditemukan. Periksa pemetaan anggota kelas.");
  if(!["Hadir","Alpa","Sakit","Izin"].includes(status))throw new Error("Status absensi tidak valid.");
  if(["Sakit","Izin"].includes(status)&&!String(reason).trim())throw new Error("Alasan wajib diisi untuk status Sakit atau Izin.");
- const date=localDateKey(),ref=doc(db,"absensi",attendanceId(member.uid));
+ const date=localDateKey();
  const existing=state.attendanceRows?.find(r=>String(r.tanggal||"")===date&&String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
  const data={idKelas:state.classId,uidSiswa:member.uid,namaSiswa:member.namaLengkap||member.namaSiswa||"Siswa",nomorAbsen:Number(member.nomorAbsen)||0,tanggal:date,statusKehadiran:status,diambilOleh:state.user.uid,namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",...(reason.trim()?{alasan:reason.trim()}: {})};
- if(existing)await setDoc(ref,{statusKehadiran:status,alasan:reason.trim(),diperbaruiPada:serverTimestamp()},{merge:true});
- else await setDoc(ref,{...data,dibuatPada:serverTimestamp()});
+ if(existing){
+  const existingRef=doc(db,"absensi",existing.id);
+  await setDoc(existingRef,{statusKehadiran:status,alasan:reason.trim(),diperbaruiPada:serverTimestamp()},{merge:true});
+ }else{
+  const newRef=doc(db,"absensi",attendanceId(member.uid));
+  await setDoc(newRef,{...data,dibuatPada:serverTimestamp()});
+ }
  message("Absensi "+data.namaSiswa+" disimpan: "+status);
  await render();
 }
@@ -257,7 +262,7 @@ async function renderStandaloneFeature(){
   const desc=r.deskripsi||r.deskripsiTugas||r.deskripsiFolder||r.isiPengumuman||"";
   const link=r.fileMateri||r.fileTugas||r.linkFolder||r.linkFolderPengumpulan||r.linkDrivePengumuman||"";
   const meta=page==="jadwal"?(r.Hari||"")+" · "+(r.jamMulai||"")+"–"+(r.jamSelesai||""):page==="tugas"?"Batas: "+dateText(r.batasPengumpulan):page==="pengumuman"?(r.statusPengumuman||"Informasi")+" · "+(r.waktuPublikasi?"Tayang: "+dateText(r.waktuPublikasi):"")+(r.waktuHapus?" · Sembunyi: "+dateText(r.waktuHapus):""):dateText(r.dibuatPada);
-  return '<article class="item"><div class="item-content"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p><small>'+esc(meta)+'</small>'+(validHttps(link)?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a></p>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(validHttps(link)?'<button type="button" data-row-action="open" data-link="'+esc(link)+'">Buka tautan</button><button type="button" data-row-action="copy" data-link="'+esc(link)+'">Salin tautan</button>':"")+'<button type="button" class="danger" data-row-action="delete" data-id="'+esc(r.id)+'">Hapus dari daftar</button></div></details></article>';
+  return '<article class="item"><div class="item-content"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p><small>'+esc(meta)+'</small>'+(validHttps(link)?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a></p>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(validHttps(link)?'<button type="button" data-row-action="open" data-link="'+esc(link)+'">Buka tautan</button><button type="button" data-row-action="copy" data-link="'+esc(link)+'">Salin tautan</button>':"")+'<button type="button" class="danger" data-row-action="delete" data-id="'+esc(r.id)+'">'+(page==="jadwal"?"Hapus jadwal":"Hapus dari daftar")+'</button></div></details></article>';
  }).join(""):'<div class="empty">Belum ada data untuk kelas ini.</div>';};
  try{await list();message("Data berhasil dimuat dari Firestore.");}catch(e){$("featureRows").textContent="Gagal memuat: "+(e.code||e.message);message("Gagal membaca Firestore.",true);}
  $("featureForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("featureSave");b.disabled=true;const v={};for(const id of ["Title","Desc","Link","Type","Day","Start","End","Room","Deadline","FolderTitle","FolderDesc","FolderLink"]) {const el=$("f"+id);if(el)v[id.charAt(0).toLowerCase()+id.slice(1)]=el.value.trim();}
@@ -274,9 +279,9 @@ async function renderStandaloneFeature(){
   if(b.dataset.rowAction==="open"){if(validHttps(url))window.open(url,"_blank","noopener,noreferrer");return;}
   if(b.dataset.rowAction==="copy"){try{await navigator.clipboard.writeText(url);message("Tautan berhasil disalin.");}catch{message("Gagal menyalin tautan. Salin melalui tautan yang dibuka.",true);}return;}
   if(b.dataset.rowAction==="delete"){
-   if(!b.dataset.id||!confirm("Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
+   if(!b.dataset.id||!confirm(page==="jadwal"?"Hapus jadwal pelajaran ini dari Firestore?":"Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
    b.disabled=true;
-   try{const ref=doc(db,cfg.collection,b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang dipilih.");await deleteDoc(ref);message("Catatan dihapus dari Firestore. File Google Drive tetap ada.");await list();}
+   try{const ref=doc(db,cfg.collection,b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang dipilih.");await deleteDoc(ref);message(page==="jadwal"?"Jadwal berhasil dihapus dari Firestore.":"Catatan dihapus dari Firestore. File Google Drive tetap ada.");await list();}
    catch(err){message("Gagal menghapus: "+(err.code||err.message),true);b.disabled=false;}
   }
  };
