@@ -9,7 +9,8 @@ const titles = {
   absensi: ["Absensi Kelas", "Rekap status kehadiran dari catatan Firestore."],
   jadwal: ["Jadwal Pelajaran", "Jadwal yang tersimpan untuk kelas yang diampu."],
   riwayat: ["Riwayat Kehadiran", "Riwayat catatan kehadiran siswa dari Firestore."],
-  profil: ["Profil Saya", "Informasi profil akun Guru yang tersimpan di sistem."]
+  profil: ["Profil Saya", "Informasi profil akun Guru yang tersimpan di sistem."],
+  tugas: ["Pengelolaan Tugas", "Daftar tugas yang diterbitkan untuk kelas yang diampu."]
 };
 const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
@@ -60,7 +61,12 @@ async function render(){
   if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
   $("className").textContent=c.namaKelas||c.id;
   try{
-    if(page==="jadwal"){
+    if(page==="tugas"){
+      const rows=await getClassRows("tugas");
+      rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0));
+      const html=rows.map(r=>'<article class="item"><strong>'+esc(r.judulTugas||"Tugas")+'</strong><p>'+esc(r.deskripsiTugas||"")+'</p><small>Batas: '+esc(dateText(r.batasPengumpulan))+' · Status: '+esc(r.statusTugas||"aktif")+'</small>'+(r.fileTugas?'<p><a href="'+esc(r.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran tugas</a></p>':"")+(r.linkFolderPengumpulan?'<p><a href="'+esc(r.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer">Buka folder pengumpulan</a></p>':"")+'</article>').join("");
+      $("content").innerHTML=html||'<div class="empty">Belum ada tugas untuk kelas ini.</div>';
+    } else if(page==="jadwal"){
       const rows=await getClassRows("jadwalPelajaran");
       const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7};
       rows.sort((a,b)=>(order[String(a.Hari||a.hari||"").toLowerCase()]||99)-(order[String(b.Hari||b.hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));
