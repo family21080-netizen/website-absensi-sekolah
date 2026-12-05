@@ -68,7 +68,7 @@ async function sendLeaveRequest(event,user,idKelas,profile){
 }
 async function renderLeaveRequests(user,idKelas,profile){
  const host=document.getElementById("leaveRequestArea");if(!host)return;
- const snap=await getDocs(query(collection(db,"permohonanIzin"),where("uidSiswa","==",user.uid)));
+ const snap=await getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",idKelas),where("uidSiswa","==",user.uid)));
  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggalIzin||"").localeCompare(String(a.tanggalIzin||"")));
  const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
  host.innerHTML='<section class="record-card" style="margin-top:18px"><h3>Ajukan Izin</h3><p class="record-description">Ajukan izin sakit atau keperluan lain. Surat sakit Google Drive bersifat opsional.</p>'+
