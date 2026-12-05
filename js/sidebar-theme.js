@@ -1,7 +1,8 @@
-import { auth, db } from "./firebase.js";
+import { auth } from "./firebase.js";
+import { getProfilSesi } from "./session-akun.js";
 import { logout } from "./auth.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
 
 const sidebar = document.querySelector("#sidebar, #guruSidebar, aside.sidebar");
 if (sidebar) {
@@ -137,8 +138,7 @@ if (sidebar) {
     if (!user) return;
     let profile = {};
     try {
-      const snap = await getDoc(doc(db, "sekolah", "utama", "pengguna", user.uid));
-      if (snap.exists()) profile = snap.data();
+      profile = await getProfilSesi(user) || {};
     } catch (error) { console.warn("Profil sidebar tidak dapat dimuat:", error); }
 
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
