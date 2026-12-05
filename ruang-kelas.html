@@ -1656,6 +1656,43 @@
     // PENCARIAN DAN DAFTAR ANGGOTA KELAS
     // ==========================================
 
+    function nilaiAnggotaTeks(nilai, fallback = "") {
+      if (typeof nilai === "string" || typeof nilai === "number") return String(nilai).trim();
+      if (nilai && typeof nilai === "object") {
+        const kandidat = nilai.value ?? nilai.label ?? nilai.nama ?? nilai.nomor ?? "";
+        if (typeof kandidat === "string" || typeof kandidat === "number") return String(kandidat).trim();
+      }
+      return fallback;
+    }
+
+    function normalisasiAnggotaPublik(data) {
+      const raw = data && typeof data === "object" ? data : {};
+      const status = nilaiAnggotaTeks(raw.statusKeanggotaan, "aktif")
+        .toLowerCase().replace(/\s+/g, "_");
+      return {
+        namaLengkap: nilaiAnggotaTeks(raw.namaLengkap ?? raw.namaSiswa ?? raw.nama, "Siswa"),
+        nomorAbsen: nilaiAnggotaTeks(raw.nomorAbsen ?? raw.nomor, "—"),
+        fotoProfil: typeof raw.fotoProfil === "string" ? raw.fotoProfil : "",
+        idKelas: nilaiAnggotaTeks(raw.idKelas),
+        namaKelas: nilaiAnggotaTeks(raw.namaKelas),
+        statusKeanggotaan: status
+      };
+    }
+
+    function anggotaAmanNomor(nilai) {
+      const angka = Number(nilai);
+      return Number.isFinite(angka) ? angka : Number.MAX_SAFE_INTEGER;
+    }
+
+    function labelStatusAnggota(status) {
+      const labels = {
+        aktif: "Aktif",
+        nonaktif_sementara: "Nonaktif sementara",
+        nonaktif_permanen: "Nonaktif permanen"
+      };
+      return labels[status] || "Status tidak tersedia";
+    }
+
     function renderDaftarAnggota(keyword = "") {
       const wadah = document.getElementById("daftarAnggota");
       const penghitung = document.getElementById("jumlahAnggota");
@@ -1697,7 +1734,8 @@
             </div>
             <div class="member-info">
               <strong>${amanHTML(anggota.namaLengkap || "Siswa")}</strong>
-              <span>Nomor absen: ${amanHTML(anggota.nomorAbsen ?? "Belum tersedia")}</span>
+              <span>No. Absen <strong>${amanHTML(anggota.nomorAbsen || "—")}</strong></span>
+              <span class="member-status">Aktif</span>
             </div>
             <button type="button" class="file-link" data-profil-anggota="${index}" style="margin:0;border:0;white-space:nowrap">Lihat Profil</button>
           </article>
@@ -1736,7 +1774,7 @@
                 <div class="class-info"><span>Nama</span><strong>${amanHTML(anggota.namaLengkap || "Belum tersedia")}</strong></div>
                 <div class="class-info"><span>Nomor Absen</span><strong>${amanHTML(anggota.nomorAbsen ?? "—")}</strong></div>
                 <div class="class-info"><span>Kelas</span><strong>${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
-                <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(anggota.statusKeanggotaan || "Aktif")}</strong></div>
+                <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(labelStatusAnggota(anggota.statusKeanggotaan))}</strong></div>
               </div>
             </div>${panelKehadiran}
           `;
@@ -1805,11 +1843,15 @@
 
         const snapshot = await getDocs(anggotaQuery);
 
-        semuaAnggotaKelas = snapshot.docs.map(d => d.data());
+        // Normalisasi menjaga format nama, nomor absen, foto, dan status.
+        // Sumber tetap profil publik khusus kelas; email dan UID tidak dibaca.
+        semuaAnggotaKelas = snapshot.docs
+          .map(d => normalisasiAnggotaPublik(d.data()))
+          .filter(anggota => anggota.statusKeanggotaan === "aktif");
 
         semuaAnggotaKelas.sort((a,b) =>
-          Number(a.nomorAbsen || 0) -
-          Number(b.nomorAbsen || 0)
+          anggotaAmanNomor(a.nomorAbsen) - anggotaAmanNomor(b.nomorAbsen) ||
+          a.namaLengkap.localeCompare(b.namaLengkap, "id")
         );
 
         renderAnggota();
