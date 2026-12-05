@@ -1300,7 +1300,7 @@
           <p>Daftar tugas yang diberikan oleh guru.</p>
 
           <div class="record-list">
-            ${tayang.map(item => {
+            ${data.map(item => {
               const judul = item.judulTugas || "Tugas tanpa judul";
               const deskripsi = item.deskripsiTugas || "Tidak ada deskripsi.";
               const status = item.statusTugas || "Belum ditentukan";
