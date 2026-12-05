@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
 const pageKey=document.body.dataset.page||"";
@@ -32,7 +32,7 @@ async function absensiMilikSaya(uid,idKelas){
 function statusText(v){const s=String(v??"").trim().toLowerCase();if(["hadir","h","present","masuk"].includes(s))return "Hadir";if(["sakit","s"].includes(s))return "Sakit";if(["izin","i","ijin"].includes(s))return "Izin";if(["alpa","alpha","a","tidak hadir","tanpa keterangan"].includes(s))return "Alpa";return v?String(v).trim():"Belum diketahui";}
 function statusClass(v){return ({Hadir:"status-hadir",Sakit:"status-sakit",Izin:"status-izin",Alpa:"status-alpa"})[v]||"status-unknown";}
 function pickValue(obj,keys){for(const k of keys){if(obj[k]!==undefined&&obj[k]!==null&&String(obj[k]).trim()!=="")return obj[k];}return "";}
-function renderAttendance(data,historyOnly){
+function renderAttendance(data,historyOnly,user,idKelas){
  const counts={Hadir:0,Sakit:0,Izin:0,Alpa:0};let unknown=0;
  data.forEach(x=>{const s=statusText(pickValue(x,["statusKehadiran","statusAbsensi","status","kehadiran"]));if(counts[s]!==undefined)counts[s]++;else unknown++;});
  const summary='<div class="summary-grid">'+Object.entries(counts).map(([k,v])=>'<div class="summary-card"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+'</div>';
@@ -44,12 +44,49 @@ function renderAttendance(data,historyOnly){
   return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(mapel||"Catatan Kehadiran")+'</div><span class="status-label attendance-status '+statusClass(status)+'">'+safe(status)+'</span></div><div class="record-meta"><span><i class="fa-regular fa-calendar"></i>'+safe(tanggal)+'</span>'+(catatan?'<span><i class="fa-regular fa-note-sticky"></i>'+safe(catatan)+'</span>':"")+'</div></article>';
  }).join("");
  const unknownNote=unknown?'<div class="notice">'+unknown+' catatan memiliki nilai status di luar Hadir, Sakit, Izin, atau Alpa. Catatan tetap ditampilkan, tetapi tidak dimasukkan ke empat rekap status.</div>':"";
- return summary+(records?'<div class="record-list">'+records+'</div>':empty("Belum Ada Catatan Absensi","Belum ditemukan catatan absensi untuk akun ini.","fa-calendar-xmark"))+unknownNote;
+ return summary+(records?'<div class="record-list">'+records+'</div>':empty("Belum Ada Catatan Absensi","Belum ditemukan catatan absensi untuk akun ini.","fa-calendar-xmark"))+unknownNote+(historyOnly?"":'<div id="leaveRequestArea"></div>');
+}
+
+async function sendLeaveRequest(event,user,idKelas,profile){
+ event.preventDefault();const form=event.currentTarget,fd=new FormData(form);
+ const jenis=String(fd.get("jenisIzin")||""),tanggal=String(fd.get("tanggalIzin")||"");
+ const deskripsi=String(fd.get("deskripsi")||"").trim(),link=String(fd.get("linkSurat")||"").trim();
+ if(!jenis||!tanggal||!deskripsi){alert("Lengkapi jenis, tanggal, dan deskripsi izin.");return;}
+ if(link){let u;try{u=new URL(link);}catch{alert("Tautan surat tidak valid.");return;}
+  if(u.protocol!=="https:"||!["drive.google.com","docs.google.com"].includes(u.hostname)){alert("Tautan harus berasal dari Google Drive atau Google Docs.");return;}}
+ const btn=form.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Mengirim...";
+ try{
+  await addDoc(collection(db,"permohonanIzin"),{
+   uidSiswa:user.uid,idKelas,namaSiswa:profile.namaLengkap||user.displayName||"Siswa",
+   nomorAbsen:Number(profile.nomorAbsen)||0,jenisIzin:jenis,tanggalIzin:tanggal,
+   deskripsi,linkSurat:link,statusPermohonan:"menunggu",diajukanPada:serverTimestamp()
+  });
+  alert("Permohonan berhasil dikirim. Tunggu pemeriksaan guru.");
+  await renderLeaveRequests(user,idKelas,profile);
+ }catch(e){console.error(e);alert("Gagal mengirim: "+(e.code||e.message));}
+ finally{btn.disabled=false;btn.textContent="Kirim Permohonan";}
+}
+async function renderLeaveRequests(user,idKelas,profile){
+ const host=document.getElementById("leaveRequestArea");if(!host)return;
+ const snap=await getDocs(query(collection(db,"permohonanIzin"),where("uidSiswa","==",user.uid)));
+ const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggalIzin||"").localeCompare(String(a.tanggalIzin||"")));
+ const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+ host.innerHTML='<section class="record-card" style="margin-top:18px"><h3>Ajukan Izin</h3><p class="record-description">Ajukan izin sakit atau keperluan lain. Surat sakit Google Drive bersifat opsional.</p>'+
+ '<form id="leaveRequestForm" style="display:grid;gap:10px;margin-top:12px">'+
+ '<label style="font-size:11px;font-weight:700">Jenis izin<select name="jenisIzin" required style="display:block;width:100%;padding:11px;border:1px solid #dce5f0;border-radius:9px;margin-top:5px"><option value="Sakit">Sakit</option><option value="Izin">Izin</option><option value="Keperluan Lain">Keperluan Lain</option></select></label>'+
+ '<label style="font-size:11px;font-weight:700">Tanggal izin<input name="tanggalIzin" type="date" min="'+today+'" value="'+today+'" required style="display:block;width:100%;padding:11px;border:1px solid #dce5f0;border-radius:9px;margin-top:5px"></label>'+
+ '<label style="font-size:11px;font-weight:700">Deskripsi / alasan<textarea name="deskripsi" required maxlength="1000" rows="3" placeholder="Jelaskan alasan izin..." style="display:block;width:100%;padding:11px;border:1px solid #dce5f0;border-radius:9px;margin-top:5px"></textarea></label>'+
+ '<label style="font-size:11px;font-weight:700">Link surat Google Drive (opsional)<input name="linkSurat" type="url" placeholder="https://drive.google.com/..." style="display:block;width:100%;padding:11px;border:1px solid #dce5f0;border-radius:9px;margin-top:5px"></label>'+
+ '<button type="submit" class="file-link" style="border:0;cursor:pointer;justify-content:center">Kirim Permohonan</button></form></section>'+
+ '<section style="margin-top:18px"><h3>Riwayat Permohonan Izin</h3>'+
+ (rows.length?'<div class="record-list">'+rows.map(x=>'<article class="record-card"><div class="record-top"><strong>'+safe(x.jenisIzin)+' · '+safe(dateText(x.tanggalIzin))+'</strong><span class="status-label">'+safe(x.statusPermohonan||"menunggu")+'</span></div><p class="record-description">'+safe(x.deskripsi)+'</p>'+
+ (x.linkSurat?'<a class="file-link" href="'+safe(urlSafe(x.linkSurat))+'" target="_blank" rel="noopener noreferrer">Buka surat Drive</a>':"")+'</article>').join("")+'</div>':empty("Belum Ada Permohonan","Permohonan yang dikirim akan tampil di sini."))+'</section>';
+ host.querySelector("#leaveRequestForm").addEventListener("submit",e=>sendLeaveRequest(e,user,idKelas,profile));
 }
 async function renderPage(user,profile,idKelas,namaKelas){
  const host=$("pageContent");host.innerHTML='<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat data dari Firestore...</div>';
  try{
-  if(pageKey==="absensi"||pageKey==="riwayat"){const data=await absensiMilikSaya(user.uid,idKelas);host.innerHTML=renderAttendance(data,pageKey==="riwayat");return;}
+  if(pageKey==="absensi"||pageKey==="riwayat"){const data=await absensiMilikSaya(user.uid,idKelas);host.innerHTML=renderAttendance(data,pageKey==="riwayat",user,idKelas);if(pageKey==="absensi")await renderLeaveRequests(user,idKelas,profile);return;}
   if(pageKey==="jadwal"){
    const data=await classDocs("jadwalPelajaran",idKelas);const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.namaMataPelajaran||"Mata pelajaran","",meta(['<i class="fa-regular fa-calendar"></i>'+safe(x.Hari||"Hari belum ditentukan"),'<i class="fa-regular fa-clock"></i>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—"),'<i class="fa-solid fa-location-dot"></i>'+safe(x.ruangKelas||namaKelas)]),"","")).join("")+'</div>':empty("Jadwal Belum Tersedia","Belum ada jadwal untuk kelas ini.","fa-calendar-days");return;
