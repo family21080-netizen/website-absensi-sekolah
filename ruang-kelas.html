@@ -1689,7 +1689,7 @@
       }).join("");
 
       wadah.querySelectorAll("[data-profil-anggota]").forEach(tombol => {
-        tombol.addEventListener("click", () => {
+        tombol.addEventListener("click", async () => {
           const anggota = semuaAnggotaKelas[Number(tombol.dataset.profilAnggota)];
           if (!anggota) return;
           const foto = urlAman(anggota.fotoProfil || "");
