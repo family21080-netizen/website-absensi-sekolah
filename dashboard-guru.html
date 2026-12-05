@@ -841,6 +841,7 @@
         { name:"pengumpulanTugas", label:"Folder pengumpulan", title:d=>d.judulFolder||d.namaFolder||"Folder pengumpulan", icon:"fa-folder-open" }
       ];
       const jobs = [];
+      let errorCount = 0;
       for (const kelasItem of kelas) {
         for (const type of types) {
           jobs.push((async () => {
@@ -855,6 +856,7 @@
                 date:doc.data().dibuatPada||doc.data().tanggalDibuat||null
               }));
             } catch (error) {
+              errorCount += 1;
               console.warn("Aktivitas "+type.name+" tidak dapat dibaca untuk "+kelasItem.id,error);
               return [];
             }
@@ -868,7 +870,9 @@
       }).slice(0,8);
       target.replaceChildren();
       if (!items.length) {
-        target.textContent = "Belum ada materi, tugas, jadwal, pengumuman, atau folder pengumpulan pada kelas yang ditugaskan.";
+        target.textContent = errorCount
+          ? "Data aktivitas belum dapat dibaca. Periksa izin Firestore untuk koleksi materi, tugas, jadwal, pengumuman, dan pengumpulan tugas."
+          : "Belum ada materi, tugas, jadwal, pengumuman, atau folder pengumpulan pada kelas yang ditugaskan.";
         return;
       }
       items.forEach(item => {
