@@ -153,17 +153,15 @@
       status.textContent = "Memeriksa profil dan hak akses...";
 
       try {
-        const profileRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
-        const profileSnap = await getDoc(profileRef);
+        const profile = await getProfilSesi(user);
 
-        if (!profileSnap.exists()) {
+        if (!profile) {
           status.textContent = "Akun belum memiliki profil. Mengarahkan ke pilihan pendaftaran...";
           sedangMengalihkan = true;
           window.location.replace("./pilih-peran.html");
           return;
         }
 
-        const profile = profileSnap.data();
         const statusAkun = String(profile.statusAkun ?? profile["Status akun "] ?? "").trim().toLowerCase();
         const peran = Array.isArray(profile.peran)
           ? profile.peran.filter(item => typeof item === "string")
