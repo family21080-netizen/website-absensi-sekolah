@@ -93,22 +93,37 @@ async function changeMemberStatus(member,status){
 }
 
 async function reviewLeaveRequest(req,status){
+ if(!["disetujui","ditolak"].includes(status))throw new Error("Status keputusan tidak valid.");
+ if(!req.idKelas||req.idKelas!==state.classId)throw new Error("Permohonan bukan milik kelas yang sedang dipilih.");
  const batch=writeBatch(db);
- batch.update(doc(db,"permohonanIzin",req.id),{statusPermohonan:status,ditinjauOleh:state.user.uid,ditinjauPada:serverTimestamp()});
+ batch.update(doc(db,"permohonanIzin",req.id),{
+  statusPermohonan:status,ditinjauOleh:state.user.uid,ditinjauPada:serverTimestamp()
+ });
  if(status==="disetujui"){
-  const tanggal=String(req.tanggalIzin||localDateKey());
-  const attendanceRef=doc(db,"absensi",attendanceId(req.uidSiswa,tanggal));
+  if(!req.uidSiswa)throw new Error("UID siswa pada permohonan tidak ditemukan.");
+  const tanggal=String(req.tanggalIzin||"");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(tanggal))throw new Error("Tanggal izin tidak valid.");
+  const nomorAbsen=Number(req.nomorAbsen);
+  if(!Number.isInteger(nomorAbsen))throw new Error("Nomor absen siswa tidak valid.");
+  const attendanceRef=doc(db,"absensi",req.idKelas+"_"+tanggal+"_"+req.uidSiswa);
   const oldAttendance=await getDoc(attendanceRef);
-  const attendanceData={
-   idKelas:state.classId,uidSiswa:req.uidSiswa,namaSiswa:req.namaSiswa||"Siswa",
-   nomorAbsen:Number(req.nomorAbsen)||0,tanggal,
-   statusKehadiran:req.jenisIzin==="Sakit"?"Sakit":"Izin",
-   alasan:req.deskripsi||"",diambilOleh:state.user.uid,
-   namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",
-  };
-  if(oldAttendance.exists())attendanceData.diperbaruiPada=serverTimestamp();
-  else attendanceData.dibuatPada=serverTimestamp();
-  batch.set(attendanceRef,attendanceData,{merge:true});
+  const statusKehadiran=req.jenisIzin==="Sakit"?"Sakit":"Izin";
+  const alasan=String(req.deskripsi||"").trim();
+  if(!alasan)throw new Error("Alasan permohonan kosong.");
+  if(oldAttendance.exists()){
+   // Rules hanya mengizinkan guru mengubah tiga field ini pada catatan yang sudah ada.
+   batch.update(attendanceRef,{
+    statusKehadiran,alasan,diperbaruiPada:serverTimestamp()
+   });
+  }else{
+   batch.set(attendanceRef,{
+    idKelas:req.idKelas,uidSiswa:req.uidSiswa,namaSiswa:req.namaSiswa||"Siswa",
+    nomorAbsen,tanggal,statusKehadiran,alasan,
+    diambilOleh:state.user.uid,
+    namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",
+    dibuatPada:serverTimestamp()
+   });
+  }
  }
  await batch.commit();
  message(status==="disetujui"?"Permohonan disetujui dan dicatat pada absensi.":"Permohonan izin ditolak.");
@@ -277,9 +292,7 @@ async function init(user){
 }
 const [title,subtitle]=titles[page]||titles.absensi;
 $("title").textContent=title;$("subtitle").textContent=subtitle;document.title=title+" | Absensi Sekolah";
-$("menuButton").addEventListener("click",()=>{$("sidebar").classList.toggle("open");$("overlay").classList.toggle("show");});
-$("overlay").addEventListener("click",()=>{$("sidebar").classList.remove("open");$("overlay").classList.remove("show");});
-document.querySelectorAll("#sidebar a").forEach(a=>a.addEventListener("click",()=>{$("sidebar").classList.remove("open");$("overlay").classList.remove("show");}));
+// Navigasi ditangani satu kali oleh js/sidebar-theme.js.
 $("refresh").addEventListener("click",()=>render());
 onAuthStateChanged(auth,async user=>{
   if(!user){message("Silakan login terlebih dahulu.",true);renderEmpty("Akun belum login.");return;}
