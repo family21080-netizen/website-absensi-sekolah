@@ -1300,7 +1300,7 @@
           <p>Daftar tugas yang diberikan oleh guru.</p>
 
           <div class="record-list">
-            ${data.map(item => {
+            ${tayang.map(item => {
               const judul = item.judulTugas || "Tugas tanpa judul";
               const deskripsi = item.deskripsiTugas || "Tidak ada deskripsi.";
               const status = item.statusTugas || "Belum ditentukan";
@@ -1529,7 +1529,22 @@
 
         cacheData.pengumuman = data;
 
-        if (!data.length) {
+        const sekarang = Date.now();
+        const waktuMillis = nilai => {
+          if (nilai?.toDate) return nilai.toDate().getTime();
+          if (nilai === undefined || nilai === null || nilai === "") return null;
+          const hasil = new Date(nilai).getTime();
+          return Number.isFinite(hasil) ? hasil : null;
+        };
+        // Siswa hanya melihat pengumuman dalam rentang waktu tayangnya.
+        const tayang = data.filter(item => {
+          const mulai = waktuMillis(item.waktuPublikasi);
+          const berakhir = waktuMillis(item.waktuHapus);
+          return (mulai === null || mulai <= sekarang)
+            && (berakhir === null || berakhir > sekarang);
+        });
+
+        if (!tayang.length) {
           wadah.innerHTML = `
             <div class="empty-state">
               <i class="fa-solid fa-bullhorn"></i>
@@ -1540,7 +1555,7 @@
           return;
         }
 
-        data.sort((a,b) => {
+        tayang.sort((a,b) => {
           const waktuA = a.dibuatPada?.toMillis?.() || 0;
           const waktuB = b.dibuatPada?.toMillis?.() || 0;
           return waktuB - waktuA;
