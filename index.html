@@ -78,11 +78,6 @@
   <script type="module">
     import { loginGoogle, pantauLogin, logout } from "./js/auth.js";
     import { getProfilSesi } from "./js/session-akun.js";
-    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-    import { db, googleProvider } from "./js/firebase.js";
-
-    // Paksa dialog pemilihan akun Google saat login dilakukan.
-    googleProvider.setCustomParameters({ prompt: "select_account" });
 
     const button = document.getElementById("googleLogin");
     const status = document.getElementById("status");
@@ -154,7 +149,7 @@
       status.textContent = "Memeriksa profil dan hak akses...";
 
       try {
-        const profile = await getProfilSesi(user);
+        const profile = await getProfilSesi(user, { syncGoogleEmail: true });
 
         if (!profile) {
           status.textContent = "Akun belum memiliki profil. Mengarahkan ke pilihan pendaftaran...";
