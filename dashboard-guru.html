@@ -673,6 +673,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
     import { logout } from "./js/auth.js";
 
     import {
@@ -831,10 +832,9 @@
 
     async function periksaAkses(user) {
       try {
-        const profilRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
-        const profilSnap = await getDoc(profilRef);
+        const data = await getProfilSesi(user);
 
-        if (!profilSnap.exists()) {
+        if (!data) {
           tampilkanError(
             "Profil Tidak Ditemukan",
             "Data profil akun ini tidak ditemukan di sistem."
@@ -842,7 +842,6 @@
           return;
         }
 
-        const data = profilSnap.data();
         const peran = Array.isArray(data.peran) ? data.peran : [];
 
         const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
