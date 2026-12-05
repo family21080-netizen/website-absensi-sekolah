@@ -266,68 +266,27 @@ async function renderStandaloneFeature(){
 }
 
 async function render(){
-  const c=activeClass();
-  if(page==="profil"){renderProfile();return;}
-  if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
-  $("className").textContent=c.namaKelas||c.id;
-  try{
-    if(page==="anggota"){
-      const members=await getClassMembers();
-      const html=members.sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0)).map(m=>'<article class="item"><strong>'+esc(m.namaLengkap||m.namaSiswa||"Siswa")+'</strong><p>Nomor absen: '+esc(m.nomorAbsen??"—")+'</p><small>Status keanggotaan: '+esc(m.statusKeanggotaan||"aktif")+'</small></article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada anggota aktif di kelas ini.</div>';
-    } else if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){await renderStandaloneFeature();return;}
-    if(page==="materi"){
-      const rows=await getClassRows("materi");
-      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.judulMateri||r.namaFile||"Materi")+'</strong><p>'+esc(r.deskripsi||"")+'</p><small>'+esc(r.jenisFile||"Berkas")+' · '+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.fileMateri)?'<p><a href="'+esc(r.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka materi</a></p>':"")+'</article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada materi untuk kelas ini.</div>';
-    } else if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){await renderStandaloneFeature();return;}
-    if(page==="pengumuman"){
-      const rows=await getClassRows("pengumuman");
-      const now=Date.now();
-      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>{
-        const start=asDate(r.waktuPublikasi),end=asDate(r.waktuHapus);
-        const expired=end&&end.getTime()<=now,scheduled=start&&start.getTime()>now;
-        const label=expired?"Kedaluwarsa":scheduled?"Terjadwal":"Tayang";
-        return '<article class="item"><strong>'+esc(r.Judul_pengumuman||r.judulPengumuman||"Pengumuman")+'</strong><p>'+esc(r.isiPengumuman||"")+'</p><small>'+esc(r.statusPengumuman||"Informasi")+' · '+esc(dateText(r.dibuatPada))+' · '+label+'</small>'+(start?'<p class="hint">Mulai tayang: '+esc(dateText(start))+'</p>':"")+(end?'<p class="hint">Berakhir: '+esc(dateText(end))+'</p>':"")+(validHttps(r.linkDrivePengumuman)?'<p><a href="'+esc(r.linkDrivePengumuman)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a></p>':"")+'<button class="btn" type="button" data-hapus-pengumuman="'+esc(r.id)+'" style="background:#a94444;margin-top:8px">Hapus pengumuman</button></article>';
-      }).join("");
-      $("content").innerHTML=rows.length?html:'<div class="empty">Belum ada pengumuman untuk kelas ini.</div>';
-      $("content").onclick=async e=>{
-        const btn=e.target.closest("[data-hapus-pengumuman]");
-        if(!btn)return;
-        const row=rows.find(x=>x.id===btn.dataset.hapusPengumuman);
-        if(!row)return;
-        if(!confirm("Hapus pengumuman ini dari Firestore? Tindakan ini tidak dapat dibatalkan."))return;
-        btn.disabled=true;
-        try{await deleteDoc(doc(db,"pengumuman",row.id));message("Pengumuman berhasil dihapus.");await render();}
-        catch(err){console.error(err);message("Gagal menghapus: "+(err.code||err.message),true);btn.disabled=false;}
-      };
-    } else if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){await renderStandaloneFeature();return;}
-    if(page==="pengumpulan"){
-      const rows=await getClassRows("pengumpulanTugas");
-      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.judulFolder||r.namaFolder||"Folder Pengumpulan")+'</strong><p>'+esc(r.deskripsiFolder||"")+'</p><small>'+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.linkFolder)?'<p><a href="'+esc(r.linkFolder)+'" target="_blank" rel="noopener noreferrer">Buka folder Drive</a></p>':"")+'</article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada folder pengumpulan untuk kelas ini.</div>';
-    } else if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){await renderStandaloneFeature();return;}
-    if(page==="tugas"){
-      const rows=await getClassRows("tugas");
-      rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0));
-      const html=rows.map(r=>'<article class="item"><strong>'+esc(r.judulTugas||"Tugas")+'</strong><p>'+esc(r.deskripsiTugas||"")+'</p><small>Batas: '+esc(dateText(r.batasPengumpulan))+' · Status: '+esc(r.statusTugas||"aktif")+'</small>'+(validHttps(r.fileTugas)?'<p><a href="'+esc(r.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran tugas</a></p>':"")+(validHttps(r.linkFolderPengumpulan)?'<p><a href="'+esc(r.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer">Buka folder pengumpulan</a></p>':"")+'</article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada tugas untuk kelas ini.</div>';
-    } else if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){await renderStandaloneFeature();return;}
-    if(page==="jadwal"){
-      const rows=await getClassRows("jadwalPelajaran");
-      const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7};
-      rows.sort((a,b)=>(order[String(a.Hari||a.hari||"").toLowerCase()]||99)-(order[String(b.Hari||b.hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));
-      const html=rows.map(r=>'<article class="item"><strong>'+esc(r.namaMataPelajaran||r.mataPelajaran||"Mata pelajaran")+'</strong><p>'+esc(r.Hari||r.hari||"Hari belum ditentukan")+' · '+esc(r.jamMulai||"—")+'–'+esc(r.jamSelesai||"—")+'</p><small>'+esc(r.ruangKelas||c.namaKelas||"")+'</small></article>').join("");
-      $("content").innerHTML=html||'<div class="empty">Belum ada jadwal untuk kelas ini.</div>';
-    } else {
-      const [rows,members,requests]=await Promise.all([
-       getClassRows("absensi"),getClassMembers(page==="absensi"),
-       page==="absensi"?getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",state.classId))).then(x=>x.docs.map(d=>({id:d.id,...d.data()}))):Promise.resolve([])
-      ]);
-      if(page==="absensi"){renderTakeAttendance(members,rows,requests);state.attendanceRows=rows;} else renderRiwayat(rows,members);
-    }
-    message("Data berhasil dimuat dari Firestore.");
-  }catch(e){console.error(e);message("Gagal membaca data: "+(e.code||e.message),true);renderEmpty("Periksa izin Firestore untuk koleksi yang digunakan dan pastikan kelas sudah ditugaskan.");}
+ const c=activeClass();
+ if(page==="profil"){renderProfile();return;}
+ if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
+ $("className").textContent=c.namaKelas||c.id;
+ if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){
+  await renderStandaloneFeature();
+  return;
+ }
+ try{
+  const [rows,members,requests]=await Promise.all([
+   getClassRows("absensi"),
+   getClassMembers(page==="absensi"),
+   page==="absensi"?getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",state.classId))).then(x=>x.docs.map(d=>({id:d.id,...d.data()}))):Promise.resolve([])
+  ]);
+  if(page==="absensi"){renderTakeAttendance(members,rows,requests);state.attendanceRows=rows;}
+  else renderRiwayat(rows,members);
+  message("Data berhasil dimuat dari Firestore.");
+ }catch(e){
+  console.error(e);message("Gagal membaca data: "+(e.code||e.message),true);
+  renderEmpty("Periksa izin Firestore untuk koleksi yang digunakan dan pastikan kelas sudah ditugaskan.");
+ }
 }
 function renderProfile(){
   const p=state.profile||{},u=state.user;
