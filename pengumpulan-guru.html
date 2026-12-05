@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f7fd"><title>Halaman Guru | Absensi Sekolah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--blue:#3977d5;--navy:#17345f;--bg:#f3f7fd;--text:#24344d;--muted:#8290a5;--border:#e8edf5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}.sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:var(--navy);color:#fff;padding:24px 16px;overflow:auto;z-index:30}.brand{font-weight:800;padding:0 8px 24px;border-bottom:1px solid #ffffff22}.brand i{margin-right:9px}.nav-label{font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:24px 10px 10px;font-weight:700}.nav a{display:flex;gap:12px;padding:12px;border-radius:9px;color:#d5e0ef;text-decoration:none;font-size:12px;margin:4px 0}.nav a.active,.nav a:hover{background:#294b78;color:#fff}.nav i{width:18px;text-align:center}.main{margin-left:250px;padding:28px;max-width:1500px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.top h1{font-size:23px;margin:0 0 6px}.sub,.hint{font-size:11px;color:var(--muted);line-height:1.7}.account{font-size:11px;background:#fff;border:1px solid var(--border);padding:10px 13px;border-radius:9px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:13px;padding:15px;margin-bottom:16px}.toolbar select{min-width:220px;padding:11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}.btn{border:0;background:var(--blue);color:#fff;padding:11px 15px;border-radius:8px;font-weight:700;font-size:11px}.content{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;min-height:180px;box-shadow:0 7px 24px #20416e0a}.message{display:none;padding:11px 13px;background:#eaf3ff;color:#315f9f;border-radius:9px;font-size:11px;margin-bottom:14px}.message:not(:empty){display:block}.message.error{background:#fff0f0;color:#a53d3d}.empty{padding:35px 12px;text-align:center;color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.stat,.item,.profile-field{border:1px solid var(--border);border-radius:10px;padding:14px}.stat span,.profile-field span{display:block;color:var(--muted);font-size:10px;margin-bottom:8px}.stat strong{font-size:23px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);font-size:11px}th{color:#63758e;background:#f8faff}.item{margin-bottom:10px}.item strong{font-size:13px}.item p{font-size:11px;color:var(--muted)}.item small{font-size:10px;color:var(--muted)}.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-field strong{font-size:12px;overflow-wrap:anywhere}.overlay{display:none}
+@media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .2s}.sidebar.open{transform:translateX(0)}.overlay.show{display:block;position:fixed;inset:0;background:#0f1f355c;z-index:20}.main{margin:0;padding:17px 13px}.top h1{font-size:19px}.account{max-width:135px;overflow-wrap:anywhere}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-grid{grid-template-columns:1fr}.menu{display:inline-flex!important}.toolbar select{flex:1;min-width:0;width:100%}}
+.menu{display:none;border:0;background:#eaf1fb;padding:10px 12px;border-radius:8px;color:var(--navy)}
+</style>
+</head>
+<body data-guru-page="pengumpulan">
+<aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav">
+<a href="./dashboard-guru.html"><i class="fa-solid fa-house"></i>Dashboard</a>
+<a href="./ruang-kelas-guru.html"><i class="fa-solid fa-door-open"></i>Ruang Kelas</a>
+<a href="./kelola-kelas.html"><i class="fa-solid fa-users"></i>Manajemen Kelas</a>
+<a href="./kelola-materi.html"><i class="fa-solid fa-book-open"></i>Kelola Materi</a><a href="./tugas-guru.html"><i class="fa-solid fa-file-pen"></i>Tugas</a><a href="./pengumpulan-guru.html" class="active"><i class="fa-solid fa-folder-open"></i>Folder Pengumpulan</a>
+<a href="./absensi-guru.html"><i class="fa-solid fa-calendar-check"></i>Absensi</a>
+<a href="./jadwal-guru.html" class=""><i class="fa-solid fa-calendar-days"></i>Jadwal Pelajaran</a>
+<a href="./riwayat-guru.html" class=""><i class="fa-solid fa-clock-rotate-left"></i>Riwayat</a>
+</nav><div class="nav-label">AKUN</div><nav class="nav"><a href="./profil-guru.html" class=""><i class="fa-solid fa-user"></i>Profil Saya</a></nav></aside>
+<div class="overlay" id="overlay"></div>
+<main class="main"><header class="top"><div style="display:flex;align-items:center;gap:11px"><button class="menu" id="menuButton" aria-label="Buka navigasi"><i class="fa-solid fa-bars"></i></button><div><h1 id="title">Memuat...</h1><p class="sub" id="subtitle"></p></div></div><div class="account" id="account">Memeriksa akun...</div></header>
+<div id="message" class="message"></div><section class="toolbar" id="classPicker"><label for="classSelect" style="font-size:11px;font-weight:700">Kelas</label><select id="classSelect" disabled><option>Memuat kelas...</option></select><span id="className" class="hint"></span><button id="refresh" class="btn" type="button">Muat ulang</button></section>
+<section class="content" id="content"><div class="empty">Memuat data...</div></section>
+</main><script type="module" src="./js/guru-pages.js"></script>
+</body></html>
