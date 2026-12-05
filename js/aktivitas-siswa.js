@@ -70,8 +70,26 @@ async function renderPage(user,profile,idKelas,namaKelas){
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>{const judul=pickValue(x,["judulPengumuman","Judul_pengumuman","judul"])||"Pengumuman";const isi=pickValue(x,["isiPengumuman","isi","deskripsi"])||"";const link=urlSafe(pickValue(x,["linkDrivePengumuman","linkPengumuman","linkDrive"]));return card(judul,isi,meta([safe(x.namaGuru||x.dibuatOleh||"Guru"),safe(dateText(x.dibuatPada)),safe(x.statusPengumuman||"Informasi")]),link,"Buka Lampiran","fa-brands fa-google-drive");}).join("")+'</div>':empty("Belum Ada Pengumuman","Guru belum mengirim pengumuman untuk kelas ini.","fa-bullhorn");return;
   }
   if(pageKey==="anggota"){
-   const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));const active=memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
-   host.innerHTML=active.length?'<div class="record-list">'+active.map(x=>card((x.namaLengkap||"Siswa")+(x.uid===user.uid?" (Saya)":""),"",meta(['Nomor absen: '+safe(x.nomorAbsen??"—"),safe(x.namaKelas||namaKelas)]),"","")).join("")+'</div>':empty("Belum Ada Anggota","Belum ada profil anggota aktif yang dapat ditampilkan.","fa-users");return;
+   const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));
+   const active=memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
+   const renderList=()=>{
+    host.innerHTML=active.length?'<div class="record-list">'+active.map((x,i)=>{
+     const photo=urlSafe(x.fotoProfil);
+     return '<article class="record-card member-profile-card"><div style="display:flex;align-items:center;gap:13px;min-width:0">'+
+      '<div style="width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#eaf1fb;display:grid;place-items:center;color:#3977d5">'+(photo?'<img src="'+safe(photo)+'" alt="Foto anggota" style="width:100%;height:100%;object-fit:cover" loading="lazy">':'<i class="fa-solid fa-user"></i>')+'</div>'+
+      '<div style="min-width:0;flex:1"><div class="record-title">'+safe(x.namaLengkap||"Siswa")+(x.id===user.uid?" (Saya)":"")+'</div><div class="record-meta"><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span><span>'+safe(x.namaKelas||namaKelas)+'</span></div></div>'+
+      '<button type="button" class="file-link" data-member-index="'+i+'" style="margin:0;border:0;white-space:nowrap">Lihat Profil</button></div></article>';
+    }).join("")+'</div>':empty("Belum Ada Anggota","Belum ada profil anggota aktif yang dapat ditampilkan.","fa-users");
+    host.querySelectorAll("[data-member-index]").forEach(btn=>btn.addEventListener("click",()=>{
+     const x=active[Number(btn.dataset.memberIndex)];if(!x)return;
+     const photo=urlSafe(x.fotoProfil);
+     host.innerHTML='<div class="record-card"><button type="button" id="backToMembers" class="file-link" style="margin:0 0 18px;border:0"><i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota</button>'+
+      '<div style="text-align:center;padding:12px 0 22px"><div style="width:104px;height:104px;margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;font-size:32px">'+(photo?'<img src="'+safe(photo)+'" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">':'<i class="fa-solid fa-user"></i>')+'</div><h2 style="font-size:18px;margin-bottom:7px">'+safe(x.namaLengkap||"Siswa")+'</h2><span class="status-label">Anggota Aktif</span></div>'+
+      '<div class="class-info-grid"><div class="class-info"><span>Nama</span><strong>'+safe(x.namaLengkap||"Belum tersedia")+'</strong></div><div class="class-info"><span>Nomor Absen</span><strong>'+safe(x.nomorAbsen??"—")+'</strong></div><div class="class-info"><span>Kelas</span><strong>'+safe(x.namaKelas||namaKelas)+'</strong></div><div class="class-info"><span>Status Keanggotaan</span><strong>'+safe(x.statusKeanggotaan||"Aktif")+'</strong></div></div></div>';
+     $("backToMembers").addEventListener("click",renderList);
+    }));
+   };
+   renderList();return;
   }
   host.innerHTML=empty("Halaman Tidak Dikenali","Menu ini belum memiliki halaman yang sesuai.");
  }catch(e){console.error("Gagal memuat halaman siswa:",e);host.innerHTML=empty("Gagal Memuat Data",e.code||e.message||"Periksa koneksi dan aturan akses Firestore.","fa-triangle-exclamation");}
