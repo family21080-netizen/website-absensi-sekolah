@@ -83,7 +83,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
     host.querySelectorAll("[data-member-index]").forEach(btn=>btn.addEventListener("click",()=>{
      const x=active[Number(btn.dataset.memberIndex)];if(!x)return;
      const photo=urlSafe(x.fotoProfil);
-     const milikSaya=Number(x.nomorAbsen)===Number(profile.nomorAbsen)&&String(x.namaLengkap||"")===String(profile.namaLengkap||profile["Nama lengkap "]||user.displayName||"");
+     const milikSaya=Number(x.nomorAbsen)===Number(profile.nomorAbsen);
      let panelKehadiran='<div class="notice">Ringkasan kehadiran anggota lain tidak ditampilkan untuk menjaga privasi. Siswa dapat melihat catatan kehadirannya sendiri melalui menu Absensi Saya dan Riwayat Kehadiran.</div>';
      if(milikSaya){
       const records=await absensiMilikSaya(user.uid,idKelas);
