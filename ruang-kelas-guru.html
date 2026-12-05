@@ -369,16 +369,16 @@ async function loadAttendance(){
   let members=membersSnap.docs.map(d=>({id:d.id,...d.data()}));
   if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"}));}
   state.members=members;setStats();
-  const records=absSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const records=absSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!r.canceledAt&&!r.dibatalkanPada);
   const statusKey=["statusKehadiran","statusAbsensi","status","kehadiran"].find(k=>records.some(r=>r[k]!==undefined));
-  const uidKey=["uidSiswa","idSiswa","siswaUid","uid"].find(k=>records.some(r=>r[k]!==undefined));
-  const nameKey=["namaSiswa","namaLengkap","nama"].find(k=>records.some(r=>r[k]!==undefined));
+  const uidKey=["uidSiswa","idSiswa","siswaUid","uid","studentUid","studentId"].find(k=>records.some(r=>r[k]!==undefined));
+  const nameKey=["namaSiswa","namaLengkap","nama","studentName"].find(k=>records.some(r=>r[k]!==undefined));
   if(records.length&&!statusKey){
    $("attendanceData").innerHTML=empty("Catatan ditemukan, format status belum dikenali","Ada "+records.length+" dokumen absensi untuk kelas ini, tetapi tidak ditemukan field status yang dapat dipastikan. Tidak ada angka rekap yang akan ditebak. Perlu penyesuaian setelah format dokumen absensi diperiksa.","fa-circle-info");return;
   }
   const totals={Hadir:0,Sakit:0,Izin:0,Alpa:0};
-  const memberCounts=new Map(members.map(m=>[String(m.uid||m.idSiswa||m.nomorAbsen||""),{nama:m.namaLengkap||m.namaSiswa||"Siswa",Hadir:0,Sakit:0,Izin:0,Alpa:0}]));
-  const studentKey=["uidSiswa","idSiswa","siswaUid","uid","nomorAbsen","noAbsen"].find(k=>records.some(r=>r[k]!==undefined));
+  const memberCounts=new Map(members.map(m=>[String(m.uid||m.idSiswa||m.id||m.nomorAbsen||""),{nama:m.namaLengkap||m.namaSiswa||"Siswa",Hadir:0,Sakit:0,Izin:0,Alpa:0}]));
+  const studentKey=["uidSiswa","idSiswa","siswaUid","uid","studentUid","studentId","nomorAbsen","noAbsen"].find(k=>records.some(r=>r[k]!==undefined));
   let mapped=0;
   records.forEach(r=>{
    const st=normStatus(r[statusKey]);
