@@ -257,7 +257,7 @@ async function renderStandaloneFeature(){
   const desc=r.deskripsi||r.deskripsiTugas||r.deskripsiFolder||r.isiPengumuman||"";
   const link=r.fileMateri||r.fileTugas||r.linkFolder||r.linkFolderPengumpulan||r.linkDrivePengumuman||"";
   const meta=page==="jadwal"?(r.Hari||"")+" · "+(r.jamMulai||"")+"–"+(r.jamSelesai||""):page==="tugas"?"Batas: "+dateText(r.batasPengumpulan):page==="pengumuman"?(r.statusPengumuman||"Informasi")+" · "+(r.waktuPublikasi?"Tayang: "+dateText(r.waktuPublikasi):"")+(r.waktuHapus?" · Sembunyi: "+dateText(r.waktuHapus):""):dateText(r.dibuatPada);
-  return '<article class="item"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p><small>'+esc(meta)+'</small>'+(validHttps(link)?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a></p>':"")+'<p><button class="btn" type="button" data-delete-row="'+esc(r.id)+'" style="background:#a94444">Hapus</button></p></article>';
+  return '<article class="item"><div class="item-content"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p><small>'+esc(meta)+'</small>'+(validHttps(link)?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a></p>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(validHttps(link)?'<button type="button" data-row-action="open" data-link="'+esc(link)+'">Buka tautan</button><button type="button" data-row-action="copy" data-link="'+esc(link)+'">Salin tautan</button>':"")+'<button type="button" class="danger" data-row-action="delete" data-id="'+esc(r.id)+'">Hapus dari daftar</button></div></details></article>';
  }).join(""):'<div class="empty">Belum ada data untuk kelas ini.</div>';};
  try{await list();message("Data berhasil dimuat dari Firestore.");}catch(e){$("featureRows").textContent="Gagal memuat: "+(e.code||e.message);message("Gagal membaca Firestore.",true);}
  $("featureForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("featureSave");b.disabled=true;const v={};for(const id of ["Title","Desc","Link","Type","Day","Start","End","Room","Deadline","FolderTitle","FolderDesc","FolderLink"]) {const el=$("f"+id);if(el)v[id.charAt(0).toLowerCase()+id.slice(1)]=el.value.trim();}
@@ -267,7 +267,19 @@ async function renderStandaloneFeature(){
   try{await cfg.save(v);message("Data berhasil disimpan ke Firestore.");$("featureForm").reset();if(page==="pengumuman")$("fStart").value=localInputDate();await list();}
   catch(err){console.error(err);message("Gagal menyimpan: "+(err.code||err.message),true);}finally{b.disabled=false;}
  });
- $("featureRows").onclick=async e=>{const b=e.target.closest("[data-delete-row]");if(!b)return;if(!confirm("Hapus data ini dari Firestore?"))return;b.disabled=true;try{await deleteDoc(doc(db,cfg.collection,b.dataset.deleteRow));message("Data berhasil dihapus.");await list();}catch(err){message("Gagal menghapus: "+(err.code||err.message),true);b.disabled=false;}};
+ $("featureRows").onclick=async e=>{
+  const b=e.target.closest("[data-row-action]");if(!b)return;
+  const menu=b.closest("details.record-menu");if(menu)menu.open=false;
+  const url=b.dataset.link||"";
+  if(b.dataset.rowAction==="open"){if(validHttps(url))window.open(url,"_blank","noopener,noreferrer");return;}
+  if(b.dataset.rowAction==="copy"){try{await navigator.clipboard.writeText(url);message("Tautan berhasil disalin.");}catch{message("Gagal menyalin tautan. Salin melalui tautan yang dibuka.",true);}return;}
+  if(b.dataset.rowAction==="delete"){
+   if(!b.dataset.id||!confirm("Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
+   b.disabled=true;
+   try{const ref=doc(db,cfg.collection,b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang dipilih.");await deleteDoc(ref);message("Catatan dihapus dari Firestore. File Google Drive tetap ada.");await list();}
+   catch(err){message("Gagal menghapus: "+(err.code||err.message),true);b.disabled=false;}
+  }
+ };
 }
 
 async function render(){
