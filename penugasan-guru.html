@@ -112,6 +112,7 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
 </section></main><div class="toast" id="toast"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
+import {getProfilSesi} from "./js/session-akun.js";
 import {logout} from "./js/auth.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {collection,doc,documentId,getDoc,getDocs,limit,orderBy,query,startAfter,updateDoc,serverTimestamp,where} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -230,9 +231,9 @@ onAuthStateChanged(auth,async user=>{
  if(!user){location.replace("./index.html");return;}
  currentUser=user;
  try{
-  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
-  if(!snap.exists())throw new Error("Profil Pengelola tidak ditemukan.");
-  const p=snap.data(),roles=Array.isArray(p.peran)?p.peran:[p.peran];
+  const p=await getProfilSesi(user);
+  if(!p)throw new Error("Profil Pengelola tidak ditemukan.");
+  const roles=Array.isArray(p.peran)?p.peran:[p.peran];
   const status=String(p.statusAkun??p["Status akun "]??"").trim().toLowerCase();
   if(status!=="aktif"||!roles.some(r=>["developer_admin","super_admin"].includes(r)))throw new Error("Akses hanya untuk Pengembang dan Admin Utama aktif.");
   $("managerName").textContent=p.namaLengkap||p["Nama lengkap "]||user.email||"Pengelola";
