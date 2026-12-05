@@ -296,7 +296,7 @@ async function getClassDocs(name){
 function recordMenu(kind,id,link=""){
  const actions=[];
  if(link)actions.push('<button type="button" data-record-action="open" data-link="'+safe(link)+'"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka tautan</button>','<button type="button" data-record-action="copy" data-link="'+safe(link)+'"><i class="fa-regular fa-copy"></i> Salin tautan</button>');
- actions.push('<button type="button" class="danger" data-record-action="delete" data-kind="'+safe(kind)+'" data-id="'+safe(id)+'"><i class="fa-regular fa-trash-can"></i> Hapus dari daftar</button>');
+ actions.push('<button type="button" class="danger" data-record-action="delete" data-kind="'+safe(kind)+'" data-id="'+safe(id)+'"><i class="fa-regular fa-trash-can"></i> '+(kind==="jadwalPelajaran"?"Hapus jadwal":"Hapus dari daftar")+'</button>');
  return '<details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+actions.join("")+'</div></details>';
 }
 async function bindRecordActions(containerId,kind,reload){
@@ -313,12 +313,12 @@ async function bindRecordActions(containerId,kind,reload){
   }
   if(action.dataset.recordAction==="delete"){
    const id=action.dataset.id,collectionName=action.dataset.kind;
-   if(!id||!collectionName||!confirm("Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
+   if(!id||!collectionName||!confirm(collectionName==="jadwalPelajaran"?"Hapus jadwal pelajaran ini dari Firestore?":"Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
    action.disabled=true;
    try{
     const ref=doc(db,collectionName,id),snap=await getDoc(ref);
     if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang sedang dipilih.");
-    await deleteDoc(ref);show("Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.","success");await reload();
+    await deleteDoc(ref);show(collectionName==="jadwalPelajaran"?"Jadwal berhasil dihapus dari Firestore.":"Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.","success");await reload();
    }catch(err){show("Gagal menghapus: "+(err.code||err.message),"error");action.disabled=false;}
   }
  };
@@ -396,7 +396,8 @@ async function loadSchedule(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
  const form='<form id="scheduleForm"><div class="form-grid"><div class="field"><label for="scheduleDay">Hari</label><select id="scheduleDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label for="scheduleSubject">Mata pelajaran</label><input id="scheduleSubject" required></div><div class="field"><label for="scheduleStart">Jam mulai</label><input id="scheduleStart" type="time" required></div><div class="field"><label for="scheduleEnd">Jam selesai</label><input id="scheduleEnd" type="time" required></div><div class="field full"><label for="scheduleRoom">Ruang kelas</label><input id="scheduleRoom" value="'+safe(c.namaKelas)+'"></div></div><div class="form-actions"><button class="btn primary" id="scheduleSave" type="submit">Simpan Jadwal</button></div></form>';
  formShell("Jadwal Pelajaran","Atur jadwal kelas "+safe(c.namaKelas)+".",form,empty("Memuat jadwal",""));
- try{const data=await getClassDocs("jadwalPelajaran");const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));$("loadedRecords").innerHTML=data.length?data.map(x=>'<article class="record-card"><div class="record-title">'+safe(x.namaMataPelajaran||"Mata pelajaran")+'</div><div class="record-meta"><span>'+safe(x.Hari||"—")+'</span><span>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—")+'</span><span>'+safe(x.ruangKelas||c.namaKelas)+'</span></div></article>').join(""):empty("Belum ada jadwal","Jadwal kelas belum tersedia.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat jadwal",e.code||e.message,"fa-triangle-exclamation");}
+ try{const data=await getClassDocs("jadwalPelajaran");const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));$("loadedRecords").innerHTML=data.length?data.map(x=>'<article class="record-card"><div class="record-head"><div class="record-title">'+safe(x.namaMataPelajaran||"Mata pelajaran")+'</div>'+recordMenu("jadwalPelajaran",x.id)+'</div><div class="record-meta"><span>'+safe(x.Hari||"—")+'</span><span>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—")+'</span><span>'+safe(x.ruangKelas||c.namaKelas)+'</span></div></article>').join(""):empty("Belum ada jadwal","Jadwal kelas belum tersedia.");}catch(e){$("loadedRecords").innerHTML=empty("Gagal memuat jadwal",e.code||e.message,"fa-triangle-exclamation");}
+ await bindRecordActions("loadedRecords","jadwalPelajaran",loadSchedule);
  $("scheduleForm").addEventListener("submit",async e=>{e.preventDefault();const start=$("scheduleStart").value,end=$("scheduleEnd").value;if(end<=start){show("Jam selesai harus setelah jam mulai.","error");return;}const btn=$("scheduleSave");btn.disabled=true;try{await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,Hari:$("scheduleDay").value,namaMataPelajaran:$("scheduleSubject").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});show("Jadwal berhasil disimpan.","success");await loadSchedule();}catch(err){show("Gagal menyimpan jadwal: "+(err.code||err.message),"error");}finally{btn.disabled=false;}});
 }
 function localDateTimeValue(date=new Date()){
