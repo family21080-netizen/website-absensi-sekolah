@@ -4,6 +4,47 @@ import { logout } from "./auth.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 
+// Memuat awal halaman internal saat pengguna mulai mengarah ke tautan.
+ // Hanya HTML satu-origin yang diprefetch; tidak menyimpan data akun atau data Firestore.
+const halamanSudahDiprefetch = new Set();
+function prefetchHalamanInternal(link) {
+  if (!link || link.hasAttribute("download") || link.target === "_blank") return;
+  if (navigator.connection?.saveData ||
+      ["slow-2g", "2g"].includes(navigator.connection?.effectiveType)) return;
+
+  let tujuan;
+  try { tujuan = new URL(link.href, location.href); } catch (_) { return; }
+  if (tujuan.origin !== location.origin ||
+      !/\\.html$/i.test(tujuan.pathname) ||
+      tujuan.pathname === location.pathname ||
+      tujuan.search) return;
+
+  const href = tujuan.href;
+  if (halamanSudahDiprefetch.has(href)) return;
+  halamanSudahDiprefetch.add(href);
+
+  const hint = document.createElement("link");
+  hint.rel = "prefetch";
+  hint.as = "document";
+  hint.href = href;
+  document.head.appendChild(hint);
+}
+
+document.addEventListener("pointerover", event => {
+  const link = event.target.closest?.("a[href]");
+  if (link) prefetchHalamanInternal(link);
+}, { passive: true });
+
+document.addEventListener("focusin", event => {
+  const link = event.target.closest?.("a[href]");
+  if (link) prefetchHalamanInternal(link);
+});
+
+document.addEventListener("touchstart", event => {
+  const link = event.target.closest?.("a[href]");
+  if (link) prefetchHalamanInternal(link);
+}, { passive: true });
+
 const sidebar = document.querySelector("#sidebar, #guruSidebar, aside.sidebar");
 if (sidebar) {
   let overlay = document.querySelector("#sidebarOverlay, #overlay, .shared-sidebar-overlay");
