@@ -1,5 +1,6 @@
 
 import { auth, googleProvider } from "./firebase.js";
+import { hapusSesiAkun } from "./session-akun.js";
 
 import {
   signInWithPopup,
@@ -13,6 +14,7 @@ googleProvider.setCustomParameters({
 });
 
 export async function loginGoogle() {
+  hapusSesiAkun();
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
@@ -27,6 +29,7 @@ export function pantauLogin(callback) {
 }
 
 export async function logout() {
+  hapusSesiAkun();
   try {
     await signOut(auth);
   } catch (error) {
