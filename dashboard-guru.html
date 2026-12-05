@@ -769,7 +769,7 @@
             const snapshots = await Promise.all(kelas.map(k =>
               getDocs(query(collection(db, namaKoleksi), where("idKelas", "==", k.id)))
             ));
-            return snapshots.reduce((total, item) => total + item.size, 0);
+            return snapshots.reduce((total, item) => total + (namaKoleksi === "absensi" ? item.docs.filter(d => !d.data().canceledAt && !d.data().dibatalkanPada).length : item.size), 0);
           } catch (error) {
             console.warn("Ringkasan "+namaKoleksi+" belum dapat dibaca:", error);
             return null;
