@@ -10,7 +10,11 @@ const titles = {
   jadwal: ["Jadwal Pelajaran", "Jadwal yang tersimpan untuk kelas yang diampu."],
   riwayat: ["Riwayat Kehadiran", "Riwayat catatan kehadiran siswa dari Firestore."],
   profil: ["Profil Saya", "Informasi profil akun Guru yang tersimpan di sistem."],
-  tugas: ["Pengelolaan Tugas", "Daftar tugas yang diterbitkan untuk kelas yang diampu."]
+  tugas: ["Pengelolaan Tugas", "Daftar tugas yang diterbitkan untuk kelas yang diampu."],
+  materi: ["Materi Pembelajaran", "Materi yang tersimpan untuk kelas yang diampu."],
+  pengumuman: ["Pengumuman Kelas", "Informasi yang diterbitkan untuk kelas yang diampu."],
+  pengumpulan: ["Folder Pengumpulan", "Folder pengumpulan tugas yang tersimpan untuk kelas."],
+  anggota: ["Anggota Kelas", "Daftar siswa aktif pada kelas yang diampu."]
 };
 const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
@@ -104,7 +108,23 @@ async function render(){
   if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
   $("className").textContent=c.namaKelas||c.id;
   try{
-    if(page==="tugas"){
+    if(page==="anggota"){
+      const members=await getClassMembers();
+      const html=members.sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0)).map(m=>'<article class="item"><strong>'+esc(m.namaLengkap||m.namaSiswa||"Siswa")+'</strong><p>Nomor absen: '+esc(m.nomorAbsen??"—")+'</p><small>Status keanggotaan: '+esc(m.statusKeanggotaan||"aktif")+'</small></article>').join("");
+      $("content").innerHTML=html||'<div class="empty">Belum ada anggota aktif di kelas ini.</div>';
+    } else if(page==="materi"){
+      const rows=await getClassRows("materi");
+      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.judulMateri||r.namaFile||"Materi")+'</strong><p>'+esc(r.deskripsi||"")+'</p><small>'+esc(r.jenisFile||"Berkas")+' · '+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.fileMateri)?'<p><a href="'+esc(r.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka materi</a></p>':"")+'</article>').join("");
+      $("content").innerHTML=html||'<div class="empty">Belum ada materi untuk kelas ini.</div>';
+    } else if(page==="pengumuman"){
+      const rows=await getClassRows("pengumuman");
+      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.Judul_pengumuman||r.judulPengumuman||"Pengumuman")+'</strong><p>'+esc(r.isiPengumuman||"")+'</p><small>'+esc(r.statusPengumuman||"Informasi")+' · '+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.linkDrivePengumuman)?'<p><a href="'+esc(r.linkDrivePengumuman)+'" target="_blank" rel="noopener noreferrer">Buka lampiran</a></p>':"")+'</article>').join("");
+      $("content").innerHTML=html||'<div class="empty">Belum ada pengumuman untuk kelas ini.</div>';
+    } else if(page==="pengumpulan"){
+      const rows=await getClassRows("pengumpulanTugas");
+      const html=rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0)).map(r=>'<article class="item"><strong>'+esc(r.judulFolder||r.namaFolder||"Folder Pengumpulan")+'</strong><p>'+esc(r.deskripsiFolder||"")+'</p><small>'+esc(dateText(r.dibuatPada))+'</small>'+(validHttps(r.linkFolder)?'<p><a href="'+esc(r.linkFolder)+'" target="_blank" rel="noopener noreferrer">Buka folder Drive</a></p>':"")+'</article>').join("");
+      $("content").innerHTML=html||'<div class="empty">Belum ada folder pengumpulan untuk kelas ini.</div>';
+    } else if(page==="tugas"){
       const rows=await getClassRows("tugas");
       rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0));
       const html=rows.map(r=>'<article class="item"><strong>'+esc(r.judulTugas||"Tugas")+'</strong><p>'+esc(r.deskripsiTugas||"")+'</p><small>Batas: '+esc(dateText(r.batasPengumpulan))+' · Status: '+esc(r.statusTugas||"aktif")+'</small>'+(validHttps(r.fileTugas)?'<p><a href="'+esc(r.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran tugas</a></p>':"")+(validHttps(r.linkFolderPengumpulan)?'<p><a href="'+esc(r.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer">Buka folder pengumpulan</a></p>':"")+'</article>').join("");
