@@ -606,13 +606,8 @@
             <span>Informasi Guru</span>
           </div>
 
-          <div class="empty-state">
-            <i class="fa-solid fa-chalkboard"></i>
-            <h4>Belum ada aktivitas</h4>
-            <p>
-              Jadwal, materi, tugas, dan informasi pembelajaran
-              akan ditampilkan setelah modul terkait selesai dibuat.
-            </p>
+          <div id="teacherActivityList" style="padding:16px 20px">
+            <p style="color:#8290a3">Memuat aktivitas dari Firestore...</p>
           </div>
         </div>
 
@@ -832,6 +827,70 @@
       }
     }
 
+    async function muatAktivitasGuru(kelas = []) {
+      const target = document.getElementById("teacherActivityList");
+      if (!kelas.length) {
+        target.textContent = "Belum ada kelas aktif untuk menampilkan aktivitas.";
+        return;
+      }
+      const types = [
+        { name:"materi", label:"Materi", title:d=>d.judulMateri||d.namaFile||"Materi baru", icon:"fa-book-open" },
+        { name:"tugas", label:"Tugas", title:d=>d.judulTugas||"Tugas baru", icon:"fa-file-pen" },
+        { name:"jadwalPelajaran", label:"Jadwal", title:d=>d.namaMataPelajaran||"Jadwal pelajaran", icon:"fa-calendar-days" },
+        { name:"pengumuman", label:"Pengumuman", title:d=>d.Judul_pengumuman||d.judulPengumuman||"Pengumuman", icon:"fa-bullhorn" },
+        { name:"pengumpulanTugas", label:"Folder pengumpulan", title:d=>d.judulFolder||d.namaFolder||"Folder pengumpulan", icon:"fa-folder-open" }
+      ];
+      const jobs = [];
+      for (const kelasItem of kelas) {
+        for (const type of types) {
+          jobs.push((async () => {
+            try {
+              const snap = await getDocs(query(
+                collection(db, type.name),
+                where("idKelas", "==", kelasItem.id)
+              ));
+              return snap.docs.map(doc => ({
+                id:doc.id, type:type.label, title:type.title(doc.data()),
+                kelas:kelasItem.namaKelas||kelasItem.id, icon:type.icon,
+                date:doc.data().dibuatPada||doc.data().tanggalDibuat||null
+              }));
+            } catch (error) {
+              console.warn("Aktivitas "+type.name+" tidak dapat dibaca untuk "+kelasItem.id,error);
+              return [];
+            }
+          })());
+        }
+      }
+      const groups = await Promise.all(jobs);
+      const items = groups.flat().sort((a,b) => {
+        const stamp = value => value?.toMillis?.() || (value instanceof Date ? value.getTime() : (typeof value==="string" ? Date.parse(value)||0 : 0));
+        return stamp(b.date)-stamp(a.date);
+      }).slice(0,8);
+      target.replaceChildren();
+      if (!items.length) {
+        target.textContent = "Belum ada materi, tugas, jadwal, pengumuman, atau folder pengumpulan pada kelas yang ditugaskan.";
+        return;
+      }
+      items.forEach(item => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #e8edf5";
+        const icon = document.createElement("i");
+        icon.className = "fa-solid "+item.icon;
+        icon.style.cssText = "color:#3978c8;margin-top:3px;width:18px";
+        const content = document.createElement("div");
+        content.style.minWidth = "0";
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+        title.style.cssText = "display:block;font-size:12px;color:#24344d";
+        const meta = document.createElement("small");
+        meta.textContent = item.type+" · "+item.kelas;
+        meta.style.cssText = "display:block;color:#8290a3;font-size:10px;margin-top:5px";
+        content.append(title,meta);
+        row.append(icon,content);
+        target.appendChild(row);
+      });
+    }
+
     let driveSyncUnsubscribe = [];
     function pantauSinkronisasiDrive(user, kelas = []) {
       driveSyncUnsubscribe.forEach(unsubscribe => {
@@ -928,6 +987,7 @@
         tampilkanProfil(data, user);
         tampilkanDashboard();
         const kelasGuru = await muatKelasGuru(user.uid, peran);
+        await muatAktivitasGuru(kelasGuru);
         pantauSinkronisasiDrive(user, kelasGuru);
 
       } catch (error) {
