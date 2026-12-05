@@ -27,7 +27,14 @@ textarea{min-height:82px;resize:vertical}input:focus,select:focus,textarea:focus
 small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top:6px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;background:var(--blue);color:#fff;padding:12px 16px;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none}.btn:disabled{opacity:.6;cursor:wait}.btn.secondary{background:#eaf1fb;color:var(--navy)}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.notice{display:none;border-radius:9px;padding:12px;margin:0 0 16px;font-size:12px;line-height:1.6}.notice.show{display:block}.notice.error{background:#fff0f0;color:var(--red)}.notice.success{background:#e9f8f0;color:var(--green)}.notice.info{background:#edf4ff;color:#315f9f}
-.list{display:grid;gap:10px}.item{display:flex;gap:12px;border:1px solid var(--border);border-radius:11px;padding:12px;min-width:0}.thumb{width:66px;height:66px;flex:0 0 66px;border-radius:9px;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}.thumb i{font-size:24px}.item-content{min-width:0}.item strong{font-size:12px}.item p{font-size:11px;color:var(--muted);line-height:1.6;margin:7px 0}.meta{font-size:10px;color:var(--muted)}.item a{display:inline-block;color:var(--blue);font-size:11px;font-weight:700;margin-top:9px;text-decoration:none;overflow-wrap:anywhere}
+.list{display:grid;gap:10px}.item{display:flex;gap:12px;border:1px solid var(--border);border-radius:11px;padding:12px;min-width:0}.thumb{width:66px;height:66px;flex:0 0 66px;border-radius:9px;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}.thumb i{font-size:24px}.item-content{min-width:0;flex:1}.item strong{font-size:12px}
+.record-menu{position:relative;flex:0 0 auto;margin-left:auto;align-self:flex-start}
+.record-menu summary{list-style:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}
+.record-menu summary::-webkit-details-marker{display:none}
+.record-menu>div{position:absolute;right:0;top:39px;z-index:50;display:grid;gap:3px;min-width:175px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #20416e18}
+.record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--text);font:inherit;font-size:11px;cursor:pointer}
+.record-menu button:hover{background:#f1f6ff}
+.record-menu button.danger{color:var(--red)}.item p{font-size:11px;color:var(--muted);line-height:1.6;margin:7px 0}.meta{font-size:10px;color:var(--muted)}.item a{display:inline-block;color:var(--blue);font-size:11px;font-weight:700;margin-top:9px;text-decoration:none;overflow-wrap:anywhere}
 .empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:12px;line-height:1.7}.empty i{font-size:25px;color:#a9c6ec;display:block;margin-bottom:10px}
 .statusline{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.sidebar{width:210px}.main{padding:22px}}
@@ -84,7 +91,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 import { auth, db } from "./js/firebase.js";
 import { getProfilSesi } from "./js/session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
@@ -139,10 +146,23 @@ async function loadMaterials(){
   all.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
   $("materiList").innerHTML=all.length?all.map(m=>{
    const k=kelasList.find(x=>x.id===m.idKelas);
-   return '<article class="item">'+thumbnailHtml(m.thumbnailMateri,m.jenisFile)+'<div class="item-content"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</div></article>';
+   return '<article class="item">'+thumbnailHtml(m.thumbnailMateri,m.jenisFile)+'<div class="item-content"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(m.fileMateri?'<button type="button" data-material-action="open" data-link="'+safe(m.fileMateri)+'">Buka tautan</button><button type="button" data-material-action="copy" data-link="'+safe(m.fileMateri)+'">Salin tautan</button>':"")+'<button type="button" class="danger" data-material-action="delete" data-id="'+safe(m.id)+'">Hapus dari daftar</button></div></details></article>';
   }).join(""):'<div class="empty"><i class="fa-solid fa-folder-open"></i>Belum ada materi di kelas ini.</div>';
  }catch(e){console.error(e);$("materiList").innerHTML='<div class="empty">Gagal memuat materi: '+safe(e.code||e.message)+'</div>';}
 }
+$("materiList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-material-action]");if(!b)return;
+ const menu=b.closest("details.record-menu");if(menu)menu.open=false;
+ const link=b.dataset.link||"";
+ if(b.dataset.materialAction==="open"){if(validDriveFileLink(link))window.open(link,"_blank","noopener,noreferrer");return;}
+ if(b.dataset.materialAction==="copy"){try{await navigator.clipboard.writeText(link);message("Tautan berhasil disalin.","success");}catch{message("Gagal menyalin tautan. Buka tautan lalu salin dari bilah alamat.");}return;}
+ if(b.dataset.materialAction==="delete"){
+  if(!b.dataset.id||!confirm("Hapus catatan materi dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
+  b.disabled=true;
+  try{const ref=doc(db,"materi",b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||!kelasList.some(k=>k.id===snap.data().idKelas))throw new Error("Materi tidak ditemukan pada kelas yang dikelola.");await deleteDoc(ref);message("Catatan materi dihapus. File Google Drive tetap ada.","success");await loadMaterials();}
+  catch(err){message("Gagal menghapus materi: "+(err.code||err.message));b.disabled=false;}
+ }
+});
 $("saveBtn").addEventListener("click",async()=>{
  clearMessage();
  const kelas=kelasList.find(k=>k.id===$("kelas").value);
