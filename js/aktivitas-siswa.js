@@ -81,7 +81,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
       '<div style="min-width:0;flex:1"><div class="record-title">'+safe(x.namaLengkap||"Siswa")+(x.id===user.uid?" (Saya)":"")+'</div><div class="record-meta"><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span><span>'+safe(x.namaKelas||namaKelas)+'</span></div></div>'+
       '<button type="button" class="file-link" data-member-index="'+i+'" style="margin:0;border:0;white-space:nowrap">Lihat Profil</button></div></article>';
     }).join("")+'</div>':empty("Belum Ada Anggota","Belum ada profil anggota aktif yang dapat ditampilkan.","fa-users");
-    host.querySelectorAll("[data-member-index]").forEach(btn=>btn.addEventListener("click",()=>{
+    host.querySelectorAll("[data-member-index]").forEach(btn=>btn.addEventListener("click",async()=>{
      const x=active[Number(btn.dataset.memberIndex)];if(!x)return;
      const photo=urlSafe(x.fotoProfil);
      const milikSaya=Number(x.nomorAbsen)===Number(profile.nomorAbsen);
