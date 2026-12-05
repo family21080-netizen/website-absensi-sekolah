@@ -49,12 +49,17 @@ async function getClassMembers(includeInactive=false){
     getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId))),
     getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)))
   ]);
-  const memberByNo=new Map(memberSnap.docs.map(d=>{const x=d.data();return [String(x.nomorAbsen??""),{memberId:d.id,uid:x.uid||x.idSiswa||d.id,...x}]}));
-  const profiles=profileSnap.docs.map(d=>{
-    const x=d.data(),m=memberByNo.get(String(x.nomorAbsen??""))||{};
-    return {id:d.id,profileId:d.id,uid:m.uid||x.uid||x.idSiswa||"",memberId:m.memberId||"",...m,...x};
+  const profileByNumber=new Map(profileSnap.docs.map(d=>[String(d.data().nomorAbsen??""),{profileId:d.id,...d.data()}]));
+  let result=memberSnap.docs.map(d=>{
+    const raw=d.data();
+    const member={memberId:d.id,uid:raw.uid||raw.idSiswa||d.id,...raw};
+    const profile=profileByNumber.get(String(member.nomorAbsen??""))||{};
+    return {...profile,...member,id:profile.profileId||d.id,profileId:profile.profileId||"",uid:member.uid,
+      namaLengkap:profile.namaLengkap||member.namaLengkap||member.namaSiswa||"Siswa",
+      fotoProfil:profile.fotoProfil||member.fotoProfil||"",
+      statusKeanggotaan:member.statusKeanggotaan||profile.statusKeanggotaan||"aktif"};
   });
-  const result=profiles.length?profiles:memberSnap.docs.map(d=>({id:d.id,memberId:d.id,uid:d.data().uid||d.data().idSiswa||d.id,...d.data()}));
+  if(!result.length) result=profileSnap.docs.map(d=>({id:d.id,profileId:d.id,uid:d.data().uid||d.data().idSiswa||"",...d.data()}));
   return result.filter(m=>includeInactive||String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif")
     .sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
 }
