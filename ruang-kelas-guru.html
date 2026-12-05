@@ -392,7 +392,7 @@ async function loadClasses(){
   [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
  }
  const map=new Map(docs.map(x=>[x.id,x]));
- state.classes=[...map.values()].filter(c=>c.statusKelas!=="nonaktif");
+ state.classes=[...map.values()].filter(c=>String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
  const select=$("classSelect");
  select.disabled=false;
  select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
