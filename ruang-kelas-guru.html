@@ -231,10 +231,8 @@ const dateText=v=>{let d=v?.toDate?.()||(v instanceof Date?v:(typeof v==="string
 const timeText=v=>{if(!v)return "—";if(typeof v==="string")return v;if(v?.toDate)return dateText(v);return String(v);};
 const selectedClass=()=>state.classes.find(x=>x.id===state.classId)||null;
 const empty=(title,desc,icon="fa-folder-open")=>'<div class="empty-state"><i class="fa-solid '+icon+'"></i><h4>'+safe(title)+'</h4><p>'+safe(desc)+'</p></div>';
-function closeMenu(){$("sidebar").classList.remove("open");$("overlay").classList.remove("show");}
-$("menuButton").addEventListener("click",()=>{$("sidebar").classList.add("open");$("overlay").classList.add("show");});
-$("overlay").addEventListener("click",closeMenu);
-document.querySelectorAll("#sidebar a").forEach(a=>a.addEventListener("click",closeMenu));
+// Pengendali menu mobile dikelola satu kali oleh js/sidebar-theme.js.
+// Hindari listener kedua yang langsung membalik status buka/tutup.
 document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();closeMenu();show("Menu ini belum tersedia.");}));
 function setTab(tab){
  state.tab=tab;
@@ -348,9 +346,9 @@ async function loadMembers(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
  $("tabContent").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar siswa aktif kelas '+safe(c.namaKelas)+'.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama siswa..."></div></div><div id="memberResults" class="member-list">'+empty("Memuat anggota","")+'</div>';
  try{
-  let snap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));
-  let list=snap.docs.map(d=>({id:d.id,...d.data()}));
-  if(!list.length){snap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));list=snap.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"}));}
+  let snap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId)));
+  let list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
+  if(!list.length){snap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));list=snap.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>x.statusKeanggotaan==="aktif");}
   list.sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));state.members=list;setStats();
   const render=()=>{const q=$("memberSearch").value.trim().toLocaleLowerCase("id");const found=list.filter(x=>String(x.namaLengkap||"").toLocaleLowerCase("id").includes(q));$("memberResults").innerHTML=found.length?found.map(x=>'<div class="member-card"><div class="avatar">'+(x.fotoProfil?'<img src="'+safe(x.fotoProfil)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<i class="fa-solid fa-user"></i>')+'</div><div class="member-info"><strong>'+safe(x.namaLengkap||"Siswa")+'</strong><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span></div><span class="member-status">Aktif</span></div>').join(""):empty("Siswa tidak ditemukan","Tidak ada nama yang cocok.");};
   render();$("memberSearch").addEventListener("input",render);
@@ -366,8 +364,8 @@ async function loadAttendance(){
    getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif"))),
    getDocs(query(collection(db,"absensi"),where("idKelas","==",state.classId)))
   ]);
-  let members=membersSnap.docs.map(d=>({id:d.id,...d.data()}));
-  if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"}));}
+  let members=membersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
+  if(!members.length){const ms=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));members=ms.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>x.statusKeanggotaan==="aktif");}
   state.members=members;setStats();
   const records=absSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>!r.canceledAt&&!r.dibatalkanPada);
   const statusKey=["statusKehadiran","statusAbsensi","status","kehadiran"].find(k=>records.some(r=>r[k]!==undefined));
@@ -422,7 +420,7 @@ async function refreshClass(){
  try{const [m,t,member]=await Promise.all([
   getClassDocs("materi"),getClassDocs("tugas"),
   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")))
- ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()}));if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()}));}if(state.members.length)setStats();}
+ ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId),where("statusKeanggotaan","==","aktif")));state.members=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");}if(state.members.length)setStats();}
  catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
  setTab(state.tab||"ringkasan");
 }
