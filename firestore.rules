@@ -775,7 +775,24 @@ service cloud.firestore {
           )
         ).data.uid == uid;
 
-      allow update, delete: if pengelolaUtama();
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && resource.data.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusKeanggotaan'])
+          && (
+            (resource.data.statusKeanggotaan == 'aktif'
+              && request.resource.data.statusKeanggotaan
+                in ['nonaktif_sementara', 'nonaktif_permanen'])
+            || (resource.data.statusKeanggotaan == 'nonaktif_sementara'
+              && request.resource.data.statusKeanggotaan == 'aktif')
+          )
+        );
+
+      allow delete: if pengelolaUtama();
     }
 
     // ==========================================
@@ -867,15 +884,46 @@ service cloud.firestore {
     }
 
     match /absensi/{id} {
-      // Pengelola dan guru membaca sesuai kewenangan.
-      // Siswa hanya dapat membaca catatan yang memuat UID miliknya sendiri
-      // dan berasal dari kelas aktifnya.
       allow read: if pengelolaUtama()
         || guruUntukKelas(resource.data.idKelas)
         || absensiMilikSiswa();
 
-      // Hak tulis tetap hanya untuk pengelola.
-      allow write: if pengelolaUtama();
+      // Guru hanya boleh membuat catatan untuk siswa di kelas yang ditugaskan.
+      allow create: if pengelolaUtama()
+        || (
+          guruUntukKelas(request.resource.data.idKelas)
+          && request.resource.data.keys().hasAll([
+            'idKelas', 'uidSiswa', 'namaSiswa', 'nomorAbsen',
+            'tanggal', 'statusKehadiran', 'diambilOleh', 'namaGuru', 'dibuatPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idKelas', 'uidSiswa', 'namaSiswa', 'nomorAbsen',
+            'tanggal', 'statusKehadiran', 'diambilOleh', 'namaGuru', 'dibuatPada'
+          ])
+          && request.resource.data.uidSiswa is string
+          && request.resource.data.nomorAbsen is int
+          && request.resource.data.tanggal is string
+          && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
+          && request.resource.data.diambilOleh == request.auth.uid
+          && request.resource.data.namaSiswa is string
+          && request.resource.data.namaGuru is string
+        );
+
+      // Guru hanya boleh mengubah status catatan yang dibuatnya sendiri.
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && resource.data.diambilOleh == request.auth.uid
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.uidSiswa == resource.data.uidSiswa
+          && request.resource.data.tanggal == resource.data.tanggal
+          && request.resource.data.diambilOleh == request.auth.uid
+          && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusKehadiran', 'diperbaruiPada'])
+        );
+
+      allow delete: if pengelolaUtama();
     }
 
     // ==========================================
@@ -1300,7 +1348,35 @@ service cloud.firestore {
           )
         ).data.nomorAbsen == request.resource.data.nomorAbsen);
 
-      allow update, delete: if pengelolaUtama();
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.nomorAbsen == resource.data.nomorAbsen
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusKeanggotaan'])
+          && exists(pemetaanProfilPath(idProfil))
+          && get(pemetaanProfilPath(idProfil)).data.uid is string
+          && existsAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          ))
+          && getAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          )).data.idKelas == resource.data.idKelas
+          && getAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          )).data.statusKeanggotaan
+            == request.resource.data.statusKeanggotaan
+          && (
+            (resource.data.statusKeanggotaan == 'aktif'
+              && request.resource.data.statusKeanggotaan
+                in ['nonaktif_sementara', 'nonaktif_permanen'])
+            || (resource.data.statusKeanggotaan == 'nonaktif_sementara'
+              && request.resource.data.statusKeanggotaan == 'aktif')
+          )
+        );
+
+      allow delete: if pengelolaUtama();
     }
 
     // ==========================================
