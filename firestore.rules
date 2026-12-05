@@ -784,7 +784,19 @@ service cloud.firestore {
 
     match /nomorAbsenKelas/{idKelas}/nomor/{nomorAbsen} {
 
-      allow get: if sudahLogin();
+      // Dokumen nomor yang kosong boleh diperiksa untuk proses pendaftaran.
+      // Jika sudah terisi, hanya pemilik nomor dan Pengelola yang dapat membacanya.
+      // Ini mencegah siswa menelusuri UID pemilik nomor absen lain.
+      allow get: if pengelolaUtama()
+        || (
+          sudahLogin()
+          && (
+            !exists(
+              /databases/$(database)/documents/nomorAbsenKelas/$(idKelas)/nomor/$(nomorAbsen)
+            )
+            || resource.data.uid == request.auth.uid
+          )
+        );
 
       allow list: if pengelolaUtama();
 
