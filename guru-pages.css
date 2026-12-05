@@ -63,5 +63,12 @@ a{color:var(--g-blue)}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:#8fb2e6;box-shadow:0 0 0 3px #3977d51a}
 .field textarea{min-height:90px;resize:vertical}
 .field.full{grid-column:1/-1}
+.record-menu{position:relative;flex:0 0 auto;margin-left:auto;align-self:flex-start}
+.record-menu summary{list-style:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--g-line);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}
+.record-menu summary::-webkit-details-marker{display:none}
+.record-menu>div{position:absolute;right:0;top:39px;z-index:50;display:grid;gap:3px;min-width:175px;padding:6px;background:#fff;border:1px solid var(--g-line);border-radius:10px;box-shadow:0 8px 24px #20416e18}
+.record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--g-text);font:inherit;font-size:11px;cursor:pointer}
+.record-menu button:hover{background:#f1f6ff}
+.record-menu button.danger{color:#bd4545}
 .record-list{display:grid;gap:10px;margin-top:12px}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr;padding:12px}.field.full{grid-column:auto}}
