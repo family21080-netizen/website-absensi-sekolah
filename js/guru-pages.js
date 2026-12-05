@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDocs, query, where, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.guruPage || "absensi";
@@ -97,14 +97,18 @@ async function reviewLeaveRequest(req,status){
  batch.update(doc(db,"permohonanIzin",req.id),{statusPermohonan:status,ditinjauOleh:state.user.uid,ditinjauPada:serverTimestamp()});
  if(status==="disetujui"){
   const tanggal=String(req.tanggalIzin||localDateKey());
-  batch.set(doc(db,"absensi",attendanceId(req.uidSiswa,tanggal)),{
+  const attendanceRef=doc(db,"absensi",attendanceId(req.uidSiswa,tanggal));
+  const oldAttendance=await getDoc(attendanceRef);
+  const attendanceData={
    idKelas:state.classId,uidSiswa:req.uidSiswa,namaSiswa:req.namaSiswa||"Siswa",
    nomorAbsen:Number(req.nomorAbsen)||0,tanggal,
    statusKehadiran:req.jenisIzin==="Sakit"?"Sakit":"Izin",
    alasan:req.deskripsi||"",diambilOleh:state.user.uid,
    namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",
-   dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()
-  },{merge:true});
+   diperbaruiPada:serverTimestamp()
+  };
+  if(!oldAttendance.exists())attendanceData.dibuatPada=serverTimestamp();
+  batch.set(attendanceRef,attendanceData,{merge:true});
  }
  await batch.commit();
  message(status==="disetujui"?"Permohonan disetujui dan dicatat pada absensi.":"Permohonan izin ditolak.");
@@ -131,9 +135,9 @@ function renderTakeAttendance(members,rows,requests=[]){
   const enabled=String(m.statusKeanggotaan||"aktif").toLowerCase()==="aktif";
   const buttons=enabled?["Hadir","Alpa","Sakit","Izin"].map(s=>'<button class="attendance-action '+(status===s?'selected':'')+'" type="button" data-attendance="'+s+'" data-uid="'+esc(m.uid)+'" aria-label="'+s+'" title="'+s+'">'+(s==="Hadir"?'✓':s==="Alpa"?'×':s==="Sakit"?'S':'I')+'</button>').join(""):'';
   const menu=enabled?'<button type="button" data-member-status="nonaktif_sementara" data-uid="'+esc(m.uid)+'">Nonaktifkan sementara</button><button type="button" data-member-status="nonaktif_permanen" data-uid="'+esc(m.uid)+'" class="danger">Nonaktifkan permanen</button>':(m.statusKeanggotaan==="nonaktif_sementara"?'<button type="button" data-member-status="aktif" data-uid="'+esc(m.uid)+'">Aktifkan kembali</button>':'<span>Hubungi Pengelola untuk pemulihan</span>');
-  return '<article class="attendance-row"><div class="attendance-identity"><strong>'+esc(m.namaLengkap||m.namaSiswa||"Siswa")+'</strong><small>No. absen '+esc(m.nomorAbsen??"—")+' · '+esc(enabled?status:m.statusKeanggotaan)+'</small></div><div class="attendance-actions">'+buttons+'</div><details class="attendance-menu"><summary aria-label="Aksi siswa">⋮</summary><div>'+menu+'</div></details></article>';
+  return '<article class="attendance-row"><div class="attendance-identity"><strong>'+esc(m.namaLengkap||m.namaSiswa||"Siswa")+'</strong><small>No. absen '+esc(m.nomorAbsen??"—")+' · '+esc(enabled?status:m.statusKeanggotaan)+'</small>'+(record?.alasan?'<small>Alasan: '+esc(record.alasan)+'</small>':'')+'</div><div class="attendance-actions">'+buttons+'</div><details class="attendance-menu"><summary aria-label="Aksi siswa">⋮</summary><div>'+menu+'</div></details></article>';
  }).join("");
- $("content").innerHTML='<div class="attendance-heading"><div><h2>Absensi Siswa Hari Ini</h2><p>'+esc(localDateKey())+' · '+active.length+' siswa aktif</p></div><span class="attendance-class">'+esc(activeClass()?.namaKelas||"Kelas")+'</span></div><div class="attendance-summary">'+Object.entries(counts).map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join("")+'</div><p class="hint">Centang untuk Hadir, silang untuk Alpa. Tombol S dan I untuk Sakit dan Izin.</p><div class="attendance-list">'+(cards||'<div class="empty">Belum ada anggota kelas.</div>')+'</div>';
+ $("content").innerHTML=renderLeaveRequests(requests)+'<div class="attendance-heading"><div><h2>Absensi Siswa Hari Ini</h2><p>'+esc(localDateKey())+' · '+active.length+' siswa aktif</p></div><span class="attendance-class">'+esc(activeClass()?.namaKelas||"Kelas")+'</span></div><div class="attendance-summary">'+Object.entries(counts).map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join("")+'</div><p class="hint">Centang untuk Hadir, silang untuk Alpa. Tombol S dan I untuk Sakit dan Izin.</p><div class="attendance-list">'+(cards||'<div class="empty">Belum ada anggota kelas.</div>')+'</div>';
  $("content").onclick=async e=>{
   const mark=e.target.closest("[data-attendance]"),action=e.target.closest("[data-member-status]"),review=e.target.closest("[data-review-izin]");
   try{
