@@ -438,22 +438,25 @@ async function loadClasses() {
     '<tr><td colspan="5" class="empty">Memuat data...</td></tr>';
 
   try {
-    let snapshot;
+    let docs = [];
 
     if (isManager()) {
-      snapshot = await getDocs(kelasRef);
+      const snapshot = await getDocs(kelasRef);
+      docs = snapshot.docs;
     } else {
-      const q = query(
-        kelasRef,
-        where("guruPengampu", "==", currentUser.uid)
-      );
-      snapshot = await getDocs(q);
+      const [byTeacher, byCreator] = await Promise.all([
+        getDocs(query(kelasRef, where("guruPengampu", "==", currentUser.uid))),
+        getDocs(query(kelasRef, where("dibuatOleh", "==", currentUser.uid)))
+      ]);
+      docs = [...byTeacher.docs, ...byCreator.docs];
     }
 
-    kelasData = snapshot.docs.map(item => ({
+    const unique = new Map();
+    docs.forEach(item => unique.set(item.id, {
       id: item.id,
       ...item.data()
     }));
+    kelasData = [...unique.values()];
 
     // Guru juga dapat melihat kelas lama yang dibuat olehnya.
     // Data yang tidak dimiliki guru tidak ditampilkan.
