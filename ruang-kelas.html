@@ -1662,6 +1662,10 @@
           if (!anggota) return;
           const foto = urlAman(anggota.fotoProfil || "");
           const keyword = document.getElementById("cariAnggota")?.value || "";
+          const milikSaya=Number(anggota.nomorAbsen)===Number(dataRingkasan.nomorAbsen);
+          let panelKehadiran = milikSaya
+            ? `<div class="record-card" style="margin-top:16px"><h3>Status Kehadiran Saya</h3><p>Rekap lengkap tersedia pada menu navigasi Absensi Saya dan Riwayat Kehadiran.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="file-link" href="./absensi-saya.html">Buka Absensi Saya</a><a class="file-link" href="./riwayat-kehadiran.html">Buka Riwayat Kehadiran</a></div></div>`
+            : `<div class="summary-note" style="margin-top:16px"><i class="fa-solid fa-lock"></i><p>Data kehadiran anggota lain bersifat pribadi. Status dan riwayat lengkap hanya dapat dilihat oleh pemilik akun melalui menu Absensi Saya dan Riwayat Kehadiran.</p></div>`;
           tabContent.innerHTML = `
             <button type="button" class="file-link" id="kembaliDaftarAnggota" style="margin:0 0 18px;border:0">
               <i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota
@@ -1680,7 +1684,7 @@
                 <div class="class-info"><span>Kelas</span><strong>${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
                 <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(anggota.statusKeanggotaan || "Aktif")}</strong></div>
               </div>
-            </div>
+            </div>${panelKehadiran}
           `;
           document.getElementById("kembaliDaftarAnggota").addEventListener("click", () => renderAnggota(keyword));
         });
