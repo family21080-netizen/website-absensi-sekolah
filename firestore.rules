@@ -264,7 +264,22 @@ service cloud.firestore {
           ).data.uid == uid
         );
 
-      allow update, delete: if pengelolaUtama();
+      // Pengguna hanya boleh menyinkronkan email miliknya sendiri,
+      // dan hanya jika email tersebut terverifikasi oleh Firebase Auth.
+      // Field lain pada profil tetap hanya dapat diubah Pengelola Utama.
+      allow update: if pengelolaUtama()
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
+          && emailTerverifikasi()
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['email'])
+          && request.resource.data.email is string
+          && request.resource.data.email.lower()
+            == request.auth.token.email.lower()
+        );
+
+      allow delete: if pengelolaUtama();
     }
 
     // ==========================================
