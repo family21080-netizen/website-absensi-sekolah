@@ -105,9 +105,9 @@ async function reviewLeaveRequest(req,status){
    statusKehadiran:req.jenisIzin==="Sakit"?"Sakit":"Izin",
    alasan:req.deskripsi||"",diambilOleh:state.user.uid,
    namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",
-   diperbaruiPada:serverTimestamp()
   };
-  if(!oldAttendance.exists())attendanceData.dibuatPada=serverTimestamp();
+  if(oldAttendance.exists())attendanceData.diperbaruiPada=serverTimestamp();
+  else attendanceData.dibuatPada=serverTimestamp();
   batch.set(attendanceRef,attendanceData,{merge:true});
  }
  await batch.commit();
