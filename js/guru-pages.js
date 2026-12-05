@@ -91,10 +91,12 @@ async function changeMemberStatus(member,status){
  await batch.commit();message("Status siswa berhasil diperbarui.");await render();
 }
 function renderTakeAttendance(members,rows){
- state.attendanceRows=rows;
+ const today=localDateKey();
+ const todaysRows=rows.filter(r=>String(r.tanggal||"")===today);
+ state.attendanceRows=todaysRows;
  const active=members.filter(m=>String(m.statusKeanggotaan||"aktif").toLowerCase()==="aktif");
  const inactive=members.filter(m=>!active.includes(m));
- const byUid=new Map(rows.map(r=>[String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||""),r]));
+ const byUid=new Map(todaysRows.map(r=>[String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||""),r]));
  const counts={"Hadir":0,"Alpa":0,"Sakit":0,"Izin":0,"Belum":0};
  const cards=members.map(m=>{
   const record=byUid.get(String(m.uid)),status=record?.statusKehadiran||"Belum";
