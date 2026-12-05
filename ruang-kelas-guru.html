@@ -235,6 +235,8 @@ const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan"};
+const requestedTab=new URLSearchParams(window.location.search).get("tab");
+if(["ringkasan","materi","tugas","pengumpulan","jadwal","pengumuman","anggota","status"].includes(requestedTab))state.tab=requestedTab;
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
 const isTeacher=()=>state.roles.includes("guru");
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
