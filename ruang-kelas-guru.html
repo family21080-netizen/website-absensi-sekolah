@@ -235,6 +235,12 @@ const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan"};
+document.addEventListener("click",e=>{
+ const current=e.target.closest("details.member-menu,details.attendance-menu");
+ document.querySelectorAll("details.member-menu[open],details.attendance-menu[open]").forEach(menu=>{
+  if(menu!==current&&!menu.contains(e.target))menu.open=false;
+ });
+});
 const requestedTab=new URLSearchParams(window.location.search).get("tab");
 if(["ringkasan","materi","tugas","pengumpulan","jadwal","pengumuman","anggota","status"].includes(requestedTab))state.tab=requestedTab;
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
@@ -494,6 +500,7 @@ async function loadAttendance(){
      document.querySelectorAll("[data-attendance-status]").forEach(b=>b.disabled=true);
      await simpanAbsensiSiswa(m,mark.dataset.attendanceStatus);
     }else if(statusButton){
+     statusButton.closest("details.member-menu")?.removeAttribute("open");
      const status=statusButton.dataset.memberStatus;
      const uid=statusButton.dataset.uid;
      const profileId=statusButton.dataset.profile||"";
