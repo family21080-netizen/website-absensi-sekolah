@@ -898,12 +898,13 @@ service cloud.firestore {
           ])
           && request.resource.data.keys().hasOnly([
             'idKelas', 'uidSiswa', 'namaSiswa', 'nomorAbsen',
-            'tanggal', 'statusKehadiran', 'diambilOleh', 'namaGuru', 'dibuatPada'
+            'tanggal', 'statusKehadiran', 'diambilOleh', 'namaGuru', 'dibuatPada', 'alasan'
           ])
           && request.resource.data.uidSiswa is string
           && request.resource.data.nomorAbsen is int
           && request.resource.data.tanggal is string
           && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
+          && (request.resource.data.statusKehadiran in ['Hadir', 'Alpa'] || (request.resource.data.alasan is string && request.resource.data.alasan.size() > 0))
           && request.resource.data.diambilOleh == request.auth.uid
           && request.resource.data.namaSiswa is string
           && request.resource.data.namaGuru is string
@@ -920,8 +921,53 @@ service cloud.firestore {
           && request.resource.data.diambilOleh == request.auth.uid
           && request.resource.data.statusKehadiran in ['Hadir', 'Alpa', 'Sakit', 'Izin']
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['statusKehadiran', 'diperbaruiPada'])
+            .hasOnly(['statusKehadiran', 'alasan', 'diperbaruiPada'])
         );
+
+      allow delete: if pengelolaUtama();
+    }
+
+
+    // ==========================================
+    // 12A. PERMOHONAN IZIN SISWA
+    // ==========================================
+    match /permohonanIzin/{id} {
+      allow get, list: if pengelolaUtama()
+        || guruUntukKelas(resource.data.idKelas)
+        || (punyaPeran(['siswa'])
+          && resource.data.uidSiswa == request.auth.uid
+          && siswaAktifUntukKelas(resource.data.idKelas));
+
+      allow create: if punyaPeran(['siswa'])
+        && siswaAktifUntukKelas(request.resource.data.idKelas)
+        && request.resource.data.uidSiswa == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'uidSiswa','idKelas','namaSiswa','nomorAbsen','jenisIzin',
+          'tanggalIzin','deskripsi','linkSurat','statusPermohonan','diajukanPada'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uidSiswa','idKelas','namaSiswa','nomorAbsen','jenisIzin',
+          'tanggalIzin','deskripsi','linkSurat','statusPermohonan','diajukanPada'
+        ])
+        && request.resource.data.namaSiswa is string
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.jenisIzin in ['Sakit','Izin','Keperluan Lain']
+        && request.resource.data.tanggalIzin is string
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() > 0
+        && request.resource.data.linkSurat is string
+        && request.resource.data.statusPermohonan == 'menunggu'
+        && request.resource.data.diajukanPada == request.time;
+
+      allow update: if pengelolaUtama()
+        || (guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.uidSiswa == resource.data.uidSiswa
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusPermohonan','ditinjauOleh','ditinjauPada'])
+          && request.resource.data.statusPermohonan in ['disetujui','ditolak']
+          && request.resource.data.ditinjauOleh == request.auth.uid
+          && request.resource.data.ditinjauPada == request.time);
 
       allow delete: if pengelolaUtama();
     }
