@@ -102,7 +102,7 @@ async function reviewLeaveRequest(req,status){
  if(status==="disetujui"){
   if(!req.uidSiswa)throw new Error("UID siswa pada permohonan tidak ditemukan.");
   const tanggal=String(req.tanggalIzin||"");
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(tanggal))throw new Error("Tanggal izin tidak valid.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tanggal))throw new Error("Tanggal izin tidak valid.");
   const nomorAbsen=Number(req.nomorAbsen);
   if(!Number.isInteger(nomorAbsen))throw new Error("Nomor absen siswa tidak valid.");
   const attendanceRef=doc(db,"absensi",req.idKelas+"_"+tanggal+"_"+req.uidSiswa);
