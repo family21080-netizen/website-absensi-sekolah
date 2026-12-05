@@ -212,6 +212,7 @@ a{color:inherit;text-decoration:none}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
+import {getProfilSesi} from "./js/session-akun.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {
  collection,doc,getDoc,getDocs,addDoc,query,where,serverTimestamp
@@ -428,9 +429,8 @@ onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
  state.user=user;
  try{
-  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
-  if(!snap.exists())throw new Error("Profil pengguna tidak ditemukan.");
-  state.profile=snap.data();state.roles=Array.isArray(state.profile.peran)?state.profile.peran:[];
+  state.profile=await getProfilSesi(user);
+  if(!state.profile)throw new Error("Profil pengguna tidak ditemukan.");state.roles=Array.isArray(state.profile.peran)?state.profile.peran:[];
   const status=String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase();
   if(status&&status!=="aktif")throw new Error("Akun tidak aktif.");
   if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
