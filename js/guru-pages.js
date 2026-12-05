@@ -18,8 +18,8 @@ const titles = {
 };
 const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
 document.addEventListener("click",e=>{
-  const current=e.target.closest("details.attendance-menu,details.member-menu");
-  document.querySelectorAll("details.attendance-menu[open],details.member-menu[open]").forEach(menu=>{
+  const current=e.target.closest("details.attendance-menu,details.member-menu,details.record-menu");
+  document.querySelectorAll("details.attendance-menu[open],details.member-menu[open],details.record-menu[open]").forEach(menu=>{
     if(menu!==current&&!menu.contains(e.target))menu.open=false;
   });
 });
