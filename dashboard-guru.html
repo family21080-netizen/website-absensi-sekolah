@@ -813,7 +813,7 @@
             '<strong style="display:block;font-size:14px;margin-bottom:5px">' + nama + '</strong>' +
             '<small style="color:#8290a3">Siswa: ' + jumlah + (kapasitas ? ' / ' + kapasitas : '') + '</small>' +
             '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:9px">' +
-            '<a href="./ruang-kelas-guru.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Buka Ruang Kelas</a>' +
+            '<a href="./ruang-kelas-guru.html?kelas=' + encodeURIComponent(k.id) + '" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Buka Ruang Kelas</a>' +
             '<a href="./kelola-materi.html" style="color:#3978c8;text-decoration:none;font-size:12px;font-weight:bold">Kelola Materi</a>' +
             '</div></div>';
         }).join("");
