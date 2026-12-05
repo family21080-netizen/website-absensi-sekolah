@@ -397,7 +397,8 @@ async function loadClasses(){
  select.disabled=false;
  select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
  if(!state.classes.length){state.classId="";$("classTitle").textContent="Belum ada kelas";$("infoClass").textContent="Belum ada kelas";$("infoTeacher").textContent=state.profile.namaLengkap||"—";$("statStudents").textContent="0";$("statMaterials").textContent="0";$("statTasks").textContent="0";$("tabContent").innerHTML=empty("Kelas belum ditentukan","Akun ini belum memiliki kelas yang ditugaskan. Hubungi Pengelola untuk menetapkan kelas.");return;}
- state.classId=state.classes[0].id;
+ const requestedClass=new URLSearchParams(window.location.search).get("kelas");
+ state.classId=state.classes.some(x=>x.id===requestedClass)?requestedClass:state.classes[0].id;
  select.value=state.classId;
  select.addEventListener("change",async()=>{state.classId=select.value;await refreshClass();});
  await refreshClass();
