@@ -1,4 +1,5 @@
 import { auth, db } from "./firebase.js";
+import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -108,8 +109,7 @@ function showError(title,msg){$("pageContent").innerHTML=empty(title,msg,"fa-tri
 onAuthStateChanged(auth,async user=>{
  if(!user){showError("Belum Login","Silakan masuk menggunakan akun Google siswa.");return;}
  try{
-  const p=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));if(!p.exists())throw new Error("Profil siswa tidak ditemukan.");
-  const profile=p.data();if(profile.statusAkun!=="aktif"||!Array.isArray(profile.peran)||!profile.peran.includes("siswa"))throw new Error("Akun ini bukan akun siswa aktif.");
+  const profile=await getProfilSesi(user);if(!profile)throw new Error("Profil siswa tidak ditemukan.");if(profile.statusAkun!=="aktif"||!Array.isArray(profile.peran)||!profile.peran.includes("siswa"))throw new Error("Akun ini bukan akun siswa aktif.");
   const idKelas=profile.idKelas;if(!idKelas)throw new Error("Akun siswa belum memiliki kelas.");
   const member=await getDoc(doc(db,"anggotaKelas",user.uid));if(!member.exists()||member.data().uid!==user.uid||member.data().idKelas!==idKelas||member.data().statusKeanggotaan!=="aktif")throw new Error("Keanggotaan kelas belum aktif.");
   const kelas=await getDoc(doc(db,"sekolah","utama","kelas",idKelas));if(!kelas.exists()||String(kelas.data().statusKelas||"").toLowerCase()!=="aktif")throw new Error("Kelas tidak ditemukan atau tidak aktif.");
