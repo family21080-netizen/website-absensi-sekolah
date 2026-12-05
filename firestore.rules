@@ -82,9 +82,10 @@ service cloud.firestore {
       ]);
     }
 
+    // Persetujuan dan pemulihan data siswa hanya untuk pengelola.
+    // Guru tidak boleh membaca pengajuan global atau menyetujui akun siswa.
     function petugasSiswa() {
       return punyaPeran([
-        'guru',
         'admin',
         'developer_admin',
         'super_admin'
