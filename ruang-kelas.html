@@ -928,6 +928,7 @@
     let sudahDiperiksa = false;
     let dataRingkasan = null;
     let semuaAnggotaKelas = [];
+    let uidSiswaAktif = null;
     let hentikanPantauanMateri = null;
 
     const cacheData = {
@@ -1600,6 +1601,37 @@
     }
 
 
+    async function ambilKehadiranMilikSaya() {
+      const fields = ["uidSiswa","idSiswa","siswaUid","uid"];
+      const catatan = new Map();
+      const errors = [];
+      for (const field of fields) {
+        try {
+          const q = query(
+            collection(db,"absensi"),
+            where("idKelas","==",dataRingkasan.idKelas),
+            where(field,"==",uidSiswaAktif)
+          );
+          const snap = await getDocs(q);
+          snap.docs.forEach(d => catatan.set(d.id,d.data()));
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (!catatan.size && errors.length === fields.length) throw errors[0];
+      const data = [...catatan.values()];
+      const counts = {Hadir:0,Sakit:0,Izin:0,Alpa:0};
+      data.forEach(item => {
+        const raw = String(item.statusKehadiran || item.statusAbsensi || item.status || item.kehadiran || "").trim().toLowerCase();
+        const status = ["hadir","h","present","masuk"].includes(raw) ? "Hadir"
+          : ["sakit","s"].includes(raw) ? "Sakit"
+          : ["izin","i","ijin"].includes(raw) ? "Izin"
+          : ["alpa","alpha","a","tidak hadir","tanpa keterangan"].includes(raw) ? "Alpa" : "";
+        if (status) counts[status]++;
+      });
+      return {counts,total:data.length};
+    }
+
     // ==========================================
     // DAFTAR ANGGOTA KELAS
     // ==========================================
@@ -1663,9 +1695,15 @@
           const foto = urlAman(anggota.fotoProfil || "");
           const keyword = document.getElementById("cariAnggota")?.value || "";
           const milikSaya=Number(anggota.nomorAbsen)===Number(dataRingkasan.nomorAbsen);
-          let panelKehadiran = milikSaya
-            ? `<div class="record-card" style="margin-top:16px"><h3>Status Kehadiran Saya</h3><p>Rekap lengkap tersedia pada menu navigasi Absensi Saya dan Riwayat Kehadiran.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="file-link" href="./absensi-saya.html">Buka Absensi Saya</a><a class="file-link" href="./riwayat-kehadiran.html">Buka Riwayat Kehadiran</a></div></div>`
-            : `<div class="summary-note" style="margin-top:16px"><i class="fa-solid fa-lock"></i><p>Data kehadiran anggota lain bersifat pribadi. Status dan riwayat lengkap hanya dapat dilihat oleh pemilik akun melalui menu Absensi Saya dan Riwayat Kehadiran.</p></div>`;
+          let panelKehadiran = `<div class="summary-note" style="margin-top:16px"><i class="fa-solid fa-lock"></i><p>Data kehadiran anggota lain bersifat pribadi. Status dan riwayat lengkap hanya dapat dilihat oleh pemilik akun melalui menu Absensi Saya dan Riwayat Kehadiran.</p></div>`;
+          if (milikSaya) {
+            try {
+              const rekap = await ambilKehadiranMilikSaya();
+              panelKehadiran = `<div class="record-card" style="margin-top:16px"><h3>Status Kehadiran Saya</h3><p>${rekap.total} catatan kehadiran tersimpan.</p><div class="class-info-grid">${Object.entries(rekap.counts).map(([label,jumlah]) => `<div class="class-info"><span>${label}</span><strong>${jumlah}</strong></div>`).join("")}</div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="file-link" href="./absensi-saya.html">Buka Absensi Saya</a><a class="file-link" href="./riwayat-kehadiran.html">Buka Riwayat Kehadiran</a></div></div>`;
+            } catch (error) {
+              panelKehadiran = `<div class="summary-note" style="margin-top:16px"><i class="fa-solid fa-triangle-exclamation"></i><p>Status kehadiran belum dapat dimuat: ${amanHTML(error.code || error.message || "Periksa Rules Firestore")}.</p><a class="file-link" href="./absensi-saya.html">Buka Absensi Saya</a></div>`;
+            }
+          }
           tabContent.innerHTML = `
             <button type="button" class="file-link" id="kembaliDaftarAnggota" style="margin:0 0 18px;border:0">
               <i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota
@@ -1772,6 +1810,7 @@
     // ==========================================
 
     async function periksaRuangKelas(user) {
+      uidSiswaAktif = user.uid;
       try {
         const profilRef = doc(
           db,"sekolah","utama","pengguna",user.uid
