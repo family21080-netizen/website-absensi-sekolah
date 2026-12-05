@@ -1636,8 +1636,9 @@
         return;
       }
 
-      wadah.innerHTML = hasil.map(anggota => {
+      wadah.innerHTML = hasil.map((anggota) => {
         const foto = urlAman(anggota.fotoProfil || "");
+        const index = semuaAnggotaKelas.indexOf(anggota);
         return `
           <article class="member-card">
             <div class="member-avatar">
@@ -1650,10 +1651,40 @@
               <strong>${amanHTML(anggota.namaLengkap || "Siswa")}</strong>
               <span>Nomor absen: ${amanHTML(anggota.nomorAbsen ?? "Belum tersedia")}</span>
             </div>
-            <span class="member-status">Aktif</span>
+            <button type="button" class="file-link" data-profil-anggota="${index}" style="margin:0;border:0;white-space:nowrap">Lihat Profil</button>
           </article>
         `;
       }).join("");
+
+      wadah.querySelectorAll("[data-profil-anggota]").forEach(tombol => {
+        tombol.addEventListener("click", () => {
+          const anggota = semuaAnggotaKelas[Number(tombol.dataset.profilAnggota)];
+          if (!anggota) return;
+          const foto = urlAman(anggota.fotoProfil || "");
+          const keyword = document.getElementById("cariAnggota")?.value || "";
+          tabContent.innerHTML = `
+            <button type="button" class="file-link" id="kembaliDaftarAnggota" style="margin:0 0 18px;border:0">
+              <i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota
+            </button>
+            <div class="record-card" style="max-width:620px;margin:0 auto">
+              <div style="text-align:center;padding:12px 0 22px">
+                <div class="profile-avatar">
+                  ${foto ? `<img src="${amanHTML(foto)}" alt="Foto profil anggota">` : `<i class="fa-solid fa-user"></i>`}
+                </div>
+                <h3>${amanHTML(anggota.namaLengkap || "Siswa")}</h3>
+                <span class="member-status">Anggota Aktif</span>
+              </div>
+              <div class="class-info-grid">
+                <div class="class-info"><span>Nama</span><strong>${amanHTML(anggota.namaLengkap || "Belum tersedia")}</strong></div>
+                <div class="class-info"><span>Nomor Absen</span><strong>${amanHTML(anggota.nomorAbsen ?? "—")}</strong></div>
+                <div class="class-info"><span>Kelas</span><strong>${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
+                <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(anggota.statusKeanggotaan || "Aktif")}</strong></div>
+              </div>
+            </div>
+          `;
+          document.getElementById("kembaliDaftarAnggota").addEventListener("click", () => renderAnggota(keyword));
+        });
+      });
     }
 
     function renderAnggota(keyword = "") {
