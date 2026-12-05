@@ -390,23 +390,34 @@ function attendanceDocId(uid,date=localDateKey()){
 async function simpanAbsensiSiswa(member,status){
  if(!["Hadir","Alpa","Sakit","Izin"].includes(status))throw new Error("Status absensi tidak valid.");
  if(!member?.uid||!state.classId)throw new Error("Identitas siswa atau kelas tidak tersedia.");
+ let alasan="";
+ if(status==="Sakit"||status==="Izin"){
+  const jawaban=prompt("Masukkan alasan "+status.toLowerCase()+" untuk "+(member.namaLengkap||"siswa")+":");
+  if(jawaban===null)return;
+  alasan=jawaban.trim();
+  if(!alasan){show("Alasan wajib diisi untuk status Sakit atau Izin.","error");return;}
+ }
  const tanggal=localDateKey();
- const ref=doc(db,"absensi",attendanceDocId(member.uid,tanggal));
+ const canonicalId=attendanceDocId(member.uid,tanggal);
  const existing=state.attendance.find(r=>String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
  const payload={
   idKelas:state.classId,
   uidSiswa:member.uid,
   namaSiswa:member.namaLengkap||"Siswa",
-  nomorAbsen:Number(member.nomorAbsen)||0,
+  nomorAbsen:Math.trunc(Number(member.nomorAbsen)||0),
   tanggal,
   statusKehadiran:status,
   diambilOleh:state.user.uid,
-  namaGuru:state.profile?.namaLengkap||state.user.email||"Guru"
+  namaGuru:state.profile?.namaLengkap||state.user.email||"Guru",
+  alasan
  };
  if(existing){
-  await setDoc(ref,{statusKehadiran:status,diperbaruiPada:serverTimestamp()},{merge:true});
+  if(!existing.uidSiswa||String(existing.uidSiswa)!==String(member.uid)){
+   throw new Error("Catatan absensi lama memakai format ID siswa berbeda. Perlu pemeriksaan data oleh Pengelola agar tidak membuat catatan ganda.");
+  }
+  await setDoc(doc(db,"absensi",existing.id),{statusKehadiran:status,alasan,diperbaruiPada:serverTimestamp()},{merge:true});
  }else{
-  await setDoc(ref,{...payload,dibuatPada:serverTimestamp()});
+  await setDoc(doc(db,"absensi",canonicalId),{...payload,dibuatPada:serverTimestamp()});
  }
  show("Absensi "+safe(member.namaLengkap||"siswa")+" disimpan: "+status,"success");
  await loadAttendance();
@@ -451,14 +462,22 @@ async function loadAttendance(){
   setStats();
   const records=absSnap.docs.map(d=>({id:d.id,...d.data()}));
   state.attendance=records;
-  const byUid=new Map(records.map(r=>[String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||""),r]));
+  const byUid=new Map();
+  records.forEach(r=>{
+   const uid=String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"");
+   if(!uid)return;
+   const previous=byUid.get(uid);
+   const canonical=r.id===attendanceDocId(uid,today);
+   const previousCanonical=previous?.id===attendanceDocId(uid,today);
+   if(!previous||canonical||!previousCanonical)byUid.set(uid,r);
+  });
   const totals={Hadir:0,Alpa:0,Sakit:0,Izin:0,Belum:0};
-  state.members.forEach(m=>{const rec=byUid.get(String(m.uid));const s=rec?.statusKehadiran;if(["Hadir","Alpa","Sakit","Izin"].includes(s))totals[s]++;else totals.Belum++;});
+  state.members.forEach(m=>{const rec=byUid.get(String(m.uid));const s=normStatus(rec?.statusKehadiran);if(["Hadir","Alpa","Sakit","Izin"].includes(s))totals[s]++;else totals.Belum++;});
   const summary='<div class="attendance-totals">'+Object.entries(totals).map(([k,v])=>'<div class="attendance-chip"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+'</div>';
   const cards=all.map(m=>{
    const active=m.statusKeanggotaan==="aktif";
    const rec=byUid.get(String(m.uid));
-   const current=rec?.statusKehadiran||"Belum diabsen";
+   const current=rec?normStatus(rec.statusKehadiran):"Belum diabsen";
    const statusText=active?current:(m.statusKeanggotaan==="nonaktif_permanen"?"Nonaktif permanen":"Nonaktif sementara");
    const controls=active?'<div class="attendance-controls"><button type="button" title="Hadir" aria-label="Hadir" data-attendance-status="Hadir" data-uid="'+safe(m.uid)+'"><i class="fa-solid fa-check"></i></button><button type="button" title="Alpa" aria-label="Alpa" data-attendance-status="Alpa" data-uid="'+safe(m.uid)+'"><i class="fa-solid fa-xmark"></i></button><button type="button" title="Sakit" aria-label="Sakit" data-attendance-status="Sakit" data-uid="'+safe(m.uid)+'"><i class="fa-solid fa-kit-medical"></i></button><button type="button" title="Izin" aria-label="Izin" data-attendance-status="Izin" data-uid="'+safe(m.uid)+'"><i class="fa-solid fa-envelope"></i></button></div>':'';
    const menu=active?'<button type="button" data-member-status="nonaktif_sementara" data-uid="'+safe(m.uid)+'" data-profile="'+safe(m.profileId)+'">Nonaktifkan sementara</button><button type="button" class="danger" data-member-status="nonaktif_permanen" data-uid="'+safe(m.uid)+'" data-profile="'+safe(m.profileId)+'">Nonaktifkan permanen</button>':(m.statusKeanggotaan==="nonaktif_sementara"?'<button type="button" data-member-status="aktif" data-uid="'+safe(m.uid)+'" data-profile="'+safe(m.profileId)+'">Aktifkan kembali</button>':'<span style="padding:8px;font-size:10px;color:#8290a5">Hubungi Pengelola untuk pemulihan</span>');
