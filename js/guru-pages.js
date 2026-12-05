@@ -22,6 +22,7 @@ const asDate = v => {
   return null;
 };
 const dateText = v => { const d=asDate(v); return d ? new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d) : "—"; };
+const validHttps = v => { try { return new URL(String(v||"")).protocol === "https:"; } catch { return false; } };
 const statusText = v => {
   const s=String(v ?? "").trim().toLowerCase();
   if (["hadir","h","present"].includes(s)) return "Hadir";
@@ -64,7 +65,7 @@ async function render(){
     if(page==="tugas"){
       const rows=await getClassRows("tugas");
       rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0));
-      const html=rows.map(r=>'<article class="item"><strong>'+esc(r.judulTugas||"Tugas")+'</strong><p>'+esc(r.deskripsiTugas||"")+'</p><small>Batas: '+esc(dateText(r.batasPengumpulan))+' · Status: '+esc(r.statusTugas||"aktif")+'</small>'+(r.fileTugas?'<p><a href="'+esc(r.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran tugas</a></p>':"")+(r.linkFolderPengumpulan?'<p><a href="'+esc(r.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer">Buka folder pengumpulan</a></p>':"")+'</article>').join("");
+      const html=rows.map(r=>'<article class="item"><strong>'+esc(r.judulTugas||"Tugas")+'</strong><p>'+esc(r.deskripsiTugas||"")+'</p><small>Batas: '+esc(dateText(r.batasPengumpulan))+' · Status: '+esc(r.statusTugas||"aktif")+'</small>'+(validHttps(r.fileTugas)?'<p><a href="'+esc(r.fileTugas)+'" target="_blank" rel="noopener noreferrer">Buka lampiran tugas</a></p>':"")+(validHttps(r.linkFolderPengumpulan)?'<p><a href="'+esc(r.linkFolderPengumpulan)+'" target="_blank" rel="noopener noreferrer">Buka folder pengumpulan</a></p>':"")+'</article>').join("");
       $("content").innerHTML=html||'<div class="empty">Belum ada tugas untuk kelas ini.</div>';
     } else if(page==="jadwal"){
       const rows=await getClassRows("jadwalPelajaran");
