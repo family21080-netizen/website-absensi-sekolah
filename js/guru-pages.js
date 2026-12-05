@@ -105,13 +105,22 @@ async function reviewLeaveRequest(req,status){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(tanggal))throw new Error("Tanggal izin tidak valid.");
   const nomorAbsen=Number(req.nomorAbsen);
   if(!Number.isInteger(nomorAbsen))throw new Error("Nomor absen siswa tidak valid.");
-  const attendanceRef=doc(db,"absensi",req.idKelas+"_"+tanggal+"_"+req.uidSiswa);
-  const oldAttendance=await getDoc(attendanceRef);
+  const attendanceId=req.idKelas+"_"+tanggal+"_"+req.uidSiswa;
+  const attendanceRows=Array.isArray(state.attendanceRows)?state.attendanceRows:[];
+  // Cari catatan dari hasil query kelas yang sudah diizinkan Rules.
+  // Jangan getDoc langsung ke ID yang mungkin belum ada: Rules membaca resource.data.
+  const oldAttendance=attendanceRows.find(row=>
+   row.id===attendanceId
+   || (String(row.idKelas||"")===req.idKelas
+    && String(row.uidSiswa||"")===String(req.uidSiswa)
+    && String(row.tanggal||"")===tanggal)
+  );
+  const attendanceRef=doc(db,"absensi",oldAttendance?.id||attendanceId);
   const statusKehadiran=req.jenisIzin==="Sakit"?"Sakit":"Izin";
   const alasan=String(req.deskripsi||"").trim();
   if(!alasan)throw new Error("Alasan permohonan kosong.");
-  if(oldAttendance.exists()){
-   // Rules hanya mengizinkan guru mengubah tiga field ini pada catatan yang sudah ada.
+  if(oldAttendance){
+   // Catatan yang ada hanya mengubah field yang diizinkan Rules.
    batch.update(attendanceRef,{
     statusKehadiran,alasan,diperbaruiPada:serverTimestamp()
    });
