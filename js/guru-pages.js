@@ -5,6 +5,14 @@ import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc, serv
 
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.guruPage || "absensi";
+const integratedTabs = {materi:"materi",tugas:"tugas",pengumpulan:"pengumpulan",jadwal:"jadwal",pengumuman:"pengumuman",anggota:"anggota"};
+if (integratedTabs[page]) {
+  const params = new URLSearchParams(window.location.search);
+  const kelas = params.get("kelas");
+  const next = new URLSearchParams({tab:integratedTabs[page]});
+  if (kelas) next.set("kelas",kelas);
+  window.location.replace("./ruang-kelas-guru.html?"+next.toString());
+}
 const titles = {
   absensi: ["Absensi Kelas", "Rekap status kehadiran dari catatan Firestore."],
   jadwal: ["Jadwal Pelajaran", "Jadwal yang tersimpan untuk kelas yang diampu."],
