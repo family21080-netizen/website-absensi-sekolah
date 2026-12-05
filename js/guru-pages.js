@@ -36,7 +36,7 @@ function renderEmpty(t){ $("content").innerHTML='<div class="empty">'+esc(t)+'</
 async function getClassRows(name){
   if(!state.classId) return [];
   const snap=await getDocs(query(collection(db,name),where("idKelas","==",state.classId)));
-  return snap.docs.map(d=>({id:d.id,...d.data()}));
+  return snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
 }
 function activeClass(){return state.classes.find(c=>c.id===state.classId);}
 function renderAbsensi(rows){
