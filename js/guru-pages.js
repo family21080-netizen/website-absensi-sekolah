@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDocs, query, where, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.guruPage || "absensi";
@@ -43,20 +43,70 @@ async function getClassRows(name){
   return snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
 }
 function activeClass(){return state.classes.find(c=>c.id===state.classId);}
-async function getClassMembers(){
+async function getClassMembers(includeInactive=false){
   if(!state.classId) return [];
-  const profileSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId)));
-  let members=profileSnap.docs.map(d=>({id:d.id,uid:d.data().uid||d.data().idSiswa||d.id,...d.data()}))
-    .filter(m=>String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif");
-  if(!members.length){
-    const memberSnap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));
-    members=memberSnap.docs.map(d=>({id:d.id,uid:d.data().uid||d.data().idSiswa||d.id,...d.data()}))
-      .filter(m=>String(m.statusKeanggotaan||"").trim().toLowerCase()==="aktif");
-  }
-  return members;
+  const [profileSnap,memberSnap]=await Promise.all([
+    getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId))),
+    getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)))
+  ]);
+  const memberByNo=new Map(memberSnap.docs.map(d=>{const x=d.data();return [String(x.nomorAbsen??""),{memberId:d.id,uid:x.uid||x.idSiswa||d.id,...x}]}));
+  const profiles=profileSnap.docs.map(d=>{
+    const x=d.data(),m=memberByNo.get(String(x.nomorAbsen??""))||{};
+    return {id:d.id,profileId:d.id,uid:m.uid||x.uid||x.idSiswa||"",memberId:m.memberId||"",...m,...x};
+  });
+  const result=profiles.length?profiles:memberSnap.docs.map(d=>({id:d.id,memberId:d.id,uid:d.data().uid||d.data().idSiswa||d.id,...d.data()}));
+  return result.filter(m=>includeInactive||String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif")
+    .sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
 }
 function attendanceValue(r){
   return statusText(r.statusKehadiran??r.statusAbsensi??r.status??r.kehadiran);
+}
+function localDateKey(){
+ const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function attendanceId(uid){return state.classId+"_"+localDateKey()+"_"+uid;}
+async function saveAttendance(member,status){
+ if(!member.uid)throw new Error("UID siswa tidak ditemukan. Periksa pemetaan anggota kelas.");
+ if(!["Hadir","Alpa","Sakit","Izin"].includes(status))throw new Error("Status absensi tidak valid.");
+ const date=localDateKey(),ref=doc(db,"absensi",attendanceId(member.uid));
+ const existing=state.attendanceRows?.find(r=>String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||"")===String(member.uid));
+ const data={idKelas:state.classId,uidSiswa:member.uid,namaSiswa:member.namaLengkap||member.namaSiswa||"Siswa",nomorAbsen:Number(member.nomorAbsen)||0,tanggal:date,statusKehadiran:status,diambilOleh:state.user.uid,namaGuru:state.profile?.namaLengkap||state.user.email||"Guru"};
+ if(existing)await setDoc(ref,{statusKehadiran:status,diperbaruiPada:serverTimestamp()},{merge:true});
+ else await setDoc(ref,{...data,dibuatPada:serverTimestamp()});
+ message("Absensi "+data.namaSiswa+" disimpan: "+status);
+ await render();
+}
+async function changeMemberStatus(member,status){
+ if(!member.uid||!member.memberId)throw new Error("Pemetaan anggota kelas tidak lengkap.");
+ if(!["nonaktif_sementara","nonaktif_permanen","aktif"].includes(status))throw new Error("Status anggota tidak valid.");
+ if(status==="aktif"&&member.statusKeanggotaan==="nonaktif_permanen")throw new Error("Nonaktif permanen hanya dapat dipulihkan Pengelola.");
+ const batch=writeBatch(db);
+ batch.update(doc(db,"anggotaKelas",member.memberId),{statusKeanggotaan:status});
+ if(member.profileId)batch.update(doc(db,"profilAnggotaKelas",member.profileId),{statusKeanggotaan:status});
+ await batch.commit();message("Status siswa berhasil diperbarui.");await render();
+}
+function renderTakeAttendance(members,rows){
+ state.attendanceRows=rows;
+ const active=members.filter(m=>String(m.statusKeanggotaan||"aktif").toLowerCase()==="aktif");
+ const inactive=members.filter(m=>!active.includes(m));
+ const byUid=new Map(rows.map(r=>[String(r.uidSiswa||r.idSiswa||r.siswaUid||r.uid||""),r]));
+ const counts={"Hadir":0,"Alpa":0,"Sakit":0,"Izin":0,"Belum":0};
+ const cards=members.map(m=>{
+  const record=byUid.get(String(m.uid)),status=record?.statusKehadiran||"Belum";
+  if(counts[status]!==undefined)counts[status]++;
+  const enabled=String(m.statusKeanggotaan||"aktif").toLowerCase()==="aktif";
+  const buttons=enabled?["Hadir","Alpa","Sakit","Izin"].map(s=>'<button class="attendance-action '+(status===s?'selected':'')+'" type="button" data-attendance="'+s+'" data-uid="'+esc(m.uid)+'" aria-label="'+s+'" title="'+s+'">'+(s==="Hadir"?'✓':s==="Alpa"?'×':s==="Sakit"?'S':'I')+'</button>').join(""):'';
+  const menu=enabled?'<button type="button" data-member-status="nonaktif_sementara" data-uid="'+esc(m.uid)+'">Nonaktifkan sementara</button><button type="button" data-member-status="nonaktif_permanen" data-uid="'+esc(m.uid)+'" class="danger">Nonaktifkan permanen</button>':(m.statusKeanggotaan==="nonaktif_sementara"?'<button type="button" data-member-status="aktif" data-uid="'+esc(m.uid)+'">Aktifkan kembali</button>':'<span>Hubungi Pengelola untuk pemulihan</span>');
+  return '<article class="attendance-row"><div class="attendance-identity"><strong>'+esc(m.namaLengkap||m.namaSiswa||"Siswa")+'</strong><small>No. absen '+esc(m.nomorAbsen??"—")+' · '+esc(enabled?status:m.statusKeanggotaan)+'</small></div><div class="attendance-actions">'+buttons+'</div><details class="attendance-menu"><summary aria-label="Aksi siswa">⋮</summary><div>'+menu+'</div></details></article>';
+ }).join("");
+ $("content").innerHTML='<div class="attendance-heading"><div><h2>Absensi Siswa Hari Ini</h2><p>'+esc(localDateKey())+' · '+active.length+' siswa aktif</p></div><span class="attendance-class">'+esc(activeClass()?.namaKelas||"Kelas")+'</span></div><div class="attendance-summary">'+Object.entries(counts).map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join("")+'</div><p class="hint">Centang untuk Hadir, silang untuk Alpa. Tombol S dan I untuk Sakit dan Izin.</p><div class="attendance-list">'+(cards||'<div class="empty">Belum ada anggota kelas.</div>')+'</div>';
+ $("content").onclick=async e=>{
+  const mark=e.target.closest("[data-attendance]"),action=e.target.closest("[data-member-status]");
+  try{
+   if(mark){const m=members.find(x=>String(x.uid)===mark.dataset.uid);if(m)await saveAttendance(m,mark.dataset.attendance);}
+   if(action){const m=members.find(x=>String(x.uid)===action.dataset.uid);if(!m)return;const s=action.dataset.memberStatus;if(s!=="aktif"&&!confirm(s==="nonaktif_permanen"?"Nonaktifkan siswa secara permanen?":"Nonaktifkan siswa sementara?"))return;if(s==="aktif"&&!confirm("Aktifkan kembali siswa ini?"))return;await changeMemberStatus(m,s);}
+  }catch(err){console.error(err);message("Gagal menyimpan: "+(err.code||err.message),true);}
+ };
 }
 function renderAbsensi(rows,members){
   const counts={"Hadir":0,"Sakit":0,"Izin":0,"Alpa":0};
@@ -136,8 +186,8 @@ async function render(){
       const html=rows.map(r=>'<article class="item"><strong>'+esc(r.namaMataPelajaran||r.mataPelajaran||"Mata pelajaran")+'</strong><p>'+esc(r.Hari||r.hari||"Hari belum ditentukan")+' · '+esc(r.jamMulai||"—")+'–'+esc(r.jamSelesai||"—")+'</p><small>'+esc(r.ruangKelas||c.namaKelas||"")+'</small></article>').join("");
       $("content").innerHTML=html||'<div class="empty">Belum ada jadwal untuk kelas ini.</div>';
     } else {
-      const [rows,members]=await Promise.all([getClassRows("absensi"),getClassMembers()]);
-      if(page==="absensi")renderAbsensi(rows,members); else renderRiwayat(rows,members);
+      const [rows,members]=await Promise.all([getClassRows("absensi"),getClassMembers(page==="absensi")]);
+      if(page==="absensi"){renderTakeAttendance(members,rows);state.attendanceRows=rows;} else renderRiwayat(rows,members);
     }
     message("Data berhasil dimuat dari Firestore.");
   }catch(e){console.error(e);message("Gagal membaca data: "+(e.code||e.message),true);renderEmpty("Periksa izin Firestore untuk koleksi yang digunakan dan pastikan kelas sudah ditugaskan.");}
