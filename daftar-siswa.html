@@ -582,10 +582,14 @@ async function findAvailableNumber(classId, capacity) {
       String(number)
     );
 
-    const lockSnapshot = await getDoc(lockRef);
-
-    if (!lockSnapshot.exists()) {
-      return number;
+    try {
+      const lockSnapshot = await getDoc(lockRef);
+      if (!lockSnapshot.exists()) return number;
+    } catch (error) {
+      // Dokumen terisi milik siswa lain sengaja tidak dapat dibaca.
+      // permission-denied berarti nomor tersebut sudah terpakai.
+      if (error.code === "permission-denied") continue;
+      throw error;
     }
   }
 
