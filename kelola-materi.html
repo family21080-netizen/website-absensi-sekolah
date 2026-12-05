@@ -178,9 +178,9 @@ onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";message("Silakan login terlebih dahulu.");return;}
  userAktif=user;
  try{
-  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
-  if(!snap.exists())throw new Error("Profil akun tidak ditemukan.");
-  profil=snap.data();roles=Array.isArray(profil.peran)?profil.peran:[];
+  profil=await getProfilSesi(user);
+  if(!profil)throw new Error("Profil akun tidak ditemukan.");
+  roles=Array.isArray(profil.peran)?profil.peran:[];
   const status=String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase();
   if(status!=="aktif")throw new Error("Akun belum aktif.");
   if(!roles.some(r=>["guru","admin","super_admin","developer_admin"].includes(r)))throw new Error("Akun tidak memiliki izin mengelola materi.");
