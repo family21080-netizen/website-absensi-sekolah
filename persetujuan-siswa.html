@@ -512,6 +512,7 @@
 <script type="module">
 
   import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
 
   import {
     onAuthStateChanged
@@ -1109,19 +1110,13 @@
     currentUser = user;
 
     try {
-      const profileRef = doc(
-        db, "sekolah", "utama", "pengguna", user.uid
-      );
+      const profile = await getProfilSesi(user);
 
-      const profileSnap = await getDoc(profileRef);
-
-      if (!profileSnap.exists()) {
+      if (!profile) {
         alert("Profil akun tidak ditemukan.");
         window.location.replace("./index.html");
         return;
       }
-
-      const profile = profileSnap.data();
 
       const roles = Array.isArray(profile.peran)
         ? profile.peran
@@ -1132,7 +1127,6 @@
 
       const allowed = active && (
         roles.includes("admin") ||
-        roles.includes("guru") ||
         roles.includes("developer_admin") ||
         roles.includes("super_admin")
       );
