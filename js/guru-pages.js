@@ -29,10 +29,10 @@ const dateText = v => { const d=asDate(v); return d ? new Intl.DateTimeFormat("i
 const validHttps = v => { try { return new URL(String(v||"")).protocol === "https:"; } catch { return false; } };
 const statusText = v => {
   const s=String(v ?? "").trim().toLowerCase();
-  if (["hadir","h","present"].includes(s)) return "Hadir";
+  if (["hadir","h","present","masuk"].includes(s)) return "Hadir";
   if (["sakit","s","sick"].includes(s)) return "Sakit";
-  if (["izin","i","permission"].includes(s)) return "Izin";
-  if (["alpa","alpha","a","absent","tidak hadir"].includes(s)) return "Alpa";
+  if (["izin","i","ijin","permission"].includes(s)) return "Izin";
+  if (["alpa","alpha","a","absent","tidak hadir","tanpa keterangan"].includes(s)) return "Alpa";
   return v ? String(v) : "Belum diketahui";
 };
 function message(t, error=false){ $("message").textContent=t; $("message").className="message"+(error?" error":""); }
