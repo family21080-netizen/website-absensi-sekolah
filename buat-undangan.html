@@ -296,6 +296,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
 
     import {
       onAuthStateChanged
@@ -366,25 +367,15 @@
       }
 
       try {
-        const profilRef = doc(
-          db,
-          "sekolah",
-          "utama",
-          "pengguna",
-          user.uid
-        );
+        const data = await getProfilSesi(user);
 
-        const profilSnap = await getDoc(profilRef);
-
-        if (!profilSnap.exists()) {
+        if (!data) {
           status.textContent =
             "Profil pengguna tidak ditemukan.";
 
           button.textContent = "Akses ditolak";
           return;
         }
-
-        const data = profilSnap.data();
 
         const peran = Array.isArray(data.peran)
           ? data.peran
