@@ -1295,7 +1295,7 @@ service cloud.firestore {
             'idAudit', 'jenisAktivitas', 'aktivitas',
             'pelakuUid', 'targetUid', 'targetNama', 'targetPeran',
             'idKelas', 'idProfilAnggota', 'statusSebelumnya',
-            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada'
+            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.pelakuUid == request.auth.uid
@@ -1366,7 +1366,7 @@ service cloud.firestore {
           ])
           && request.resource.data.keys().hasOnly([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
-            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada'
+            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.jenisAktivitas == 'kelas_dibuat'
@@ -1411,7 +1411,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
             'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
-            'keterangan', 'statusBaru', 'dibuatPada'
+            'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.pelakuUid == request.auth.uid
