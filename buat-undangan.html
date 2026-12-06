@@ -297,6 +297,7 @@
   <script type="module">
     import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
+    import { catatAktivitas } from "./js/activity-log.js";
 
     import {
       onAuthStateChanged
@@ -506,12 +507,23 @@
           statusUndangan: "aktif"
         });
 
+        const audit=await catatAktivitas(db,penggunaAktif,{
+          jenisAktivitas:"undangan_guru_dibuat",
+          aktivitas:"Membuat undangan Guru",
+          namaPelaku:penggunaAktif.displayName||penggunaAktif.email||"Pengelola",
+          targetNama:email,
+          targetUid:"",
+          idKelas,
+          keterangan:"Undangan Guru dibuat; batas penggunaan "+batas+" kali; berlaku sampai "+tanggal+".",
+          statusBaru:"aktif"
+        });
         kodeTerakhir = kode;
         kodeHasil.textContent = kode;
         hasil.style.display = "block";
 
-        status.textContent =
-          "Undangan berhasil disimpan ke Firestore.";
+        status.textContent = audit.ok
+          ? "Undangan berhasil disimpan dan dicatat di riwayat."
+          : "Undangan tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message);
 
         form.reset();
 
