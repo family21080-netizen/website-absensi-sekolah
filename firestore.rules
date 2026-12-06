@@ -476,7 +476,8 @@ service cloud.firestore {
           && request.resource.data.jumlahTerisi == 0
         );
 
-      allow delete: if pengelolaMateri();
+      allow delete: if pengelolaMateri()
+        && resource.data.jumlahTerisi == 0;
 
       allow update: if pengelolaUtama()
 
@@ -643,6 +644,36 @@ service cloud.firestore {
               getAfter(pengajuanSiswaPath(request.auth.uid)).data.nomorAbsen
             )
           ).data.uid == request.auth.uid
+
+        || (
+          guruUntukKelas(idKelas)
+          && request.resource.data.driveOwnerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'driveFolderId', 'driveFolderName', 'driveFolderUrl',
+              'driveOwnerUid', 'driveOwnerEmail', 'driveAccessMode',
+              'driveDibuatPada', 'driveAccessUpdatedAt', 'diperbaruiPada'
+            ])
+          && request.resource.data.diperbaruiPada == request.time
+          && request.resource.data.driveAccessMode in ['reader', 'writer']
+          && (
+            (
+              resource.data.get('driveFolderId', null) == null
+              && request.resource.data.driveFolderId is string
+              && request.resource.data.driveFolderName is string
+              && request.resource.data.driveFolderUrl is string
+              && request.resource.data.driveOwnerEmail is string
+              && request.resource.data.driveDibuatPada == request.time
+            )
+            || (
+              resource.data.driveOwnerUid == request.auth.uid
+              && request.resource.data.driveFolderId == resource.data.driveFolderId
+              && request.resource.data.driveFolderUrl == resource.data.driveFolderUrl
+              && request.resource.data.driveOwnerUid == resource.data.driveOwnerUid
+              && request.resource.data.driveAccessUpdatedAt == request.time
+            )
+          )
+        )
         );
     }
 
@@ -691,7 +722,7 @@ service cloud.firestore {
           && request.auth.uid == uid
         );
 
-      allow list: if pengelolaUtama();
+      allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if emailTerverifikasi()
         && request.auth.uid == uid
@@ -1422,7 +1453,7 @@ service cloud.firestore {
 
     match /pemetaanProfilAnggota/{idProfil} {
 
-      allow get, list: if pengelolaUtama();
+      allow get, list: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if (
         pengelolaUtama()
