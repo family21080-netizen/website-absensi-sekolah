@@ -1331,7 +1331,7 @@
           message.style.color = "#bd3947";
           return;
         }
-        if (!/^[0-9]{4}\\/[0-9]{4}$/.test(tahunAjaran)) {
+        if (!/^[0-9]{4}[/][0-9]{4}$/.test(tahunAjaran)) {
           message.textContent = "Format tahun ajaran harus seperti 2026/2027.";
           message.style.color = "#bd3947";
           return;
