@@ -695,6 +695,34 @@
     html{scroll-behavior:smooth}
     @media(max-width:700px){.admin-module-grid{grid-template-columns:1fr}}
 
+
+    .admin-workspace{display:grid;grid-template-columns:1fr;gap:16px;margin-top:15px}
+    .admin-module{scroll-margin-top:18px}
+    .module-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .module-status{font-size:9px;color:#6d7d93;background:#f2f5fa;padding:6px 8px;border-radius:20px;white-space:nowrap}
+    .admin-module h3{font-size:14px;margin-bottom:7px}
+    .admin-module>p{font-size:11px;line-height:1.7;color:#74839a;margin-bottom:13px}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+    .toolbar input,.toolbar select,.settings-preview input,.settings-preview select{min-width:145px;max-width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:#f8fafd;color:#77869b;font-size:11px}
+    .toolbar input[type=search]{flex:1;min-width:190px}
+    .toolbar input:disabled,.toolbar select:disabled,.settings-preview input:disabled,.settings-preview select:disabled{opacity:.8}
+    .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+    .table-wrap table{width:100%;border-collapse:collapse;min-width:620px;font-size:11px;text-align:left}
+    .table-wrap th{background:#f6f8fc;color:#64748b;font-weight:700;padding:12px}
+    .table-wrap td{padding:14px 12px;border-top:1px solid var(--border)}
+    .table-empty{text-align:center;color:#8492a6;line-height:1.6}
+    .module-notice{margin-top:13px}
+    .module-notice p{font-size:10px}
+    .btn-muted{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:#f1f4f8;color:#8995a7;font-size:11px}
+    .report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}
+    .report-grid>div{padding:13px;border:1px solid var(--border);border-radius:10px;background:#fafcff}
+    .report-grid small,.profile-preview small{display:block;color:#8290a5;font-size:10px;margin-bottom:7px}
+    .report-grid strong{font-size:19px}
+    .settings-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .settings-preview label{display:grid;gap:7px;color:#66758c;font-size:10px}
+    .profile-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .profile-preview strong{font-size:12px;overflow-wrap:anywhere}
+    @media(max-width:600px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-preview,.profile-preview{grid-template-columns:1fr}.toolbar>*{width:100%}.toolbar input[type=search]{min-width:0}}
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
@@ -815,19 +843,76 @@
         </div>
       </section>
 
-      <div class="section-heading"><div><h3>Modul Administrasi</h3><p>Rancangan tampilan modul yang akan diaktifkan pada Tahap 2</p></div></div>
-      <section class="admin-module-grid">
-        <article class="panel admin-module" id="adminPengguna"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Kelola Pengguna</h3><p>Melihat akun, status aktif, identitas, dan peran pengguna. Perubahan hak akses dibatasi sesuai kewenangan Admin.</p><div class="module-meta">Pencarian · Filter peran · Status akun</div></article>
-        <article class="panel admin-module" id="adminGuru"><div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Guru</h3><p>Daftar Guru, kelas yang diampu, status akun, dan informasi profil. Persetujuan akun Guru tetap milik Pengembang/Admin Utama.</p><div class="module-meta">Daftar Guru · Kelas ampuan · Detail</div></article>
-        <article class="panel admin-module" id="adminSiswa"><div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Siswa</h3><p>Daftar siswa berdasarkan kelas, nomor absen, status keanggotaan, dan profil siswa.</p><div class="module-meta">Filter kelas · Nomor absen · Status</div></article>
-        <article class="panel admin-module" id="adminAbsensi"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Absensi</h3><p>Pemantauan absensi seluruh kelas berdasarkan tanggal dan status Hadir, Sakit, Izin, atau Alpa.</p><div class="module-meta">Filter tanggal · Kelas · Status kehadiran</div></article>
-        <article class="panel admin-module" id="adminLaporan"><div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Laporan Sekolah</h3><p>Rekap kehadiran per kelas, siswa, dan rentang tanggal. Ekspor CSV direncanakan pada koneksi data.</p><div class="module-meta">Rekap · Rentang tanggal · Ekspor CSV</div></article>
-        <article class="panel admin-module" id="adminAktivitas"><div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Riwayat Aktivitas</h3><p>Jejak perubahan penting seperti perubahan data pengguna, kelas, dan pengelolaan absensi.</p><div class="module-meta">Waktu · Pelaku · Jenis perubahan</div></article>
-        <article class="panel admin-module" id="adminPengaturan"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Pengaturan Sistem</h3><p>Identitas sekolah, tahun ajaran, semester, dan pengaturan operasional yang boleh dikelola Admin.</p><div class="module-meta">Profil sekolah · Tahun ajaran · Semester</div></article>
-        <article class="panel admin-module" id="adminProfil"><div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Profil Saya</h3><p>Informasi akun Admin yang sedang digunakan dan status aksesnya.</p><div class="module-meta">Identitas · Email · Peran · Status akun</div></article>
+      <div class="section-heading"><div><h3>Pengelolaan Sekolah</h3><p>Rancangan modul dan tabel untuk seluruh data sekolah</p></div></div>
+
+      <section class="admin-workspace">
+        <article class="panel admin-module" id="adminPengguna">
+          <div class="module-heading"><div><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span></div><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Kelola Pengguna</h3>
+          <p>Melihat akun seluruh sekolah, peran, status, dan informasi identitas. Admin tidak dapat mengubah peran Pengelola.</p>
+          <div class="toolbar"><input type="search" placeholder="Cari nama atau email pengguna" aria-label="Cari pengguna" disabled><select aria-label="Filter peran" disabled><option>Semua peran</option><option>Guru</option><option>Siswa</option></select><select aria-label="Filter status" disabled><option>Semua status</option><option>Aktif</option><option>Nonaktif sementara</option><option>Nonaktif permanen</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status akun</th><th>Aksi</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Data pengguna akan dimuat dari Firestore pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminGuru">
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Data Guru</h3>
+          <p>Melihat seluruh guru, kelas yang diampu, dan status akun. Admin hanya boleh menonaktifkan guru sementara; penonaktifan permanen dan persetujuan akun guru hanya untuk Pengelola.</p>
+          <div class="toolbar"><input type="search" placeholder="Cari nama atau email guru" aria-label="Cari guru" disabled><select aria-label="Filter kelas guru" disabled><option>Semua kelas</option></select><select aria-label="Filter status guru" disabled><option>Semua status</option><option>Aktif</option><option>Nonaktif sementara</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Guru</th><th>Email</th><th>Kelas Diampu</th><th>Status</th><th>Aksi</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Daftar guru seluruh sekolah akan dimuat dari Firestore pada Tahap 2.</td></tr></tbody></table></div>
+          <div class="notice module-notice"><i class="fa-solid fa-shield-halved"></i><p>Penonaktifan sementara wajib menyertakan alasan dan masa berlaku. Admin tidak mendapat tombol penonaktifan permanen guru.</p></div>
+        </article>
+
+        <article class="panel admin-module" id="adminSiswa">
+          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Data Siswa</h3>
+          <p>Melihat seluruh siswa dari semua kelas, nomor absen, status keanggotaan, dan status akun.</p>
+          <div class="toolbar"><input type="search" placeholder="Cari nama atau nomor absen" aria-label="Cari siswa" disabled><select aria-label="Filter kelas siswa" disabled><option>Semua kelas</option></select><select aria-label="Filter status siswa" disabled><option>Semua status akun</option><option>Aktif</option><option>Nonaktif sementara</option><option>Nonaktif permanen</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>No. Absen</th><th>Status</th><th>Aksi</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Daftar siswa seluruh sekolah akan dimuat dari Firestore pada Tahap 2.</td></tr></tbody></table></div>
+          <div class="notice module-notice"><i class="fa-solid fa-circle-info"></i><p>Admin dapat menonaktifkan siswa sementara atau permanen, mengaktifkan kembali akun sesuai ketentuan, dan wajib mencatat alasan setiap penonaktifan.</p></div>
+        </article>
+
+        <article class="panel admin-module" id="adminAbsensi">
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Data Absensi Seluruh Sekolah</h3>
+          <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
+          <div class="toolbar"><input type="date" aria-label="Tanggal absensi" disabled><select aria-label="Filter kelas absensi" disabled><option>Semua kelas</option></select><select aria-label="Filter status kehadiran" disabled><option>Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Data absensi akan dimuat dari Firestore pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminLaporan">
+          <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Laporan Sekolah</h3>
+          <p>Rekap kehadiran menurut kelas, siswa, dan rentang tanggal, termasuk ringkasan Hadir, Sakit, Izin, dan Alpa.</p>
+          <div class="toolbar"><input type="date" aria-label="Tanggal mulai laporan" disabled><input type="date" aria-label="Tanggal akhir laporan" disabled><select aria-label="Kelompok laporan" disabled><option>Semua kelas</option></select><button class="btn-muted" type="button" disabled><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
+          <div class="report-grid"><div><small>Total Hadir</small><strong>—</strong></div><div><small>Total Sakit</small><strong>—</strong></div><div><small>Total Izin</small><strong>—</strong></div><div><small>Total Alpa</small><strong>—</strong></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody><tr><td colspan="6" class="table-empty">Rekap laporan akan dihitung dari data absensi pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminAktivitas">
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Riwayat Aktivitas</h3>
+          <p>Memantau tindakan penting di sekolah, termasuk persetujuan siswa, penonaktifan akun, perubahan kelas, dan pengelolaan absensi.</p>
+          <div class="toolbar"><input type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas" disabled><select aria-label="Jenis aktivitas" disabled><option>Semua aktivitas</option><option>Persetujuan siswa</option><option>Perubahan status akun</option><option>Perubahan absensi</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Riwayat aktivitas akan ditampilkan setelah pencatatan audit terhubung pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminPengaturan">
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Pengaturan Sistem</h3>
+          <p>Pengaturan operasional yang menjadi kewenangan Admin, seperti tahun ajaran dan semester aktif.</p>
+          <div class="settings-preview"><label>Nama Sekolah<input type="text" value="SMK" disabled></label><label>Tahun Ajaran<input type="text" placeholder="Contoh: 2026/2027" disabled></label><label>Semester<select disabled><option>Pilih semester</option><option>Ganjil</option><option>Genap</option></select></label><button type="button" class="btn-muted" disabled>Simpan pengaturan</button></div>
+        </article>
+
+        <article class="panel admin-module" id="adminProfil">
+          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Profil Saya</h3>
+          <p>Ringkasan identitas akun Admin yang sedang digunakan.</p>
+          <div class="profile-preview"><div><small>Nama</small><strong id="adminProfileName">Akan dimuat setelah pemeriksaan akun</strong></div><div><small>Peran</small><strong>Admin</strong></div><div><small>Email</small><strong id="adminProfileEmail">—</strong></div><div><small>Status</small><strong>Aktif</strong></div></div>
+        </article>
       </section>
 
-      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Tahap 1 selesai untuk kerangka tampilan.</strong> Modul administrasi di atas belum membaca atau mengubah data. Koneksi Firestore, filter aktif, penyimpanan, dan validasi akan dikerjakan pada Tahap 2. Persetujuan Guru tidak tersedia bagi Admin biasa.</p></div>
+      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Catatan Tahap 1:</strong> Ini adalah rancangan tampilan. Kolom pencarian, filter, tombol perubahan status, ekspor, dan penyimpanan belum menjalankan operasi data sampai Tahap 2. Persetujuan siswa tersedia melalui menu Persetujuan Siswa. Menu persetujuan guru tidak diberikan kepada Admin biasa.</p></div>
 
       <footer class="footer">
         Sistem Absensi Sekolah &copy; 2026
@@ -894,6 +979,8 @@
 
       const peran = Array.isArray(data.peran) ? data.peran : [];
       document.getElementById("sidebarRole").textContent = namaPeran(peran);
+      document.getElementById("adminProfileName").textContent = nama;
+      document.getElementById("adminProfileEmail").textContent = user.email || data.email || "—";
 
       const avatar = document.getElementById("sidebarAvatar");
       const foto = data.fotoProfil || user.photoURL || "";
