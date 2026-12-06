@@ -735,7 +735,7 @@
  body[data-admin-page="adminSiswa"] .section-heading,
  body[data-admin-page="adminSiswa"] .stats-grid,
  body[data-admin-page="adminSiswa"] .content-grid,
- body[data-admin-page="adminSiswa"] .notice,
+ body[data-admin-page="adminSiswa"] .notice:not(.module-notice),
  body[data-admin-page="adminSiswa"] .footer {display:none!important}
  body[data-admin-page="adminSiswa"] .admin-workspace .admin-module {display:none!important}
  body[data-admin-page="adminSiswa"] #adminSiswa {display:block!important}
@@ -775,13 +775,13 @@
       <div class="nav-label">MENU UTAMA</div>
 
       <nav class="nav-menu">
-        <a href="./dashboard-admin.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="#adminDashboard" class="nav-link active"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
         <a href="./persetujuan-siswa.html" class="nav-link"><i class="fa-solid fa-user-check"></i><span>Persetujuan Siswa</span></a>
         <a href="./admin-pengguna.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>Kelola Pengguna</span></a>
         <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Kelola Kelas</span></a>
         <a href="./data-kelas-admin.html" class="nav-link"><i class="fa-solid fa-school"></i><span>Data Seluruh Kelas</span></a>
         <a href="./data-guru-admin.html" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Data Guru</span></a>
-        <a href="./data-siswa-admin.html" class="nav-link active"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
+        <a href="./data-siswa-admin.html" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
         <a href="./data-absensi-admin.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Data Absensi</span></a>
         <a href="./laporan-sekolah-admin.html" class="nav-link"><i class="fa-solid fa-chart-column"></i><span>Laporan Sekolah</span></a>
         <a href="./riwayat-aktivitas-admin.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Aktivitas</span></a>
@@ -833,7 +833,11 @@
         </div>
       </header>
 
-      <section id="adminDashboard" class="welcome" hidden></section>
+      <section id="adminDashboard" class="welcome" hidden>
+        <div><h2>Selamat datang, <span id="welcomeName">Admin</span></h2>
+          <p>Panel administrasi sekolah untuk memantau pengguna, kelas, kehadiran, dan laporan dalam satu tempat.</p></div>
+        <div class="welcome-icon"><i class="fa-solid fa-chart-line"></i></div>
+      </section>
 
       <div class="section-heading"><div><h3>Ringkasan Sekolah</h3><p>Ringkasan dibaca langsung dari Firestore</p></div></div>
       <section class="stats-grid">
@@ -906,17 +910,17 @@
           <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
           <h3>Laporan Sekolah</h3>
           <p>Rekap kehadiran menurut kelas, siswa, dan rentang tanggal, termasuk ringkasan Hadir, Sakit, Izin, dan Alpa.</p>
-          <div class="toolbar"><input type="date" aria-label="Tanggal mulai laporan" disabled><input type="date" aria-label="Tanggal akhir laporan" disabled><select aria-label="Kelompok laporan" disabled><option>Semua kelas</option></select><button class="btn-muted" type="button" disabled><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
-          <div class="report-grid"><div><small>Total Hadir</small><strong>—</strong></div><div><small>Total Sakit</small><strong>—</strong></div><div><small>Total Izin</small><strong>—</strong></div><div><small>Total Alpa</small><strong>—</strong></div></div>
-          <div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody><tr><td colspan="6" class="table-empty">Rekap laporan akan dihitung dari data absensi pada Tahap 2.</td></tr></tbody></table></div>
+          <div class="toolbar"><input id="reportStartDate" type="date" aria-label="Tanggal mulai laporan"><input id="reportEndDate" type="date" aria-label="Tanggal akhir laporan"><select id="reportClass" aria-label="Kelompok laporan"><option value="semua">Semua kelas</option></select><button class="btn-muted" type="button" id="exportReportBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
+          <div class="report-grid"><div><small>Total Hadir</small><strong id="reportHadir">0</strong></div><div><small>Total Sakit</small><strong id="reportSakit">0</strong></div><div><small>Total Izin</small><strong id="reportIzin">0</strong></div><div><small>Total Alpa</small><strong id="reportAlpa">0</strong></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody id="reportTableBody"><tr><td colspan="6" class="table-empty">Memuat laporan...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminAktivitas">
           <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
           <h3>Riwayat Aktivitas</h3>
           <p>Memantau tindakan penting di sekolah, termasuk persetujuan siswa, penonaktifan akun, perubahan kelas, dan pengelolaan absensi.</p>
-          <div class="toolbar"><input type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas" disabled><select aria-label="Jenis aktivitas" disabled><option>Semua aktivitas</option><option>Persetujuan siswa</option><option>Perubahan status akun</option><option>Perubahan absensi</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Riwayat aktivitas akan ditampilkan setelah pencatatan audit terhubung pada Tahap 2.</td></tr></tbody></table></div>
+          <div class="toolbar"><input id="activitySearch" type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas"><select id="activityFilter" aria-label="Jenis aktivitas"><option value="semua">Semua aktivitas</option><option value="persetujuan">Persetujuan siswa</option><option value="status">Perubahan status akun</option><option value="absensi">Perubahan absensi</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="5" class="table-empty">Memuat riwayat aktivitas...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminPengaturan">
@@ -1225,6 +1229,7 @@
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
       fillClassFilters();
       renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
+      await Promise.all([loadAdminReport(), loadAdminActivity()]);
 
       const handlers = [
         ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
@@ -1252,6 +1257,95 @@
       if (failures) {
         console.warn("Sebagian data Admin belum dapat dimuat. Periksa Firestore Rules dan indeks jika diminta.");
       }
+    }
+
+    const adminReport = { rows: [], records: [] };
+    let adminActivities = [];
+
+    function formatReportDate(value) {
+      if (!value) return "—";
+      const date = value?.toDate ? value.toDate() : value instanceof Date ? value : new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(date);
+    }
+
+    async function loadAdminReport() {
+      const start = document.getElementById("reportStartDate");
+      const end = document.getElementById("reportEndDate");
+      const classSelect = document.getElementById("reportClass");
+      if (!start || !end || !classSelect) return;
+      const today = dateKey();
+      start.value = today.slice(0,8) + "01";
+      end.value = today;
+      classSelect.innerHTML = '<option value="semua">Semua kelas</option>' + adminData.classes.map(k => '<option value="'+escapeHTML(k.id)+'">'+escapeHTML(k.namaKelas || k.id)+'</option>').join("");
+      async function refresh() {
+        const body = document.getElementById("reportTableBody");
+        if (start.value > end.value) { body.innerHTML='<tr><td colspan="6" class="table-empty">Tanggal mulai tidak boleh melewati tanggal akhir.</td></tr>'; return; }
+        body.innerHTML='<tr><td colspan="6" class="table-empty">Menghitung laporan...</td></tr>';
+        try {
+          const snap = await getDocs(query(collection(db,"absensi"),where("tanggal",">=",start.value),where("tanggal","<=",end.value)));
+          adminReport.records = snap.docs.map(d=>({id:d.id,...d.data()}));
+          const selected = classSelect.value;
+          const filtered = adminReport.records.filter(x=>selected==="semua" || x.idKelas===selected);
+          const map = new Map();
+          for (const item of filtered) {
+            const key = item.idKelas || "tanpa-kelas";
+            if (!map.has(key)) map.set(key,{id:key,hadir:0,sakit:0,izin:0,alpa:0,total:0});
+            const row=map.get(key); row.total++;
+            const status=String(item.statusKehadiran||"").trim().toLowerCase();
+            if (["hadir","sakit","izin","alpa"].includes(status)) row[status]++;
+          }
+          adminReport.rows=[...map.values()].sort((a,b)=>className(a.id).localeCompare(className(b.id),"id"));
+          for(const status of ["hadir","sakit","izin","alpa"]) document.getElementById("report"+status[0].toUpperCase()+status.slice(1)).textContent=String(filtered.filter(x=>String(x.statusKehadiran||"").trim().toLowerCase()===status).length);
+          body.innerHTML=adminReport.rows.length?adminReport.rows.map(row=>'<tr><td>'+escapeHTML(className(row.id))+'</td><td>'+escapeHTML(adminData.users.filter(u=>roleOf(u)==="siswa"&&u.idKelas===row.id).length)+'</td><td>'+row.hadir+'</td><td>'+row.sakit+'</td><td>'+row.izin+'</td><td>'+row.alpa+'</td></tr>').join(""):'<tr><td colspan="6" class="table-empty">Tidak ada data absensi pada rentang tanggal ini.</td></tr>';
+        } catch(error) {
+          body.innerHTML='<tr><td colspan="6" class="table-empty">Gagal memuat laporan: '+escapeHTML(error.code||"unknown")+'</td></tr>';
+        }
+      }
+      start.addEventListener("change",refresh); end.addEventListener("change",refresh); classSelect.addEventListener("change",refresh);
+      document.getElementById("exportReportBtn").addEventListener("click",()=>{
+        const rows=[["Kelas","Jumlah siswa","Hadir","Sakit","Izin","Alpa"],...adminReport.rows.map(r=>[className(r.id),adminData.users.filter(u=>roleOf(u)==="siswa"&&u.idKelas===r.id).length,r.hadir,r.sakit,r.izin,r.alpa])];
+        const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+        const url=URL.createObjectURL(new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+        const a=document.createElement("a"); a.href=url; a.download="laporan-absensi-"+start.value+"-sampai-"+end.value+".csv"; a.click(); URL.revokeObjectURL(url);
+      });
+      await refresh();
+    }
+
+    async function loadAdminActivity() {
+      const body=document.getElementById("activityTableBody");
+      if(!body) return;
+      try {
+        const snap=await getDocs(collection(db,"riwayatAktivitas"));
+        adminActivities=snap.docs.map(d=>({id:d.id,...d.data()}));
+        adminActivities.sort((a,b)=>{
+          const time=x=>{const v=x.waktu||x.dibuatPada||x.timestamp;return v?.toMillis?v.toMillis():new Date(v||0).getTime();};
+          return time(b)-time(a);
+        });
+        renderAdminActivity();
+      } catch(error) {
+        body.innerHTML='<tr><td colspan="5" class="table-empty">Riwayat tidak dapat dibaca: '+escapeHTML(error.code||"unknown")+'</td></tr>';
+      }
+      document.getElementById("activitySearch").addEventListener("input",renderAdminActivity);
+      document.getElementById("activityFilter").addEventListener("change",renderAdminActivity);
+    }
+
+    function renderAdminActivity() {
+      const body=document.getElementById("activityTableBody"); if(!body)return;
+      const keyword=document.getElementById("activitySearch").value.trim().toLowerCase();
+      const filter=document.getElementById("activityFilter").value;
+      const rows=adminActivities.filter(x=>{
+        const type=String(x.jenisAktivitas||x.aktivitas||x.tindakan||"").toLowerCase();
+        const text=[x.namaPelaku,x.pelakuNama,x.namaPengguna,x.aktivitas,x.jenisAktivitas,x.tindakan,x.targetNama,x.namaTarget,x.targetUid,x.keterangan,x.alasan].some(v=>String(v||"").toLowerCase().includes(keyword));
+        const match=filter==="semua"||(filter==="persetujuan"&&type.includes("setuju"))||(filter==="status"&&(type.includes("status")||type.includes("nonaktif")))||(filter==="absensi"&&type.includes("absen"));
+        return text&&match;
+      });
+      body.innerHTML=rows.length?rows.map(x=>{
+        const actor=x.namaPelaku||x.pelakuNama||x.namaPengguna||x.dibuatOleh||"—";
+        const activity=x.aktivitas||x.jenisAktivitas||x.tindakan||"Aktivitas";
+        const target=x.targetNama||x.namaTarget||x.targetUid||x.uidTarget||"—";
+        const detail=x.keterangan||x.alasan||x.detail||"—";
+        return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td></tr>';
+      }).join(""):'<tr><td colspan="5" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
     }
 
     onAuthStateChanged(auth, async (user) => {
