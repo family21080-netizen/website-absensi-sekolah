@@ -212,7 +212,7 @@ service cloud.firestore {
           || pengelolaUtama()
         );
 
-      allow list: if pengelolaUtama();
+      allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if pengelolaUtama()
 
@@ -900,6 +900,7 @@ service cloud.firestore {
 
     match /absensi/{id} {
       allow read: if pengelolaUtama()
+        || punyaPeran(['admin'])
         || guruUntukKelas(resource.data.idKelas)
         || absensiMilikSiswa();
 
