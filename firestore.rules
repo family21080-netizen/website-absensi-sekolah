@@ -1394,6 +1394,65 @@ service cloud.firestore {
               ).data.guruPengampu == request.auth.uid
             )
           )
+        )
+        || (
+          // Catatan aktivitas operasional Admin dan Guru.
+          (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+          && request.resource.data.keys().hasAll([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'keterangan', 'statusBaru', 'dibuatPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'keterangan', 'statusBaru', 'dibuatPada'
+          ])
+          && request.resource.data.idAudit == id
+          && request.resource.data.pelakuUid == request.auth.uid
+          && request.resource.data.namaPelaku is string
+          && request.resource.data.targetNama is string
+          && request.resource.data.targetUid is string
+          && request.resource.data.idKelas is string
+          && request.resource.data.keterangan is string
+          && request.resource.data.statusBaru is string
+          && request.resource.data.dibuatPada == request.time
+          && request.resource.data.jenisAktivitas in [
+            'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus',
+            'siswa_disetujui', 'siswa_ditolak',
+            'absensi_dicatat', 'absensi_diubah',
+            'anggota_status_diubah',
+            'materi_dibuat', 'materi_dihapus',
+            'tugas_dibuat', 'tugas_dihapus',
+            'folder_pengumpulan_dibuat', 'folder_pengumpulan_dihapus',
+            'jadwal_dibuat', 'jadwal_dihapus',
+            'pengumuman_dibuat', 'pengumuman_dihapus',
+            'drive_kelas_dibuat', 'akses_drive_diubah'
+          ]
+          && (
+            (
+              request.resource.data.jenisAktivitas in ['siswa_disetujui', 'siswa_ditolak']
+              && punyaPeran(['admin'])
+            )
+            || (
+              request.resource.data.jenisAktivitas in [
+                'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus'
+              ]
+              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+            )
+            || (
+              request.resource.data.jenisAktivitas in [
+                'absensi_dicatat', 'absensi_diubah', 'anggota_status_diubah',
+                'materi_dibuat', 'materi_dihapus',
+                'tugas_dibuat', 'tugas_dihapus',
+                'folder_pengumpulan_dibuat', 'folder_pengumpulan_dihapus',
+                'jadwal_dibuat', 'jadwal_dihapus',
+                'pengumuman_dibuat', 'pengumuman_dihapus',
+                'drive_kelas_dibuat', 'akses_drive_diubah'
+              ]
+              && guruUntukKelas(request.resource.data.idKelas)
+            )
+          )
         );
 
       allow update, delete: if pengelolaUtama();
