@@ -1279,6 +1279,18 @@ service cloud.firestore {
     // ==========================================
 
     match /riwayatAktivitas/{id} {
+      function riwayatSudahKedaluwarsa() {
+        let hapusPada = resource.data.get('hapusPada', null);
+        return (
+          hapusPada is timestamp
+          && hapusPada <= request.time
+        ) || (
+          hapusPada == null
+          && resource.data.dibuatPada is timestamp
+          && resource.data.dibuatPada <= request.time - duration.value(30, 'd')
+        );
+      }
+
       allow read: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if pengelolaUtama()
@@ -1520,7 +1532,11 @@ service cloud.firestore {
           )
         );
 
-      allow update, delete: if pengelolaUtama();
+      allow update: if pengelolaUtama();
+      // Admin hanya boleh menghapus riwayat yang sudah melewati 30 hari.
+      // Pengelola Utama tetap memiliki kewenangan pengelolaan penuh.
+      allow delete: if pengelolaUtama()
+        || (punyaPeran(['admin']) && riwayatSudahKedaluwarsa());
     }
 
     // ==========================================
