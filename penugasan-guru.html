@@ -113,6 +113,7 @@ select{width:100%;min-width:210px;padding:10px;border:1px solid var(--border);bo
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js";
+import {catatAktivitas} from "./js/activity-log.js";
 import {logout} from "./js/auth.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {collection,doc,documentId,getDoc,getDocs,limit,orderBy,query,startAfter,updateDoc,serverTimestamp,where} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -210,10 +211,20 @@ async function saveAssignment(classId,teacherUid,select){
    namaGuru:namaGuru,
    diperbaruiPada:serverTimestamp()
   });
+  const audit=await catatAktivitas(db,currentUser,{
+   jenisAktivitas:"guru_ditugaskan_ke_kelas",
+   aktivitas:teacherUid?"Menugaskan Guru ke kelas":"Menghapus penugasan Guru",
+   namaPelaku:currentUser.displayName||currentUser.email||"Pengelola",
+   targetNama:chosen?(chosen.namaLengkap||chosen.email||"Guru"):"Penugasan Guru",
+   targetUid:teacherUid||previousUid,
+   idKelas:classId,
+   keterangan:teacherUid?"Guru ditugaskan ke kelas "+(cls.namaKelas||classId)+".":"Penugasan Guru dihapus dari kelas.",
+   statusBaru:teacherUid||"tidak_ditugaskan"
+  });
   cls.guruPengampu=teacherUid||"";
   cls.guruPengampuNama=namaGuru;
   cls.namaGuru=namaGuru;
-  toast(chosen?"Guru "+cls.guruPengampuNama+" berhasil ditugaskan ke "+(cls.namaKelas||"kelas")+".":"Penugasan Guru berhasil dihapus.");
+  toast(audit.ok?(chosen?"Guru "+cls.guruPengampuNama+" berhasil ditugaskan ke "+(cls.namaKelas||"kelas")+" dan dicatat di riwayat.":"Penugasan Guru dihapus dan dicatat di riwayat."):"Penugasan tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
   render();
  }catch(e){
   console.error(e);
