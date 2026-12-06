@@ -28,7 +28,7 @@ export async function catatAktivitas(db, actor, data = {}) {
     keterangan: String(data.keterangan || ""),
     statusBaru: String(data.statusBaru || ""),
     dibuatPada: serverTimestamp(),
-    // Field ini dipakai oleh Firestore TTL untuk menghapus riwayat setelah 30 hari.
+    // Tanggal kedaluwarsa untuk pembersihan saat halaman Riwayat Aktivitas dibuka.
     hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
   };
 
