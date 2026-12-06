@@ -1198,7 +1198,7 @@ service cloud.firestore {
 
     match /tugas/{id} {
       // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca tugas.
-      allow read: if pengelolaUtama()
+      allow read: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
@@ -1213,7 +1213,7 @@ service cloud.firestore {
           && request.resource.data.idKelas == resource.data.idKelas
         );
 
-      allow delete: if pengelolaUtama()
+      allow delete: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas);
     }
 
@@ -1330,7 +1330,7 @@ service cloud.firestore {
 
     match /pengumuman/{id} {
       // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca pengumuman.
-      allow read: if pengelolaUtama()
+      allow read: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
@@ -1343,7 +1343,7 @@ service cloud.firestore {
           && request.resource.data.idKelas == resource.data.idKelas
         );
 
-      allow delete: if pengelolaUtama()
+      allow delete: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas);
     }
 
@@ -1353,7 +1353,7 @@ service cloud.firestore {
 
     match /jadwalPelajaran/{id} {
       // Pengelola, guru pengampu, dan siswa aktif kelas dapat membaca jadwal.
-      allow read: if pengelolaUtama()
+      allow read: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
@@ -1366,7 +1366,7 @@ service cloud.firestore {
           && request.resource.data.idKelas == resource.data.idKelas
         );
 
-      allow delete: if pengelolaUtama()
+      allow delete: if pengelolaMateri()
         || guruUntukKelas(resource.data.idKelas);
     }
 
