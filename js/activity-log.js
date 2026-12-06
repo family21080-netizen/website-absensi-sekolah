@@ -2,7 +2,8 @@ import {
   collection,
   doc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  Timestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 /**
@@ -26,7 +27,9 @@ export async function catatAktivitas(db, actor, data = {}) {
     idKelas: String(data.idKelas || ""),
     keterangan: String(data.keterangan || ""),
     statusBaru: String(data.statusBaru || ""),
-    dibuatPada: serverTimestamp()
+    dibuatPada: serverTimestamp(),
+    // Field ini dipakai oleh Firestore TTL untuk menghapus riwayat setelah 30 hari.
+    hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
   };
 
   try {
