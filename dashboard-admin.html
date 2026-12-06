@@ -885,7 +885,7 @@
           <h3>Data Seluruh Kelas</h3>
           <p>Daftar kelas, wali/pengampu, kapasitas, jumlah siswa, dan status kelas.</p>
           <div class="toolbar"><input id="searchClasses" type="search" placeholder="Cari nama kelas" aria-label="Cari kelas"><select id="filterClassStatus" aria-label="Filter status kelas"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th></tr></thead><tbody id="classesTable"><tr><td colspan="5" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th></tr></thead><tbody id="classesTable"><tr><td colspan="6" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminAbsensi">
@@ -893,7 +893,7 @@
           <h3>Data Absensi Seluruh Sekolah</h3>
           <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
           <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="5" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="6" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminLaporan">
@@ -910,7 +910,7 @@
           <h3>Riwayat Aktivitas</h3>
           <p>Memantau tindakan penting di sekolah, termasuk persetujuan siswa, penonaktifan akun, perubahan kelas, dan pengelolaan absensi.</p>
           <div class="toolbar"><input id="activitySearch" type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas"><select id="activityFilter" aria-label="Jenis aktivitas"><option value="semua">Semua aktivitas</option><option value="persetujuan">Persetujuan siswa</option><option value="status">Perubahan status akun</option><option value="absensi">Perubahan absensi</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="5" class="table-empty">Memuat riwayat aktivitas...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="6" class="table-empty">Memuat riwayat aktivitas...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminPengaturan">
@@ -1265,7 +1265,7 @@
       );
       document.getElementById("classesTable").innerHTML = rows.length ? rows.map(item =>
         '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td></tr>'
-      ).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
+      ).join("") : '<tr><td colspan="6" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
     }
 
     function renderAttendance() {
@@ -1277,7 +1277,7 @@
       );
       document.getElementById("attendanceTable").innerHTML = rows.length ? rows.map(item =>
         '<tr><td>' + escapeHTML(item.tanggal || "—") + '</td><td>' + escapeHTML(item.namaSiswa || "—") + '</td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.statusKehadiran || "—") + '</td><td>' + escapeHTML(item.namaGuru || item.diambilOleh || "—") + '</td></tr>'
-      ).join("") : '<tr><td colspan="5" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
+      ).join("") : '<tr><td colspan="6" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
       document.getElementById("statAttendance").textContent = String(adminData.attendance.length);
     }
 
@@ -1412,7 +1412,7 @@
           adminData.attendance = snap.docs.map(s => ({id:s.id,...s.data()}));
           renderAttendance();
         } catch (error) {
-          body.innerHTML = '<tr><td colspan="5" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code || "unknown")+'</td></tr>';
+          body.innerHTML = '<tr><td colspan="6" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code || "unknown")+'</td></tr>';
         }
       });
 
@@ -1486,7 +1486,7 @@
         });
         renderAdminActivity();
       } catch(error) {
-        body.innerHTML='<tr><td colspan="5" class="table-empty">Riwayat tidak dapat dibaca: '+escapeHTML(error.code||"unknown")+'</td></tr>';
+        body.innerHTML='<tr><td colspan="6" class="table-empty">Riwayat tidak dapat dibaca: '+escapeHTML(error.code||"unknown")+'</td></tr>';
       }
       const activitySearch=document.getElementById("activitySearch");
       const activityFilter=document.getElementById("activityFilter");
@@ -1513,7 +1513,7 @@
         const target=x.targetNama||x.namaTarget||x.targetUid||x.uidTarget||"—";
         const detail=x.keterangan||x.alasan||x.detail||((x.statusSebelumnya||x.statusBaru)?String(x.statusSebelumnya||"—")+" → "+String(x.statusBaru||"—")+" · "+String(x.durasiHari?x.durasiHari+" hari":"tanpa batas"):"—");
         return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td></tr>';
-      }).join(""):'<tr><td colspan="5" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
+      }).join(""):'<tr><td colspan="6" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
     }
 
     onAuthStateChanged(auth, async (user) => {
