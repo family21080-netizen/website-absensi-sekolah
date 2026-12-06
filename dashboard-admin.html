@@ -684,6 +684,17 @@
   .overlay.show { display: block !important; pointer-events: auto !important; visibility: visible !important; }
 }
 
+
+    .admin-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+    .admin-module{scroll-margin-top:20px}
+    .module-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+    .module-status{font-size:9px;color:#6d7d93;background:#f2f5fa;padding:6px 8px;border-radius:20px;white-space:nowrap}
+    .admin-module h3{font-size:14px;margin-bottom:8px}
+    .admin-module p{font-size:11px;line-height:1.7;color:#74839a;min-height:56px}
+    .module-meta{border-top:1px solid var(--border);padding-top:11px;margin-top:12px;font-size:10px;color:#3977d5}
+    html{scroll-behavior:smooth}
+    @media(max-width:700px){.admin-module-grid{grid-template-columns:1fr}}
+
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
@@ -719,44 +730,20 @@
       <div class="nav-label">MENU UTAMA</div>
 
       <nav class="nav-menu">
-        <a href="./dashboard-admin.html" class="nav-link active">
-          <i class="fa-solid fa-house"></i>
-          <span>Dashboard</span>
-        </a>
-
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-calendar-check"></i>
-          <span>Data Absensi</span>
-        </a>
-
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-users"></i>
-          <span>Data Pengguna</span>
-        </a>
-
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-door-open"></i>
-          <span>Data Kelas</span>
-        </a>
-
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-chart-column"></i>
-          <span>Laporan</span>
-        </a>
-
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>Riwayat Aktivitas</span>
-        </a>
+        <a href="#adminDashboard" class="nav-link active"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="./persetujuan-siswa.html" class="nav-link"><i class="fa-solid fa-user-check"></i><span>Persetujuan Siswa</span></a>
+        <a href="#adminPengguna" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>Kelola Pengguna</span></a>
+        <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Kelola Kelas</span></a>
+        <a href="#adminGuru" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Data Guru</span></a>
+        <a href="#adminSiswa" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
+        <a href="#adminAbsensi" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Data Absensi</span></a>
+        <a href="#adminLaporan" class="nav-link"><i class="fa-solid fa-chart-column"></i><span>Laporan Sekolah</span></a>
+        <a href="#adminAktivitas" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Aktivitas</span></a>
+        <a href="#adminPengaturan" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Pengaturan Sistem</span></a>
       </nav>
-
       <div class="nav-label">AKUN</div>
-
       <nav class="nav-menu">
-        <a href="#" class="nav-link" data-placeholder>
-          <i class="fa-solid fa-user"></i>
-          <span>Profil Saya</span>
-        </a>
+        <a href="#adminProfil" class="nav-link"><i class="fa-solid fa-user"></i><span>Profil Saya</span></a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -800,133 +787,47 @@
         </div>
       </header>
 
-      <section class="welcome">
-        <div>
-          <h2>Selamat datang, <span id="welcomeName">Admin</span></h2>
-          <p>
-            Selamat bekerja. Berikut adalah halaman utama
-            Dashboard Admin Sistem Absensi Sekolah.
-          </p>
-        </div>
-        <div class="welcome-icon">
-          <i class="fa-solid fa-chart-line"></i>
-        </div>
+      <section id="adminDashboard" class="welcome">
+        <div><h2>Selamat datang, <span id="welcomeName">Admin</span></h2>
+          <p>Panel administrasi sekolah untuk memantau pengguna, kelas, kehadiran, dan laporan dalam satu tempat.</p></div>
+        <div class="welcome-icon"><i class="fa-solid fa-chart-line"></i></div>
       </section>
 
-      <div class="section-heading">
-        <div>
-          <h3>Ringkasan Sistem</h3>
-          <p>Informasi singkat pengelolaan sekolah</p>
-        </div>
-      </div>
-
+      <div class="section-heading"><div><h3>Ringkasan Sekolah</h3><p>Angka akan diisi dari Firestore pada Tahap 2</p></div></div>
       <section class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-top">
-            <div class="stat-icon blue">
-              <i class="fa-solid fa-users"></i>
-            </div>
-            <span class="stat-tag">Pengguna</span>
-          </div>
-          <h2>—</h2>
-          <p>Total pengguna terdaftar</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <div class="stat-icon green">
-              <i class="fa-solid fa-user-check"></i>
-            </div>
-            <span class="stat-tag">Kehadiran</span>
-          </div>
-          <h2>—</h2>
-          <p>Data kehadiran hari ini</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <div class="stat-icon orange">
-              <i class="fa-solid fa-door-open"></i>
-            </div>
-            <span class="stat-tag">Kelas</span>
-          </div>
-          <h2>—</h2>
-          <p>Total kelas terdaftar</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            <div class="stat-icon purple">
-              <i class="fa-solid fa-file-lines"></i>
-            </div>
-            <span class="stat-tag">Laporan</span>
-          </div>
-          <h2>—</h2>
-          <p>Ringkasan laporan absensi</p>
-        </div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><span class="stat-tag">Pengguna</span></div><h2>—</h2><p>Total akun aktif sekolah</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div><span class="stat-tag">Kehadiran</span></div><h2>—</h2><p>Catatan absensi hari ini</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon orange"><i class="fa-solid fa-door-open"></i></div><span class="stat-tag">Kelas</span></div><h2>—</h2><p>Kelas aktif</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon purple"><i class="fa-solid fa-user-clock"></i></div><span class="stat-tag">Menunggu</span></div><h2>—</h2><p>Pengajuan siswa menunggu</p></div>
       </section>
 
       <section class="content-grid">
-
-        <div class="panel">
-          <div class="panel-header">
-            <h3>Informasi Aktivitas</h3>
-            <span>Dashboard Admin</span>
-          </div>
-
-          <div class="empty-state">
-            <i class="fa-solid fa-chart-simple"></i>
-            <h4>Fitur belum dihubungkan</h4>
-            <p>
-              Informasi aktivitas, kehadiran, dan laporan
-              akan ditampilkan setelah modul terkait selesai dibuat.
-            </p>
-          </div>
+        <div class="panel"><div class="panel-header"><h3>Aktivitas Sekolah</h3><span>Terbaru</span></div>
+          <div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><h4>Belum terhubung</h4><p>Aktivitas pengguna, perubahan data, dan catatan kehadiran akan ditampilkan setelah koneksi Firestore Tahap 2.</p></div>
         </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <h3>Akses Cepat</h3>
-            <span>Navigasi</span>
-          </div>
-
+        <div class="panel"><div class="panel-header"><h3>Akses Cepat</h3><span>Modul Admin</span></div>
           <div class="quick-links">
-            <a href="#" class="quick-link" data-placeholder>
-              <i class="fa-solid fa-calendar-check"></i>
-              <strong>Absensi</strong>
-              <span>Pengelolaan kehadiran</span>
-            </a>
-
-            <a href="#" class="quick-link" data-placeholder>
-              <i class="fa-solid fa-users"></i>
-              <strong>Pengguna</strong>
-              <span>Informasi pengguna</span>
-            </a>
-
-            <a href="#" class="quick-link" data-placeholder>
-              <i class="fa-solid fa-door-open"></i>
-              <strong>Kelas</strong>
-              <span>Informasi kelas sekolah</span>
-            </a>
-
-            <a href="#" class="quick-link" data-placeholder>
-              <i class="fa-solid fa-chart-column"></i>
-              <strong>Laporan</strong>
-              <span>Ringkasan laporan</span>
-            </a>
+            <a href="./persetujuan-siswa.html" class="quick-link"><i class="fa-solid fa-user-check"></i><strong>Persetujuan Siswa</strong><span>Periksa pendaftaran siswa</span></a>
+            <a href="./kelola-kelas.html" class="quick-link"><i class="fa-solid fa-door-open"></i><strong>Kelola Kelas</strong><span>Data dan status kelas</span></a>
+            <a href="#adminAbsensi" class="quick-link"><i class="fa-solid fa-calendar-check"></i><strong>Data Absensi</strong><span>Pantau kehadiran sekolah</span></a>
+            <a href="#adminLaporan" class="quick-link"><i class="fa-solid fa-chart-column"></i><strong>Laporan Sekolah</strong><span>Rekap dan ekspor data</span></a>
           </div>
         </div>
-
       </section>
 
-      <div class="notice">
-        <i class="fa-solid fa-circle-info"></i>
-        <p>
-          Beberapa menu masih dalam tahap pengembangan.
-          Dashboard ini saat ini berfungsi sebagai tampilan awal
-          dan belum mengaktifkan seluruh pengelolaan data.
-        </p>
-      </div>
+      <div class="section-heading"><div><h3>Modul Administrasi</h3><p>Rancangan tampilan modul yang akan diaktifkan pada Tahap 2</p></div></div>
+      <section class="admin-module-grid">
+        <article class="panel admin-module" id="adminPengguna"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Kelola Pengguna</h3><p>Melihat akun, status aktif, identitas, dan peran pengguna. Perubahan hak akses dibatasi sesuai kewenangan Admin.</p><div class="module-meta">Pencarian · Filter peran · Status akun</div></article>
+        <article class="panel admin-module" id="adminGuru"><div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Guru</h3><p>Daftar Guru, kelas yang diampu, status akun, dan informasi profil. Persetujuan akun Guru tetap milik Pengembang/Admin Utama.</p><div class="module-meta">Daftar Guru · Kelas ampuan · Detail</div></article>
+        <article class="panel admin-module" id="adminSiswa"><div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Siswa</h3><p>Daftar siswa berdasarkan kelas, nomor absen, status keanggotaan, dan profil siswa.</p><div class="module-meta">Filter kelas · Nomor absen · Status</div></article>
+        <article class="panel admin-module" id="adminAbsensi"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Data Absensi</h3><p>Pemantauan absensi seluruh kelas berdasarkan tanggal dan status Hadir, Sakit, Izin, atau Alpa.</p><div class="module-meta">Filter tanggal · Kelas · Status kehadiran</div></article>
+        <article class="panel admin-module" id="adminLaporan"><div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Laporan Sekolah</h3><p>Rekap kehadiran per kelas, siswa, dan rentang tanggal. Ekspor CSV direncanakan pada koneksi data.</p><div class="module-meta">Rekap · Rentang tanggal · Ekspor CSV</div></article>
+        <article class="panel admin-module" id="adminAktivitas"><div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Riwayat Aktivitas</h3><p>Jejak perubahan penting seperti perubahan data pengguna, kelas, dan pengelolaan absensi.</p><div class="module-meta">Waktu · Pelaku · Jenis perubahan</div></article>
+        <article class="panel admin-module" id="adminPengaturan"><div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Pengaturan Sistem</h3><p>Identitas sekolah, tahun ajaran, semester, dan pengaturan operasional yang boleh dikelola Admin.</p><div class="module-meta">Profil sekolah · Tahun ajaran · Semester</div></article>
+        <article class="panel admin-module" id="adminProfil"><div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div><h3>Profil Saya</h3><p>Informasi akun Admin yang sedang digunakan dan status aksesnya.</p><div class="module-meta">Identitas · Email · Peran · Status akun</div></article>
+      </section>
+
+      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Tahap 1 selesai untuk kerangka tampilan.</strong> Modul administrasi di atas belum membaca atau mengubah data. Koneksi Firestore, filter aktif, penyimpanan, dan validasi akan dikerjakan pada Tahap 2. Persetujuan Guru tidak tersedia bagi Admin biasa.</p></div>
 
       <footer class="footer">
         Sistem Absensi Sekolah &copy; 2026
@@ -1097,11 +998,11 @@
 
     function tutupMenu() { window.closeSharedSidebar?.(); }
 
-    document.querySelectorAll("[data-placeholder]").forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
+    document.querySelectorAll(".sidebar .nav-link[href^='#']").forEach((link) => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar .nav-link").forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
         tutupMenu();
-        alert("Menu ini masih dalam tahap pengembangan.");
       });
     });
 
