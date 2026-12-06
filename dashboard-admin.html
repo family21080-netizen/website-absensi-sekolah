@@ -456,6 +456,15 @@
       line-height: 1.6;
     }
 
+    .dashboard-activity-list{display:grid;gap:0}
+    .dashboard-activity-item{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+    .dashboard-activity-item:last-child{border-bottom:0}
+    .dashboard-activity-icon{width:32px;height:32px;border-radius:9px;background:#edf4ff;color:var(--primary);display:grid;place-items:center;font-size:13px}
+    .dashboard-activity-main{min-width:0}
+    .dashboard-activity-main strong{display:block;font-size:11px;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+    .dashboard-activity-main span{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5;overflow-wrap:anywhere}
+    .dashboard-activity-empty{padding:20px 8px;text-align:center;color:var(--muted);font-size:11px;line-height:1.7}
+
     .quick-links {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -696,6 +705,7 @@
     @media(max-width:700px){.admin-module-grid{grid-template-columns:1fr}}
 
 
+    #adminManagementHeading,#adminManagementWorkspace{display:none!important}
     .admin-workspace{display:grid;grid-template-columns:1fr;gap:16px;margin-top:15px}
     .admin-module{scroll-margin-top:18px}
     .module-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -839,7 +849,7 @@
 
       <section class="content-grid">
         <div class="panel"><div class="panel-header"><h3>Aktivitas Sekolah</h3><span>Terbaru</span></div>
-          <div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><h4>Riwayat aktivitas sekolah</h4><p>Buka halaman riwayat untuk menelusuri tindakan yang tercatat di Firestore.</p><a class="btn-muted" href="./riwayat-aktivitas-admin.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:12px"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Riwayat Aktivitas</a></div>
+          <div id="dashboardActivityList" class="dashboard-activity-list"><div class="dashboard-activity-empty">Memuat aktivitas dari Firestore...</div></div><a class="btn-muted" href="./riwayat-aktivitas-admin.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:12px"><i class="fa-solid fa-arrow-up-right-from-square"></i> Lihat Semua Riwayat</a>
         </div>
         <div class="panel"><div class="panel-header"><h3>Akses Cepat</h3><span>Modul Admin</span></div>
           <div class="quick-links">
@@ -847,7 +857,7 @@
             <a href="./kelola-kelas.html" class="quick-link"><i class="fa-solid fa-door-open"></i><strong>Kelola Kelas</strong><span>Data dan status kelas</span></a>
             <a href="./data-absensi-admin.html" class="quick-link"><i class="fa-solid fa-calendar-check"></i><strong>Data Absensi</strong><span>Pantau kehadiran sekolah</span></a>
             <a href="./laporan-sekolah-admin.html" class="quick-link"><i class="fa-solid fa-chart-column"></i><strong>Laporan Sekolah</strong><span>Rekap dan ekspor data</span></a>
-            <a href="#adminKonten" class="quick-link"><i class="fa-solid fa-cloud-arrow-up"></i><strong>Konten &amp; Unggahan</strong><span>Kelola materi, tugas, pengumuman, dan jadwal</span></a>
+            <a href="./kelola-materi.html" class="quick-link"><i class="fa-solid fa-cloud-arrow-up"></i><strong>Konten &amp; Unggahan</strong><span>Kelola materi pembelajaran</span></a>
 <a href="./admin-pengguna.html" class="quick-link"><i class="fa-solid fa-users-gear"></i><strong>Kelola Pengguna</strong><span>Periksa akun dan status pengguna</span></a>
 <a href="./data-guru-admin.html" class="quick-link"><i class="fa-solid fa-chalkboard-user"></i><strong>Data Guru</strong><span>Lihat guru dan kelas yang diampu</span></a>
 <a href="./data-siswa-admin.html" class="quick-link"><i class="fa-solid fa-user-graduate"></i><strong>Data Siswa</strong><span>Lihat daftar siswa seluruh kelas</span></a>
@@ -858,9 +868,9 @@
         </div>
       </section>
 
-      <div class="section-heading"><div><h3>Pengelolaan Sekolah</h3><p>Data pengguna, kelas, dan absensi terhubung dalam mode baca</p></div></div>
+      <div id="adminManagementHeading" class="section-heading" aria-hidden="true"><div><h3>Pengelolaan Sekolah</h3><p>Panel internal</p></div></div>
 
-      <section class="admin-workspace">
+      <section id="adminManagementWorkspace" class="admin-workspace">
         <article class="panel admin-module" id="adminPengguna">
           <div class="module-heading"><div><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span></div><span class="module-status">Tahap 1 · Tampilan</span></div>
           <h3>Kelola Pengguna</h3>
@@ -1544,6 +1554,8 @@
         renderAdminActivity();
       } catch(error) {
         body.innerHTML='<tr><td colspan="6" class="table-empty">Riwayat tidak dapat dibaca: '+escapeHTML(error.code||"unknown")+'</td></tr>';
+        const preview = document.getElementById("dashboardActivityList");
+        if (preview) preview.innerHTML = '<div class="dashboard-activity-empty">Riwayat tidak dapat dibaca: ' + escapeHTML(error.code || "unknown") + '. Periksa koneksi dan Firestore Rules.</div>';
       }
       const activitySearch=document.getElementById("activitySearch");
       const activityFilter=document.getElementById("activityFilter");
@@ -1552,6 +1564,24 @@
         activityFilter.addEventListener("change",renderAdminActivity);
         activitySearch.dataset.bound="1";
       }
+    }
+
+    function renderDashboardActivity() {
+      const container = document.getElementById("dashboardActivityList");
+      if (!container) return;
+      const latest = adminActivities.slice(0, 5);
+      if (!latest.length) {
+        container.innerHTML = '<div class="dashboard-activity-empty">Belum ada aktivitas yang tercatat. Catatan akan muncul setelah ada tindakan yang menyimpan riwayat ke Firestore.</div>';
+        return;
+      }
+      container.innerHTML = latest.map(item => {
+        const actor = item.namaPelaku || item.pelakuNama || item.namaPengguna || userName(item.pelakuUid) || item.pelakuUid || "Pengguna";
+        const action = item.aktivitas || item.jenisAktivitas || item.tindakan || "Aktivitas";
+        const target = item.targetNama || item.namaTarget || item.targetUid || item.uidTarget || "";
+        const detail = target ? action + " · " + target : action;
+        const when = formatReportDate(item.waktu || item.dibuatPada || item.timestamp);
+        return '<div class="dashboard-activity-item"><div class="dashboard-activity-icon"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="dashboard-activity-main"><strong>' + escapeHTML(detail) + '</strong><span>' + escapeHTML(actor) + ' · ' + escapeHTML(when) + '</span></div></div>';
+      }).join("");
     }
 
     function renderAdminActivity() {
@@ -1571,6 +1601,7 @@
         const detail=x.keterangan||x.alasan||x.detail||((x.statusSebelumnya||x.statusBaru)?String(x.statusSebelumnya||"—")+" → "+String(x.statusBaru||"—")+" · "+String(x.durasiHari?x.durasiHari+" hari":"tanpa batas"):"—");
         return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td><td>'+recordMenu(x,"riwayat aktivitas")+'</td></tr>';
       }).join(""):'<tr><td colspan="6" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
+      renderDashboardActivity();
     }
 
     onAuthStateChanged(auth, async (user) => {
