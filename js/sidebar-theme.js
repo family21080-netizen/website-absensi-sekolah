@@ -131,6 +131,10 @@ if (sidebar) {
   });
   overlay.addEventListener("click", closeMenu);
   sidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
+  // Delegasi memastikan tautan navigasi dinamis juga menutup sidebar HP.
+  sidebar.addEventListener("click", event => {
+    if (event.target.closest?.("a[href]")) closeMenu();
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && sidebar.classList.contains("open")) closeMenu();
   });
