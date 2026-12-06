@@ -236,6 +236,8 @@ if (sidebar) {
       return '<a href="./' + file + '" class="nav-link' + (active ? ' active' : '') + '"' +
         (active ? ' aria-current="page"' : '') + '><i class="fa-solid ' + icon + '"></i><span>' + label + '</span></a>';
     };
+    const preservedRoomLink = sidebar.querySelector("a[data-room-link]");
+    const preservedProfileLink = sidebar.querySelector("#profileMenuLink");
     sidebar.querySelector("#roleNavigation")?.remove();
     sidebar.querySelectorAll(".nav-label,.nav-title,nav").forEach(node => node.remove());
     sidebar.querySelectorAll(":scope > a.nav-link").forEach(node => node.remove());
@@ -247,6 +249,18 @@ if (sidebar) {
     ).join("") + (activeRole
       ? '<div class="nav-label">AKUN</div><nav class="nav-menu">' + makeLink(["Profil Saya",profilePage,"fa-user"]) + '</nav>'
       : '<div class="nav-label">AKUN</div><p class="nav-link">Peran akun belum dikenali.</p>');
+    if (activeRole === "siswa") {
+      const roomTarget = navigation.querySelector('a[href="./ruang-kelas.html"]');
+      if (roomTarget && preservedRoomLink) {
+        preservedRoomLink.href = "./ruang-kelas.html";
+        roomTarget.replaceWith(preservedRoomLink);
+      }
+      const profileTarget = navigation.querySelector('a[href="./dashboard-siswa.html#profilePanel"]');
+      if (profileTarget && preservedProfileLink) {
+        preservedProfileLink.href = "./dashboard-siswa.html#profilePanel";
+        profileTarget.replaceWith(preservedProfileLink);
+      }
+    }
     const brand = sidebar.querySelector(".brand");
     if (brand) brand.insertAdjacentElement("afterend",navigation);
     else sidebar.insertBefore(navigation,sidebar.firstChild);
