@@ -979,7 +979,8 @@
       query,
       where,
       setDoc,
-      serverTimestamp
+      serverTimestamp,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1500,7 +1501,38 @@
       if(!body) return;
       try {
         const snap=await getDocs(collection(db,"riwayatAktivitas"));
-        adminActivities=snap.docs.map(d=>({id:d.id,...d.data()}));
+        const sekarang=Date.now();
+        const batasUmur=sekarang-(30*24*60*60*1000);
+        const keMillis=(nilai)=>{
+          if(nilai && typeof nilai.toMillis==="function") return nilai.toMillis();
+          if(nilai instanceof Date) return nilai.getTime();
+          if(typeof nilai==="number" && Number.isFinite(nilai)) return nilai;
+          const hasil=Date.parse(nilai);
+          return Number.isFinite(hasil)?hasil:null;
+        };
+        // Dokumen baru memakai hapusPada; dokumen lama diperiksa dari tanggal pembuatannya.
+        const kedaluwarsa=snap.docs.filter(d=>{
+          const data=d.data();
+          const waktuHapus=keMillis(data.hapusPada);
+          if(waktuHapus!==null) return waktuHapus<=sekarang;
+          const waktuBuat=keMillis(data.dibuatPada||data.waktu||data.timestamp);
+          return waktuBuat!==null && waktuBuat<=batasUmur;
+        });
+        const berhasilDihapus=new Set();
+        for(let awal=0;awal<kedaluwarsa.length;awal+=400){
+          const bagian=kedaluwarsa.slice(awal,awal+400);
+          const batch=writeBatch(db);
+          bagian.forEach(d=>batch.delete(d.ref));
+          try {
+            await batch.commit();
+            bagian.forEach(d=>berhasilDihapus.add(d.id));
+          } catch(gagalHapus) {
+            console.warn("Pembersihan riwayat kedaluwarsa gagal:",gagalHapus);
+          }
+        }
+        adminActivities=snap.docs
+          .filter(d=>!berhasilDihapus.has(d.id))
+          .map(d=>({id:d.id,...d.data()}));
         adminActivities.sort((a,b)=>{
           const time=x=>{const v=x.waktu||x.dibuatPada||x.timestamp;return v?.toMillis?v.toMillis():new Date(v||0).getTime();};
           return time(b)-time(a);
