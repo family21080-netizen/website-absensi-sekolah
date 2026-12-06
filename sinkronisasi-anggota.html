@@ -66,12 +66,13 @@ td strong{display:block;margin-bottom:4px}td small{color:var(--muted);font-size:
 <div class="toast" id="toast"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
+import {catatAktivitas} from "./js/activity-log.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
 const sidebar=$("sidebar"),overlay=$("overlay");
-let authorized=false,working=false,records=[];
+let authorized=false,working=false,records=[],currentUser=null,currentProfile=null;
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4000)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 $("scanBtn").addEventListener("click",scan);
@@ -172,7 +173,17 @@ async function repair(row){
     statusKeanggotaan:"aktif"
    });
   });
-  toast("Profil anggota berhasil dipulihkan.");working=false;await scan();
+  const audit=await catatAktivitas(db,currentUser,{
+   jenisAktivitas:"anggota_disinkronkan",
+   aktivitas:"Memulihkan sinkronisasi anggota kelas",
+   namaPelaku:currentProfile?.namaLengkap||currentUser.displayName||currentUser.email||"Pengelola",
+   targetNama:row.name,
+   targetUid:row.uid,
+   idKelas:row.classId,
+   keterangan:"Pemetaan anggota dan/atau profil publik yang belum ada berhasil dipulihkan untuk nomor absen "+row.number+".",
+   statusBaru:"tersinkron"
+  });
+  toast(audit.ok?"Profil anggota berhasil dipulihkan dan dicatat di riwayat.":"Profil anggota dipulihkan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));working=false;await scan();
  }catch(error){console.error(error);toast("Pemulihan gagal: "+(error.code||error.message));}
  finally{working=false;document.querySelectorAll("[data-repair]").forEach(b=>b.disabled=false)}
 }
@@ -183,7 +194,7 @@ onAuthStateChanged(auth,async user=>{
   const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
   const p=snap.exists()?snap.data():null,roles=Array.isArray(p?.peran)?p.peran:[];
   if(!p||p.statusAkun!=="aktif"||(!roles.includes("developer_admin")&&!roles.includes("super_admin"))){alert("Akses ditolak. Khusus Pengembang dan Admin Utama.");location.replace("./index.html");return}
-  authorized=true;$("managerLabel").textContent=p.namaLengkap||"Pengelola Utama";await scan();
+  currentUser=user;currentProfile=p;authorized=true;$("managerLabel").textContent=p.namaLengkap||"Pengelola Utama";await scan();
  }catch(error){console.error(error);toast("Gagal memeriksa akun: "+(error.code||error.message))}
 });
 </script>
