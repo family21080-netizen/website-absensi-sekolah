@@ -756,6 +756,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
+    import { catatAktivitas } from "./js/activity-log.js";
     import { loginGoogle, logout } from "./js/auth.js";
     import {
       onAuthStateChanged
@@ -1038,6 +1039,7 @@
         const pengajuanRef = doc(db, "pengajuanGuru", user.uid);
         const undanganRef = doc(db, "undangan", idUndangan);
 
+        let idKelasPengajuan = "";
         await runTransaction(db, async transaction => {
           // Semua pembacaan dilakukan sebelum penulisan.
           const profilSnap = await transaction.get(profilRef);
@@ -1063,6 +1065,7 @@
           }
 
           const undangan = undanganSnap.data();
+          idKelasPengajuan = undangan.idKelas || "";
 
           if (undangan.kodeUndanganAman !== idUndangan) {
             throw new Error("Data kode undangan tidak cocok.");
@@ -1134,6 +1137,16 @@
           });
         });
 
+        const audit=await catatAktivitas(db,user,{
+          jenisAktivitas:"guru_mendaftar",
+          aktivitas:"Mengajukan pendaftaran Guru",
+          namaPelaku:namaLengkap||user.displayName||email,
+          targetNama:namaLengkap||email||"Guru",
+          targetUid:user.uid,
+          idKelas:idKelasPengajuan,
+          keterangan:"Pengajuan Guru dikirim menggunakan undangan sekolah.",
+          statusBaru:"menunggu"
+        });
         pengajuanBerhasil = true;
         formGuru.reset();
         aturForm(false);
@@ -1144,7 +1157,9 @@
         accountState.textContent = "Menunggu persetujuan";
 
         tampilkanPesan(
-          "Pengajuan pendaftaran Guru berhasil dikirim. Silakan menunggu pemeriksaan dari Pengembang atau Admin Utama sekolah.",
+          audit.ok
+            ? "Pengajuan pendaftaran Guru berhasil dikirim dan dicatat di riwayat. Silakan menunggu pemeriksaan dari Pengembang atau Admin Utama sekolah."
+            : "Pengajuan Guru terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),
           "success"
         );
 
