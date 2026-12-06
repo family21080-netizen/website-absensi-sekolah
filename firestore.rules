@@ -1081,7 +1081,8 @@ service cloud.firestore {
     // ==========================================
 
     match /riwayatAktivitas/{id} {
-      allow read, write: if pengelolaUtama();
+      allow read: if pengelolaUtama() || punyaPeran(['admin']);
+      allow create, update, delete: if pengelolaUtama();
     }
 
     // ==========================================
