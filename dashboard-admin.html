@@ -972,6 +972,7 @@
     import { getProfilSesi } from "./js/session-akun.js";
     import { logout } from "./js/auth.js";
     import { ubahStatusAkunAdmin } from "./js/admin-status-akun.js";
+    import { catatAktivitas } from "./js/activity-log.js";
 
     import {
       onAuthStateChanged
@@ -1420,7 +1421,19 @@
             diperbaruiPada: serverTimestamp(),
             diperbaruiOleh: currentAdminUser.uid
           });
-          message.textContent = "Pengaturan berhasil disimpan.";
+          const audit=await catatAktivitas(db,currentAdminUser,{
+            jenisAktivitas:"pengaturan_sekolah_diubah",
+            aktivitas:"Mengubah pengaturan sekolah",
+            namaPelaku:currentAdminProfile?.namaLengkap||currentAdminUser.displayName||currentAdminUser.email||"Admin",
+            targetNama:namaSekolah,
+            targetUid:"",
+            idKelas:"",
+            keterangan:"Nama sekolah: "+namaSekolah+"; tahun ajaran: "+tahunAjaran+"; semester: "+semesterAktif+".",
+            statusBaru:semesterAktif
+          });
+          message.textContent = audit.ok
+            ? "Pengaturan berhasil disimpan dan dicatat di riwayat."
+            : "Pengaturan tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message);
           message.style.color = "#16865b";
           meta.textContent = "Disimpan oleh " + currentAdminUser.uid + " · waktu server Firebase";
         } catch (error) {
