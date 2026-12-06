@@ -2,6 +2,7 @@ import { db } from "./firebase.js";
 import {
   doc,
   getDoc,
+  getDocFromServer,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -92,9 +93,11 @@ export async function getProfilSesi(user, options = {}) {
   }
 
   const promise = (async () => {
-    const snap = await getDoc(
-      doc(db, "sekolah", "utama", "pengguna", user.uid)
-    );
+    const reference = doc(db, "sekolah", "utama", "pengguna", user.uid);
+    // Pemeriksaan paksa untuk otorisasi harus membaca server, bukan cache lokal.
+    const snap = force
+      ? await getDocFromServer(reference)
+      : await getDoc(reference);
     let profile = snap.exists() ? snap.data() : null;
 
     if (syncEmail && profile) {
