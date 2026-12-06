@@ -1034,7 +1034,7 @@ async function hapusKelas(id, button) {
       "anggotaKelas", "profilAnggotaKelas", "pemetaanProfilAnggota",
       "pengajuanSiswa", "absensi", "materi", "tugas",
       "pengumpulanTugas", "pengumuman", "jadwalPelajaran",
-      "undangan", "riwayatAktivitas"
+      "undangan"
     ];
     const checks = await Promise.all([
       ...relatedCollections.map(async name => {
