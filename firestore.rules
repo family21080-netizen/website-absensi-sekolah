@@ -1281,13 +1281,30 @@ service cloud.firestore {
     match /riwayatAktivitas/{id} {
       function riwayatSudahKedaluwarsa() {
         let hapusPada = resource.data.get('hapusPada', null);
+        let dibuatPada = resource.data.get('dibuatPada', null);
+        let waktuLama = resource.data.get('waktu', null);
+        let timestampLama = resource.data.get('timestamp', null);
+        let batasUmur = request.time - duration.value(30, 'd');
+
         return (
           hapusPada is timestamp
           && hapusPada <= request.time
         ) || (
-          hapusPada == null
-          && resource.data.dibuatPada is timestamp
-          && resource.data.dibuatPada <= request.time - duration.value(30, 'd')
+          !(hapusPada is timestamp)
+          && (
+            (dibuatPada is timestamp && dibuatPada <= batasUmur)
+            || (
+              dibuatPada == null
+              && waktuLama is timestamp
+              && waktuLama <= batasUmur
+            )
+            || (
+              dibuatPada == null
+              && waktuLama == null
+              && timestampLama is timestamp
+              && timestampLama <= batasUmur
+            )
+          )
         );
       }
 
