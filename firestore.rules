@@ -644,6 +644,7 @@ service cloud.firestore {
               getAfter(pengajuanSiswaPath(request.auth.uid)).data.nomorAbsen
             )
           ).data.uid == request.auth.uid
+        )
 
         || (
           guruUntukKelas(idKelas)
