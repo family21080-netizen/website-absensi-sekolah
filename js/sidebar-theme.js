@@ -219,7 +219,7 @@ if (sidebar) {
       ["Pengumpulan Tugas","pengumpulan-tugas.html","fa-folder-open"],["Pengumuman Kelas","pengumuman-siswa.html","fa-bullhorn"],
       ["Anggota Kelas","anggota-kelas.html","fa-users"],["Riwayat Kehadiran","riwayat-kehadiran.html","fa-clock-rotate-left"]
     ];
-    const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "profil-siswa.html" : "profil-admin.html";
+    const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "dashboard-siswa.html#profilePanel" : "profil-admin.html";
     const manager = activeRole === "developer_admin" || activeRole === "super_admin";
     let groups = [];
     if (manager) groups = [
@@ -231,7 +231,8 @@ if (sidebar) {
     else if (activeRole === "siswa") groups = [["MENU SISWA",menuSiswa]];
     const currentFile = (location.pathname.split("/").pop() || "index.html").toLowerCase();
     const makeLink = ([label,file,icon]) => {
-      const active = currentFile === file.toLowerCase();
+      const [targetFile,targetHash] = file.toLowerCase().split("#");
+      const active = currentFile === targetFile && (!targetHash || location.hash.toLowerCase() === "#" + targetHash);
       return '<a href="./' + file + '" class="nav-link' + (active ? ' active' : '') + '"' +
         (active ? ' aria-current="page"' : '') + '><i class="fa-solid ' + icon + '"></i><span>' + label + '</span></a>';
     };
@@ -252,7 +253,7 @@ if (sidebar) {
     sidebar.dataset.activeRole = activeRole || "unknown";
 
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
-    const roles = Array.isArray(profile.peran) ? profile.peran : (typeof profile.peran === "string" ? [profile.peran] : []);
+    const roles = normalisasiPeran(profile.peran);
     const roleLabels = {developer_admin:"Pengembang",super_admin:"Admin Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
     const role = roles.map(value => roleLabels[value] || value).join(" / ") || "Pengguna";
     const photo = user.photoURL || profile.fotoProfil || profile.photoURL || profile.fotoUrl || "";
