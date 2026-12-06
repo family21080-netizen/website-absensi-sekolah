@@ -896,6 +896,7 @@
 <script type="module">
   import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
+  import { catatAktivitas } from "./js/activity-log.js";
   import { logout } from "./js/auth.js";
 
   import {
@@ -1255,9 +1256,19 @@
         });
       });
 
+      const audit=await catatAktivitas(db,currentUser,{
+        jenisAktivitas:"guru_disetujui",
+        aktivitas:"Menyetujui pendaftaran Guru",
+        namaPelaku:currentUser.displayName||currentUser.email||"Admin",
+        targetNama:item.namaLengkap||item.email||"Guru",
+        targetUid:id,
+        idKelas:item.idKelas||"",
+        keterangan:"Pendaftaran Guru disetujui dan profil Guru diaktifkan.",
+        statusBaru:"aktif"
+      });
       closeModal("detailModal");
       closeModal("rejectModal");
-      showToast("Pengajuan Guru berhasil disetujui.");
+      showToast(audit.ok?"Pengajuan Guru berhasil disetujui dan dicatat di riwayat.":"Pengajuan disetujui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
       await loadApplications();
 
     } catch (error) {
@@ -1329,9 +1340,19 @@
         });
       });
 
+      const audit=await catatAktivitas(db,currentUser,{
+        jenisAktivitas:"guru_ditolak",
+        aktivitas:"Menolak pendaftaran Guru",
+        namaPelaku:currentUser.displayName||currentUser.email||"Admin",
+        targetNama:item.namaLengkap||item.email||"Guru",
+        targetUid:item.id,
+        idKelas:item.idKelas||"",
+        keterangan:"Alasan penolakan: "+reason,
+        statusBaru:"ditolak"
+      });
       closeModal("rejectModal");
       rejectTarget = null;
-      showToast("Pengajuan Guru berhasil ditolak.");
+      showToast(audit.ok?"Pengajuan Guru berhasil ditolak dan dicatat di riwayat.":"Pengajuan ditolak, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
       await loadApplications();
 
     } catch (error) {
