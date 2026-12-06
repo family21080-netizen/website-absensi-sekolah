@@ -90,6 +90,7 @@ small{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top
 <script type="module">
 import { auth, db } from "./js/firebase.js";
 import { getProfilSesi } from "./js/session-akun.js";
+import { catatAktivitas } from "./js/activity-log.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
@@ -100,6 +101,9 @@ const manager=()=>roles.some(r=>["developer_admin","super_admin","admin"].includ
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function message(text,type="error"){const el=$("notice");el.textContent=text;el.className="notice show "+type;}
 function clearMessage(){$("notice").className="notice";$("notice").textContent="";}
+async function auditActivity(type,action,targetName,classId,detail=""){
+ return await catatAktivitas(db,userAktif,{jenisAktivitas:type,aktivitas:action,targetNama:targetName,targetUid:"",idKelas:classId,keterangan:detail,statusBaru:"",namaPelaku:profil?.namaLengkap||userAktif?.displayName||userAktif?.email||"Guru"});
+}
 function dateText(v){const d=v?.toDate?.();return d?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d):"Baru saja";}
 function validDriveFileLink(raw){
  try{
@@ -163,7 +167,7 @@ $("materiList").addEventListener("click",async e=>{
  if(b.dataset.materialAction==="delete"){
   if(!b.dataset.id||!confirm("Hapus catatan materi dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
   b.disabled=true;
-  try{const ref=doc(db,"materi",b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||!kelasList.some(k=>k.id===snap.data().idKelas))throw new Error("Materi tidak ditemukan pada kelas yang dikelola.");await deleteDoc(ref);message("Catatan materi dihapus. File Google Drive tetap ada.","success");await loadMaterials();}
+  try{const ref=doc(db,"materi",b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||!kelasList.some(k=>k.id===snap.data().idKelas))throw new Error("Materi tidak ditemukan pada kelas yang dikelola.");await deleteDoc(ref);const audit=await auditActivity("materi_dihapus","Menghapus materi",snap.data().judulMateri||snap.data().namaFile||"Materi",snap.data().idKelas,"Catatan materi dihapus dari Firestore; file Drive tidak dihapus.");message(audit.ok?"Catatan materi dihapus dan dicatat di riwayat. File Google Drive tetap ada.":"Materi terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");await loadMaterials();}
   catch(err){message("Gagal menghapus materi: "+(err.code||err.message));b.disabled=false;}
  }
 });
@@ -190,9 +194,10 @@ $("saveBtn").addEventListener("click",async()=>{
    dibuatPada:serverTimestamp()
   };
   await addDoc(materiRef,material);
+  const audit=await auditActivity("materi_dibuat","Mengunggah materi",title,kelas.id,"Materi ditambahkan ke kelas "+kelas.namaKelas+".");
   $("judul").value="";$("deskripsi").value="";$("driveLink").value="";$("thumbnail").value="";
   $("saveStatus").textContent="Materi berhasil dicatat.";
-  message("Materi berhasil disimpan. Pastikan pengaturan berbagi Drive memberi siswa akses Pelihat/Viewer, bukan Editor.","success");
+  message(audit.ok?"Materi berhasil disimpan dan dicatat di riwayat. Pastikan pengaturan berbagi Drive memberi siswa akses Pelihat/Viewer, bukan Editor.":"Materi tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
   await loadMaterials();
  }catch(e){console.error(e);$("saveStatus").textContent="Penyimpanan gagal.";message("Gagal menyimpan materi: "+(e.code||e.message));}
  finally{$("saveBtn").disabled=false;}
