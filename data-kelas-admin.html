@@ -924,10 +924,16 @@
         </article>
 
         <article class="panel admin-module" id="adminPengaturan">
-          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Terhubung · Baca dan tulis terbatas</span></div>
           <h3>Pengaturan Sistem</h3>
-          <p>Pengaturan operasional yang menjadi kewenangan Admin, seperti tahun ajaran dan semester aktif.</p>
-          <div class="settings-preview"><label>Nama Sekolah<input type="text" value="SMK" disabled></label><label>Tahun Ajaran<input type="text" placeholder="Contoh: 2026/2027" disabled></label><label>Semester<select disabled><option>Pilih semester</option><option>Ganjil</option><option>Genap</option></select></label><button type="button" class="btn-muted" disabled>Simpan pengaturan</button></div>
+          <p>Admin dapat mengatur identitas sekolah, tahun ajaran, dan semester aktif. Perubahan dicatat bersama identitas akun yang menyimpan.</p>
+          <form id="schoolSettingsForm" class="settings-preview">
+            <label>Nama Sekolah<input id="settingSchoolName" type="text" maxlength="120" required placeholder="Nama sekolah"></label>
+            <label>Tahun Ajaran<input id="settingAcademicYear" type="text" inputmode="numeric" pattern="[0-9]{4}/[0-9]{4}" maxlength="9" required placeholder="2026/2027"></label>
+            <label>Semester<select id="settingSemester" required><option value="">Pilih semester</option><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></label>
+            <div><button id="saveSchoolSettings" class="btn-muted" type="submit">Simpan pengaturan</button><p id="schoolSettingsMessage" role="status" style="margin-top:9px;font-size:10px;color:#74839a"></p></div>
+          </form>
+          <p id="schoolSettingsMeta" style="margin-top:12px;font-size:10px;color:#8290a5">Memuat pengaturan Firestore...</p>
         </article>
 
         <article class="panel admin-module" id="adminProfil">
@@ -962,7 +968,9 @@
       collection,
       getDocs,
       query,
-      where
+      where,
+      setDoc,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1066,6 +1074,7 @@
         tampilkanProfil(data, user);
         tampilkanDashboard();
         await loadAdminData();
+        await loadAdminSettings();
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
@@ -1290,6 +1299,81 @@
           '<option value="' + escapeHTML(item.id) + '">' + escapeHTML(item.namaKelas || item.id) + '</option>'
         ).join("");
       }
+    }
+
+    async function loadAdminSettings() {
+      const form = document.getElementById("schoolSettingsForm");
+      const message = document.getElementById("schoolSettingsMessage");
+      const meta = document.getElementById("schoolSettingsMeta");
+      if (!form || form.dataset.bound === "1") return;
+      form.dataset.bound = "1";
+      const name = document.getElementById("settingSchoolName");
+      const year = document.getElementById("settingAcademicYear");
+      const semester = document.getElementById("settingSemester");
+      const save = document.getElementById("saveSchoolSettings");
+      try {
+        const ref = doc(db, "pengaturan", "sekolah");
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data = snap.data();
+          name.value = data.namaSekolah || "";
+          year.value = data.tahunAjaran || "";
+          semester.value = data.semester || "";
+          meta.textContent = "Terakhir diperbarui: " +
+            (data.diperbaruiPada?.toDate ? new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(data.diperbaruiPada.toDate()) : "belum diketahui") +
+            " · oleh " + (data.diperbaruiOleh || "—");
+        } else {
+          meta.textContent = "Belum ada konfigurasi. Isi ketiga kolom untuk membuat pengaturan sekolah.";
+        }
+      } catch (error) {
+        console.error("Gagal membaca pengaturan sekolah:", error);
+        message.textContent = "Tidak dapat membaca pengaturan: " + (error.code || error.message);
+        message.style.color = "#bd3947";
+        save.disabled = true;
+      }
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const namaSekolah = name.value.trim();
+        const tahunAjaran = year.value.trim();
+        const semesterAktif = semester.value;
+        if (namaSekolah.length < 3 || namaSekolah.length > 120) {
+          message.textContent = "Nama sekolah harus 3–120 karakter.";
+          message.style.color = "#bd3947";
+          return;
+        }
+        if (!/^[0-9]{4}\\/[0-9]{4}$/.test(tahunAjaran)) {
+          message.textContent = "Format tahun ajaran harus seperti 2026/2027.";
+          message.style.color = "#bd3947";
+          return;
+        }
+        if (!["Ganjil","Genap"].includes(semesterAktif)) {
+          message.textContent = "Pilih semester Ganjil atau Genap.";
+          message.style.color = "#bd3947";
+          return;
+        }
+        if (!confirm("Simpan pengaturan sekolah ke Firestore?")) return;
+        save.disabled = true;
+        message.textContent = "Menyimpan...";
+        message.style.color = "#74839a";
+        try {
+          await setDoc(doc(db, "pengaturan", "sekolah"), {
+            namaSekolah,
+            tahunAjaran,
+            semester: semesterAktif,
+            diperbaruiPada: serverTimestamp(),
+            diperbaruiOleh: currentAdminUser.uid
+          });
+          message.textContent = "Pengaturan berhasil disimpan.";
+          message.style.color = "#16865b";
+          meta.textContent = "Disimpan oleh " + currentAdminUser.uid + " · waktu server Firebase";
+        } catch (error) {
+          console.error("Gagal menyimpan pengaturan sekolah:", error);
+          message.textContent = "Gagal menyimpan: " + (error.code || error.message);
+          message.style.color = "#bd3947";
+        } finally {
+          save.disabled = false;
+        }
+      });
     }
 
     async function loadAdminData() {
