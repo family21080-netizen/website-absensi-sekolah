@@ -740,7 +740,10 @@
       document.getElementById("welcomeName").textContent = nama;
       document.getElementById("sidebarName").textContent = nama;
 
-      const peran = Array.isArray(data.peran) ? data.peran : [];
+      const peran = (Array.isArray(data.peran) ? data.peran : (typeof data.peran === "string" ? [data.peran] : []))
+          .filter(item => typeof item === "string")
+          .map(item => item.trim().toLowerCase())
+          .filter(Boolean);
       document.getElementById("sidebarRole").textContent = namaPeran(peran);
 
       const avatar = document.getElementById("sidebarAvatar");
