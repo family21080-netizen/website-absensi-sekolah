@@ -76,7 +76,7 @@
   </main>
 
   <script type="module">
-    import { loginGoogle, pantauLogin, logout } from "./js/auth.js";
+    import { loginGoogleRedirect, pantauLogin, logout } from "./js/auth.js";
     import { getProfilSesi } from "./js/session-akun.js";
 
     const button = document.getElementById("googleLogin");
@@ -159,9 +159,12 @@
         }
 
         const statusAkun = String(profile.statusAkun ?? profile["Status akun "] ?? "").trim().toLowerCase();
-        const peran = Array.isArray(profile.peran)
-          ? profile.peran.filter(item => typeof item === "string")
-          : (typeof profile.peran === "string" ? [profile.peran] : []);
+        const peran = (Array.isArray(profile.peran)
+          ? profile.peran
+          : (typeof profile.peran === "string" ? [profile.peran] : []))
+          .filter(item => typeof item === "string")
+          .map(item => item.trim().toLowerCase())
+          .filter(Boolean);
 
         if (statusAkun !== "aktif") {
           status.textContent = "Profil ditemukan, tetapi status akun belum aktif. Hubungi pengelola sekolah.";
@@ -222,7 +225,7 @@
       button.disabled = true;
       status.textContent = "Menghubungkan ke Google...";
       try {
-        await loginGoogle();
+        await loginGoogleRedirect();
         // Pemeriksaan profil dijalankan oleh pantauLogin agar tidak terjadi pemeriksaan ganda.
       } catch (error) {
         console.error("Login gagal:", error);
