@@ -1396,8 +1396,8 @@ service cloud.firestore {
           )
         )
         || (
-          // Catatan aktivitas operasional Admin dan Guru.
-          (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+          // Catatan aktivitas operasional Admin, Guru, dan pengajuan terverifikasi.
+          (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas) || emailTerverifikasi())
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
             'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
@@ -1420,6 +1420,9 @@ service cloud.firestore {
           && request.resource.data.jenisAktivitas in [
             'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus',
             'siswa_disetujui', 'siswa_ditolak',
+            'siswa_mendaftar_kelas', 'guru_mendaftar',
+            'guru_disetujui', 'guru_ditolak',
+            'undangan_guru_dibuat', 'guru_ditugaskan_ke_kelas',
             'permohonan_izin_diajukan', 'permohonan_izin_ditinjau',
             'absensi_dicatat', 'absensi_diubah',
             'anggota_status_diubah',
@@ -1434,6 +1437,35 @@ service cloud.firestore {
             (
               request.resource.data.jenisAktivitas in ['siswa_disetujui', 'siswa_ditolak']
               && punyaPeran(['admin'])
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'siswa_mendaftar_kelas'
+              && emailTerverifikasi()
+              && request.resource.data.targetUid == request.auth.uid
+              && exists(pengajuanSiswaPath(request.auth.uid))
+              && get(pengajuanSiswaPath(request.auth.uid)).data.statusPengajuan == 'menunggu'
+              && get(pengajuanSiswaPath(request.auth.uid)).data.idKelas == request.resource.data.idKelas
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'guru_mendaftar'
+              && emailTerverifikasi()
+              && request.resource.data.targetUid == request.auth.uid
+              && exists(/databases/$(database)/documents/pengajuanGuru/$(request.auth.uid))
+              && get(/databases/$(database)/documents/pengajuanGuru/$(request.auth.uid)).data.statusPengajuan == 'menunggu'
+              && get(/databases/$(database)/documents/pengajuanGuru/$(request.auth.uid)).data.idKelas == request.resource.data.idKelas
+            )
+            || (
+              request.resource.data.jenisAktivitas in ['guru_disetujui', 'guru_ditolak', 'undangan_guru_dibuat']
+              && punyaPeran(['admin'])
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'guru_ditugaskan_ke_kelas'
+              && punyaPeran(['admin'])
+              && exists(kelasPath(request.resource.data.idKelas))
+              && (
+                request.resource.data.statusBaru == 'tidak_ditugaskan'
+                || get(kelasPath(request.resource.data.idKelas)).data.guruPengampu == request.resource.data.targetUid
+              )
             )
             || (
               request.resource.data.jenisAktivitas == 'permohonan_izin_diajukan'
