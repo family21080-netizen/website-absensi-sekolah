@@ -65,14 +65,14 @@ export async function ubahStatusAkunAdmin({
     }
     const publicQuery = query(
       collection(db, "profilAnggotaKelas"),
-      where("idKelas", "==", classId),
-      where("nomorAbsen", "==", number)
+      where("idKelas", "==", classId)
     );
     const publicSnap = await getDocs(publicQuery);
-    if (publicSnap.size !== 1) {
+    const matches = publicSnap.docs.filter(s => Number(s.data().nomorAbsen) === number);
+    if (matches.length !== 1) {
       throw new Error("Profil anggota publik tidak ditemukan atau tidak unik. Status tidak diubah.");
     }
-    publicRef = publicSnap.docs[0].ref;
+    publicRef = matches[0].ref;
   }
 
   const nextStatus = tindakan === "aktifkan" ? "aktif" : tindakan;
