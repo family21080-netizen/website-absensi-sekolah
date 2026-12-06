@@ -1158,7 +1158,325 @@ service cloud.firestore {
           && request.resource.data.namaSekolah.size() <= 120
           && request.resource.data.tahunAjaran is string
           && request.resource.data.tahunAjaran.size() == 9
-          && request.resource.data.tahunAjaran.matches('^[0-9]+/[0-9]+$')
+          && request.resource.data.tahunAjaran.matches('^[0-9]{4}/[0-9]{4}
+          && request.resource.data.semester in ['Ganjil', 'Genap']
+          && request.resource.data.diperbaruiPada == request.time
+          && request.resource.data.diperbaruiOleh == request.auth.uid
+        );
+
+      allow delete: if pengelolaUtama();
+    }
+    // ==========================================
+    // 20. RIWAYAT JABATAN
+    // ==========================================
+
+    match /riwayatJabatan/{id} {
+      allow read, write: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 21. PEMETAAN PROFIL ANGGOTA
+    // ==========================================
+
+    match /pemetaanProfilAnggota/{idProfil} {
+
+      allow get, list: if pengelolaUtama();
+
+      allow create: if (
+        pengelolaUtama()
+        && request.resource.data.keys().hasAll([
+          'uid', 'idKelas', 'nomorAbsen'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'idKelas', 'nomorAbsen'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.nomorAbsen is int
+        && siswaAktifTerverifikasi(
+          request.resource.data.uid,
+          request.resource.data.idKelas,
+          request.resource.data.nomorAbsen
+        )
+        && existsAfter(profilAnggotaPath(idProfil))
+        && getAfter(profilAnggotaPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilAnggotaPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && getAfter(profilAnggotaPath(idProfil)).data.statusKeanggotaan
+          == 'aktif'
+      ) || (petugasSiswa()
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'idKelas',
+          'nomorAbsen'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'idKelas',
+          'nomorAbsen'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.nomorAbsen is int
+        && exists(pengajuanSiswaPath(request.resource.data.uid))
+        && get(pengajuanSiswaPath(request.resource.data.uid)).data.statusPengajuan
+          == 'menunggu'
+        && !exists(profilPath(request.resource.data.uid))
+        && !exists(anggotaKelasPath(request.resource.data.uid))
+        && existsAfter(pengajuanSiswaPath(request.resource.data.uid))
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.statusPengajuan
+          == 'disetujui'
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pengajuanSiswaPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(profilPath(request.resource.data.uid))
+        && getAfter(profilPath(request.resource.data.uid)).data.statusAkun
+          == 'aktif'
+        && getAfter(profilPath(request.resource.data.uid)).data.peran
+          == ['siswa']
+        && getAfter(profilPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(anggotaKelasPath(request.resource.data.uid))
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.statusKeanggotaan
+          == 'aktif'
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(anggotaKelasPath(request.resource.data.uid)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && existsAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        )
+        && getAfter(
+          nomorAbsenPath(
+            request.resource.data.idKelas,
+            request.resource.data.nomorAbsen
+          )
+        ).data.uid == request.resource.data.uid
+        && existsAfter(profilAnggotaPath(idProfil))
+        && getAfter(profilAnggotaPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(profilAnggotaPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && getAfter(profilAnggotaPath(idProfil)).data.statusKeanggotaan
+          == 'aktif');
+
+      allow update, delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 22. PROFIL ANGGOTA KELAS
+    // ==========================================
+
+    match /profilAnggotaKelas/{idProfil} {
+
+      // Pengelola dan Admin dapat melihat semua profil anggota.
+      // Guru dibatasi hanya pada kelas yang ditugaskan.
+      // Siswa hanya dapat melihat anggota aktif di kelasnya sendiri.
+      allow get, list: if pengelolaUtama()
+        || punyaPeran(['admin'])
+        || guruUntukKelas(resource.data.idKelas)
+        || (
+          punyaPeran(['siswa'])
+          && resource.data.idKelas == profilSaya().idKelas
+          && resource.data.statusKeanggotaan == 'aktif'
+        );
+
+      allow create: if (
+        pengelolaUtama()
+        && request.resource.data.keys().hasAll([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.fotoProfil is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.namaKelas is string
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && existsAfter(pemetaanProfilPath(idProfil))
+        && getAfter(pemetaanProfilPath(idProfil)).data.uid is string
+        && getAfter(pemetaanProfilPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pemetaanProfilPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && siswaAktifTerverifikasi(
+          getAfter(pemetaanProfilPath(idProfil)).data.uid,
+          request.resource.data.idKelas,
+          request.resource.data.nomorAbsen
+        )
+        && request.resource.data.namaLengkap
+          == get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.namaLengkap
+        && request.resource.data.fotoProfil
+          == (get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.fotoProfil is string
+            ? get(profilPath(
+                getAfter(pemetaanProfilPath(idProfil)).data.uid
+              )).data.fotoProfil
+            : '')
+        && request.resource.data.namaKelas
+          == (get(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.namaKelas is string
+            ? get(profilPath(
+                getAfter(pemetaanProfilPath(idProfil)).data.uid
+              )).data.namaKelas
+            : '')
+      ) || (petugasSiswa()
+        && request.resource.data.keys().hasAll([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'namaLengkap',
+          'fotoProfil',
+          'idKelas',
+          'namaKelas',
+          'nomorAbsen',
+          'statusKeanggotaan'
+        ])
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.fotoProfil is string
+        && request.resource.data.idKelas is string
+        && request.resource.data.namaKelas is string
+        && request.resource.data.nomorAbsen is int
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && existsAfter(pemetaanProfilPath(idProfil))
+        && getAfter(pemetaanProfilPath(idProfil)).data.uid is string
+        && getAfter(pemetaanProfilPath(idProfil)).data.idKelas
+          == request.resource.data.idKelas
+        && getAfter(pemetaanProfilPath(idProfil)).data.nomorAbsen
+          == request.resource.data.nomorAbsen
+        && exists(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && get(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusPengajuan == 'menunggu'
+        && getAfter(
+          pengajuanSiswaPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusPengajuan == 'disetujui'
+        && existsAfter(
+          profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && request.resource.data.namaLengkap
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.namaLengkap
+        && request.resource.data.fotoProfil
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.fotoProfil
+        && request.resource.data.idKelas
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.idKelas
+        && request.resource.data.namaKelas
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.namaKelas
+        && existsAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        )
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.statusKeanggotaan == 'aktif'
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.idKelas == request.resource.data.idKelas
+        && getAfter(
+          anggotaKelasPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )
+        ).data.nomorAbsen == request.resource.data.nomorAbsen);
+
+      allow update: if pengelolaUtama()
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.nomorAbsen == resource.data.nomorAbsen
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusKeanggotaan'])
+          && exists(pemetaanProfilPath(idProfil))
+          && get(pemetaanProfilPath(idProfil)).data.uid is string
+          && existsAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          ))
+          && getAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          )).data.idKelas == resource.data.idKelas
+          && getAfter(anggotaKelasPath(
+            get(pemetaanProfilPath(idProfil)).data.uid
+          )).data.statusKeanggotaan
+            == request.resource.data.statusKeanggotaan
+          && (
+            (resource.data.statusKeanggotaan == 'aktif'
+              && request.resource.data.statusKeanggotaan
+                in ['nonaktif_sementara', 'nonaktif_permanen'])
+            || (resource.data.statusKeanggotaan == 'nonaktif_sementara'
+              && request.resource.data.statusKeanggotaan == 'aktif')
+          )
+        );
+
+      allow delete: if pengelolaUtama();
+    }
+
+    // ==========================================
+    // 23. DEFAULT
+    // ==========================================
+
+    // Semua akses yang tidak diizinkan di atas
+    // otomatis ditolak oleh Firestore.
+
+  }
+})
           && request.resource.data.semester in ['Ganjil', 'Genap']
           && request.resource.data.diperbaruiPada == request.time
           && request.resource.data.diperbaruiOleh == request.auth.uid
