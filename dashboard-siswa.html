@@ -919,8 +919,12 @@
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
     import {
+      collection,
       doc,
-      getDoc
+      getDoc,
+      getDocs,
+      query,
+      where
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1199,17 +1203,22 @@
       catatan.textContent = "Status kehadiran hari ini";
 
       const tanggal = tanggalLokalISO();
-      const idAbsensi = idKelas + "_" + tanggal + "_" + user.uid;
-
       try {
-        const snap = await getDoc(doc(db, "absensi", idAbsensi));
-        if (!snap.exists()) {
+        // Gunakan query milik siswa, bukan getDoc berdasarkan ID yang mungkin belum ada.
+        // Query ini memastikan hasil hanya berasal dari kelas, UID, dan tanggal siswa aktif.
+        const snap = await getDocs(query(
+          collection(db, "absensi"),
+          where("idKelas", "==", idKelas),
+          where("uidSiswa", "==", user.uid),
+          where("tanggal", "==", tanggal)
+        ));
+        if (snap.empty) {
           nilai.textContent = "Belum diisi";
           catatan.textContent = "Guru belum mencatat kehadiran hari ini.";
           return;
         }
 
-        const data = snap.data();
+        const data = snap.docs[0].data();
         const status = String(data.statusKehadiran || "").trim();
         const statusNormal = status.toLowerCase();
         const label = ({
