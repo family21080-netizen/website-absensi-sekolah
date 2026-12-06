@@ -389,6 +389,7 @@ input:disabled {
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
+import { catatAktivitas } from "./js/activity-log.js";
 
 import {
   onAuthStateChanged
@@ -760,8 +761,19 @@ async function submitRegistration(event) {
       });
     });
 
+    const audit=await catatAktivitas(db,currentUser,{
+      jenisAktivitas:"siswa_mendaftar_kelas",
+      aktivitas:"Mengajukan pendaftaran Siswa",
+      namaPelaku:namaLengkap||currentUser.displayName||currentUser.email||"Siswa",
+      targetNama:namaLengkap||"Siswa",
+      targetUid:uid,
+      idKelas:classId,
+      keterangan:"Mengajukan masuk ke kelas "+(selectedClass.namaKelas||classId)+" dengan nomor absen "+number+".",
+      statusBaru:"menunggu"
+    });
     showMessage(
-      "Pengajuan berhasil dikirim. Nomor absen kamu adalah " +
+      (audit.ok?"Pengajuan berhasil dikirim dan dicatat di riwayat. ":"Pengajuan terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message)+". ") +
+      "Nomor absen kamu adalah " +
       number + ". Menunggu persetujuan sekolah.",
       "success"
     );
