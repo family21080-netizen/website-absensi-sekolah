@@ -301,7 +301,12 @@ service cloud.firestore {
         && exists(profilPath(uid))
         && existsAfter(profilPath(uid))
         && get(profilPath(uid)).data.peran.hasAny([audit.targetPeran])
+        && get(profilPath(uid)).data.statusAkun == audit.statusSebelumnya
         && getAfter(profilPath(uid)).data.statusAkun == audit.statusBaru
+        && (
+          audit.targetPeran != 'siswa'
+          || audit.idKelas == get(profilPath(uid)).data.idKelas
+        )
         && getAfter(profilPath(uid)).data.auditStatusTerakhir == id
         && (
           (audit.statusBaru == 'aktif'
