@@ -1420,6 +1420,7 @@ service cloud.firestore {
           && request.resource.data.jenisAktivitas in [
             'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus',
             'siswa_disetujui', 'siswa_ditolak',
+            'permohonan_izin_diajukan', 'permohonan_izin_ditinjau',
             'absensi_dicatat', 'absensi_diubah',
             'anggota_status_diubah',
             'materi_dibuat', 'materi_dihapus',
@@ -1433,6 +1434,16 @@ service cloud.firestore {
             (
               request.resource.data.jenisAktivitas in ['siswa_disetujui', 'siswa_ditolak']
               && punyaPeran(['admin'])
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'permohonan_izin_diajukan'
+              && punyaPeran(['siswa'])
+              && siswaAktifUntukKelas(request.resource.data.idKelas)
+              && request.resource.data.targetUid == request.auth.uid
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'permohonan_izin_ditinjau'
+              && guruUntukKelas(request.resource.data.idKelas)
             )
             || (
               request.resource.data.jenisAktivitas in [
