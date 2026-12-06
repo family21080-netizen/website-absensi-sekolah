@@ -525,6 +525,7 @@
 
   import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
+  import { catatAktivitas } from "./js/activity-log.js";
 
   import {
     onAuthStateChanged
@@ -876,7 +877,19 @@
 
       });
 
-      toast("Pendaftaran siswa berhasil disetujui.");
+      const audit = await catatAktivitas(db, currentUser, {
+        jenisAktivitas: "siswa_disetujui",
+        aktivitas: "Menyetujui pendaftaran siswa",
+        namaPelaku: currentUser.displayName || currentUser.email || "Admin",
+        targetNama: item.namaLengkap || item.email || "Siswa",
+        targetUid: id,
+        idKelas: item.idKelas,
+        keterangan: "Pendaftaran siswa disetujui; profil dan keanggotaan kelas diaktifkan.",
+        statusBaru: "aktif"
+      });
+      toast(audit.ok
+        ? "Pendaftaran siswa berhasil disetujui dan dicatat di riwayat."
+        : "Pendaftaran disetujui, tetapi riwayat gagal dicatat: " + (audit.error?.code || audit.error?.message));
       await loadApplications();
 
     } catch (error) {
@@ -1025,7 +1038,19 @@
 
       rejectTarget = null;
 
-      toast("Pengajuan ditolak. Nomor absen telah dilepaskan.");
+      const audit = await catatAktivitas(db, currentUser, {
+        jenisAktivitas: "siswa_ditolak",
+        aktivitas: "Menolak pendaftaran siswa",
+        namaPelaku: currentUser.displayName || currentUser.email || "Admin",
+        targetNama: item.namaLengkap || item.email || "Siswa",
+        targetUid: item.id,
+        idKelas: item.idKelas,
+        keterangan: "Alasan penolakan: " + reason + ". Nomor absen dilepaskan.",
+        statusBaru: "ditolak"
+      });
+      toast(audit.ok
+        ? "Pengajuan ditolak dan dicatat di riwayat. Nomor absen telah dilepaskan."
+        : "Pengajuan ditolak, tetapi riwayat gagal dicatat: " + (audit.error?.code || audit.error?.message));
 
       await loadApplications();
 
