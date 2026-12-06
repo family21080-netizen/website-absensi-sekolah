@@ -1431,7 +1431,8 @@ service cloud.firestore {
             'folder_pengumpulan_dibuat', 'folder_pengumpulan_dihapus',
             'jadwal_dibuat', 'jadwal_dihapus',
             'pengumuman_dibuat', 'pengumuman_dihapus',
-            'drive_kelas_dibuat', 'akses_drive_diubah'
+            'drive_kelas_dibuat', 'akses_drive_diubah',
+            'pengaturan_sekolah_diubah'
           ]
           && (
             (
@@ -1476,6 +1477,10 @@ service cloud.firestore {
             || (
               request.resource.data.jenisAktivitas == 'permohonan_izin_ditinjau'
               && guruUntukKelas(request.resource.data.idKelas)
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'pengaturan_sekolah_diubah'
+              && punyaPeran(['admin'])
             )
             || (
               request.resource.data.jenisAktivitas in [
