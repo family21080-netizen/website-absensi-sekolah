@@ -892,7 +892,7 @@ async function ubahAksesSiswa(id) {
       diperbaruiPada: serverTimestamp()
     });
     const audit=await auditClass("akses_drive_diubah","Mengubah akses Google Drive",item,"Akses siswa diubah menjadi "+(next==="writer"?"Editor":"Pembaca")+".");
-    showMessage(audit.ok?"Akses siswa diperbarui dan dicatat di riwayat. "+result.updated+" izin diubah, "+result.created+" izin baru dibuat.":"Akses siswa diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),"success");
+    showMessage(audit.ok?"Akses siswa diperbarui dan dicatat di riwayat. "+result.updated+" izin diubah, "+result.created+" izin baru dibuat.":"Akses siswa diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
     await loadClasses();
   } catch (error) {
     console.error(error);
@@ -939,8 +939,8 @@ async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
       .map(d => String(d.data().email || "").trim().toLowerCase())
       .filter(Boolean))];
     const access = await setFolderMemberAccess(folder.folderId, emails, item?.driveAccessMode || "reader");
-    const audit=await auditClass("drive_kelas_dibuat","Membuat atau menghubungkan folder Google Drive",item||{id,namaKelas:className},"Folder Drive: "+folder.folderName+"; mode akses: "+(item?.driveAccessMode==="writer"?"Editor":"Pembaca")+".");
-    showMessage(audit.ok?"Folder Drive kelas siap dan dicatat di riwayat. "+access.created+" izin siswa baru diberikan; mode akses: "+(item?.driveAccessMode==="writer"?"Editor":"Pembaca")+".":"Folder Drive siap, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),"success");
+    const audit=await auditClass(item?.driveFolderId?"akses_drive_diubah":"drive_kelas_dibuat",item?.driveFolderId?"Menyinkronkan akses folder Google Drive":"Membuat folder Google Drive",item||{id,namaKelas:className},"Folder Drive: "+folder.folderName+"; mode akses: "+(item?.driveAccessMode==="writer"?"Editor":"Pembaca")+".");
+    showMessage(audit.ok?"Folder Drive kelas siap dan dicatat di riwayat. "+access.created+" izin siswa baru diberikan; mode akses: "+(item?.driveAccessMode==="writer"?"Editor":"Pembaca")+".":"Folder Drive siap, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
     await loadClasses();
     return folder;
   } finally {
