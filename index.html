@@ -76,7 +76,7 @@
   </main>
 
   <script type="module">
-    import { loginGoogleRedirect, pantauLogin, logout } from "./js/auth.js";
+    import { loginGoogle, pantauLogin, logout } from "./js/auth.js";
     import { getProfilSesi } from "./js/session-akun.js";
 
     const button = document.getElementById("googleLogin");
@@ -225,11 +225,11 @@
       button.disabled = true;
       status.textContent = "Menghubungkan ke Google...";
       try {
-        await loginGoogleRedirect();
+        await loginGoogle();
         // Pemeriksaan profil dijalankan oleh pantauLogin agar tidak terjadi pemeriksaan ganda.
       } catch (error) {
         console.error("Login gagal:", error);
-        status.textContent = "Login gagal: " + (error.message || "Terjadi kesalahan.");
+        status.textContent = "Login gagal" + (error.code ? " (" + error.code + ")" : "") + ": " + (error.message || "Terjadi kesalahan.");
         button.disabled = false;
       } finally {
         sedangLogin = false;
