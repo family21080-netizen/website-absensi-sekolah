@@ -1125,6 +1125,14 @@
       const active =
         String(profile.statusAkun || "").trim() === "aktif";
 
+      // Menu persetujuan guru hanya ditampilkan kepada Pengelola.
+      const teacherApprovalLink = document.querySelector('a[href="persetujuan-guru.html"]');
+      const isManager = roles.includes("developer_admin") || roles.includes("super_admin");
+      if (teacherApprovalLink && !isManager) {
+        teacherApprovalLink.hidden = true;
+        teacherApprovalLink.setAttribute("aria-hidden", "true");
+      }
+
       const allowed = active && (
         roles.includes("admin") ||
         roles.includes("developer_admin") ||
