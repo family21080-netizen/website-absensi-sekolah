@@ -990,17 +990,26 @@ async function hapusKelas(id, button) {
   try {
     // Gagal membaca salah satu koleksi berarti penghapusan dibatalkan (fail closed).
     const relatedCollections = [
-      "anggotaKelas", "profilAnggotaKelas", "pengajuanSiswa",
-      "absensi", "materi", "tugas", "pengumpulanTugas",
-      "pengumuman", "jadwalPelajaran", "undangan", "riwayatAktivitas"
+      "anggotaKelas", "profilAnggotaKelas", "pemetaanProfilAnggota",
+      "pengajuanSiswa", "absensi", "materi", "tugas",
+      "pengumpulanTugas", "pengumuman", "jadwalPelajaran",
+      "undangan", "riwayatAktivitas"
     ];
-    const checks = await Promise.all(relatedCollections.map(async name => {
-      const snap = await getDocs(query(
-        collection(db, name),
-        where("idKelas", "==", id)
-      ));
-      return { name, count: snap.size };
-    }));
+    const checks = await Promise.all([
+      ...relatedCollections.map(async name => {
+        const snap = await getDocs(query(
+          collection(db, name),
+          where("idKelas", "==", id)
+        ));
+        return { name, count: snap.size };
+      }),
+      (async () => {
+        const snap = await getDocs(
+          collection(db, "nomorAbsenKelas", id, "nomor")
+        );
+        return { name: "nomorAbsenKelas/nomor", count: snap.size };
+      })()
+    ]);
     const found = checks.filter(x => x.count > 0);
     if (found.length) {
       const detail = found.map(x => x.name + " (" + x.count + ")").join(", ");
