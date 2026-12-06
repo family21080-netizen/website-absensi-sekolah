@@ -1160,7 +1160,7 @@
           audit.ok
             ? "Pengajuan pendaftaran Guru berhasil dikirim dan dicatat di riwayat. Silakan menunggu pemeriksaan dari Pengembang atau Admin Utama sekolah."
             : "Pengajuan Guru terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),
-          "success"
+          audit.ok ? "success" : "warning"
         );
 
       } catch (error) {
