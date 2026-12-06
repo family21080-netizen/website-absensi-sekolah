@@ -164,7 +164,8 @@ export async function ubahStatusAkunAdmin({
       statusBaru: nextStatus,
       alasan,
       durasiHari,
-      dibuatPada: serverTimestamp()
+      dibuatPada: serverTimestamp(),
+      hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
     });
   });
   return { status: nextStatus, auditId: auditRef.id };
