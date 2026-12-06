@@ -1302,7 +1302,7 @@
       const semester = document.getElementById("settingSemester");
       const save = document.getElementById("saveSchoolSettings");
       try {
-        const ref = doc(db, "pengaturan", "sekolah");
+        const ref = doc(db, "pengaturan", "admin-sekolah");
         const snap = await getDoc(ref);
         if (snap.exists()) {
           const data = snap.data();
@@ -1346,7 +1346,7 @@
         message.textContent = "Menyimpan...";
         message.style.color = "#74839a";
         try {
-          await setDoc(doc(db, "pengaturan", "sekolah"), {
+          await setDoc(doc(db, "pengaturan", "admin-sekolah"), {
             namaSekolah,
             tahunAjaran,
             semester: semesterAktif,
