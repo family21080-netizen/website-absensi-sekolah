@@ -470,6 +470,7 @@ service cloud.firestore {
         && (
           request.auth.uid == uid
           || pengelolaUtama()
+          || punyaPeran(['admin'])
         );
 
       allow list: if pengelolaUtama() || punyaPeran(['admin']);
