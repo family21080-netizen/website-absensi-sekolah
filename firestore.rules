@@ -1282,6 +1282,7 @@ service cloud.firestore {
 
       allow create: if pengelolaUtama()
         || (
+          // Catatan perubahan status akun yang dibuat Admin.
           punyaPeran(['admin'])
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas',
@@ -1350,6 +1351,47 @@ service cloud.firestore {
                 request.resource.data.targetPeran != 'guru'
                 || request.resource.data.statusSebelumnya == 'nonaktif_sementara'
               )
+            )
+          )
+        )
+        || (
+          // Catatan pembuatan kelas oleh Admin atau Guru.
+          (punyaPeran(['admin']) || punyaPeran(['guru']))
+          && request.resource.data.keys().hasAll([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada'
+          ])
+          && request.resource.data.idAudit == id
+          && request.resource.data.jenisAktivitas == 'kelas_dibuat'
+          && request.resource.data.aktivitas == 'Membuat kelas'
+          && request.resource.data.pelakuUid == request.auth.uid
+          && request.resource.data.namaPelaku is string
+          && request.resource.data.targetNama is string
+          && request.resource.data.idKelas is string
+          && request.resource.data.keterangan is string
+          && request.resource.data.dibuatPada == request.time
+          && exists(
+            /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
+          )
+          && get(
+            /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
+          ).data.dibuatOleh == request.auth.uid
+          && (
+            (
+              punyaPeran(['admin'])
+              && get(
+                /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
+              ).data.guruPengampu == null
+            )
+            || (
+              punyaPeran(['guru'])
+              && get(
+                /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
+              ).data.guruPengampu == request.auth.uid
             )
           )
         );
