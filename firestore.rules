@@ -331,7 +331,11 @@ service cloud.firestore {
             && getAfter(profilAnggotaPath(audit.idProfilAnggota)).data.statusKeanggotaan == audit.statusBaru
             && getAfter(profilAnggotaPath(audit.idProfilAnggota)).data.auditStatusTerakhir == id
           )
-          || audit.targetPeran != 'siswa'
+          || (
+            audit.targetPeran != 'siswa'
+            && audit.idProfilAnggota == null
+            && audit.idKelas == ''
+          )
         );
     }
 
