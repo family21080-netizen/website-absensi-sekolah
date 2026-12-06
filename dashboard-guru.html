@@ -960,7 +960,7 @@
 
     async function periksaAkses(user) {
       try {
-        const data = await getProfilSesi(user);
+        const data = await getProfilSesi(user, { force: true });
 
         if (!data) {
           tampilkanError(
@@ -978,6 +978,12 @@
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
         const admin = peran.includes("admin");
+
+        // Admin biasa selalu diarahkan ke dashboard Admin, bukan dashboard Guru.
+        if (akunAktif && admin && !pengembang && !adminUtama) {
+          window.location.replace("./dashboard-admin.html");
+          return;
+        }
 
         const bolehMasuk =
           akunAktif &&
