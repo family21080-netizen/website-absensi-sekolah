@@ -1184,6 +1184,7 @@
           berlakuSampai:tindakan==="nonaktif_sementara"?{toDate:()=>new Date(Date.now()+durasiHari*86400000)}:null
         };
         renderUsers();renderTeachers();renderStudents();
+        await loadAdminActivity();
         alert("Status akun berhasil diperbarui dan dicatat dalam riwayat audit.");
       }catch(error){
         console.error("Perubahan status akun gagal:",error);
@@ -1403,8 +1404,13 @@
       } catch(error) {
         body.innerHTML='<tr><td colspan="5" class="table-empty">Riwayat tidak dapat dibaca: '+escapeHTML(error.code||"unknown")+'</td></tr>';
       }
-      document.getElementById("activitySearch").addEventListener("input",renderAdminActivity);
-      document.getElementById("activityFilter").addEventListener("change",renderAdminActivity);
+      const activitySearch=document.getElementById("activitySearch");
+      const activityFilter=document.getElementById("activityFilter");
+      if(!activitySearch.dataset.bound){
+        activitySearch.addEventListener("input",renderAdminActivity);
+        activityFilter.addEventListener("change",renderAdminActivity);
+        activitySearch.dataset.bound="1";
+      }
     }
 
     function renderAdminActivity() {
