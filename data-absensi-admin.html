@@ -950,6 +950,7 @@
     import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
     import { logout } from "./js/auth.js";
+    import { ubahStatusAkunAdmin } from "./js/admin-status-akun.js";
 
     import {
       onAuthStateChanged
@@ -974,6 +975,8 @@
     const overlay = document.getElementById("overlay");
 
     let sedangKeluar = false;
+    let currentAdminProfile = null;
+    let currentAdminUser = null;
 
     function tampilkanError(judul, pesan) {
       loadingScreen.classList.add("hidden");
@@ -1029,6 +1032,8 @@
     async function periksaAkses(user) {
       try {
         const data = await getProfilSesi(user);
+        currentAdminProfile = data;
+        currentAdminUser = user;
 
         if (!data) {
           tampilkanError(
@@ -1120,6 +1125,89 @@
       return '<span class="status-pill status-' + escapeHTML(status || "unknown") + '">' + escapeHTML(statusLabel(status)) + '</span>';
     }
 
+    function statusActionButton(item) {
+      const role = roleOf(item);
+      const manager = ["developer_admin","super_admin"].includes(roleOf(currentAdminProfile || {}));
+      const actorRole = roleOf(currentAdminProfile || {});
+      if (!["siswa","guru","admin"].includes(role)) return "—";
+      if (role === "admin" && !manager) return "—";
+      if (["developer_admin","super_admin"].includes(role) || item.id === currentAdminUser?.uid) return "—";
+      const status = String(item.statusAkun || "aktif").trim().toLowerCase();
+      if (status === "aktif") {
+        if (role === "guru" && actorRole === "admin") {
+          return '<button type="button" class="btn-muted admin-status-action" data-target-uid="'+escapeHTML(item.id)+'">Nonaktifkan sementara</button>';
+        }
+        return '<button type="button" class="btn-muted admin-status-action" data-target-uid="'+escapeHTML(item.id)+'">Nonaktifkan</button>';
+      }
+      if (status === "nonaktif_permanen" && role === "guru" && !manager) return "Menunggu Pengelola";
+      return '<button type="button" class="btn-muted admin-status-action" data-target-uid="'+escapeHTML(item.id)+'">Aktifkan kembali</button>';
+    }
+
+    function statusDetail(item) {
+      const info=item.statusNonaktif;
+      if (!info || !info.alasan) return "";
+      let until="";
+      if (info.berlakuSampai?.toDate) until=" · sampai "+new Intl.DateTimeFormat("id-ID",{dateStyle:"medium"}).format(info.berlakuSampai.toDate());
+      return '<small title="'+escapeHTML(info.alasan)+'">'+escapeHTML(info.alasan.slice(0,90))+escapeHTML(until)+'</small>';
+    }
+
+    async function handleAdminStatusAction(targetId) {
+      const item=adminData.users.find(x=>x.id===targetId);
+      if(!item || !currentAdminUser || !currentAdminProfile) return;
+      const role=roleOf(item);
+      const manager=["developer_admin","super_admin"].includes(roleOf(currentAdminProfile));
+      const status=String(item.statusAkun||"aktif").trim().toLowerCase();
+      let tindakan;
+      let durasiHari=null;
+      if(status==="aktif"){
+        if(role==="guru" && !manager) tindakan="nonaktif_sementara";
+        else {
+          const pilihan=prompt(role==="guru" ? "Jenis penonaktifan guru: ketik SEMENTARA atau PERMANEN." : "Jenis penonaktifan: ketik SEMENTARA atau PERMANEN.");
+          if(pilihan===null)return;
+          const value=pilihan.trim().toLowerCase();
+          if(value==="sementara") tindakan="nonaktif_sementara";
+          else if(value==="permanen" && (role!=="guru" || manager)) tindakan="nonaktif_permanen";
+          else {alert("Pilihan tidak valid atau tidak memiliki izin.");return;}
+        }
+        if(tindakan==="nonaktif_sementara"){
+          const raw=prompt("Durasi penonaktifan dalam hari (1–365):","7");
+          if(raw===null)return;
+          durasiHari=Number(raw);
+          if(!Number.isInteger(durasiHari)||durasiHari<1||durasiHari>365){alert("Durasi harus 1–365 hari.");return;}
+        }
+      } else {
+        if(status==="nonaktif_permanen" && role==="guru" && !manager){alert("Hanya Pengelola yang dapat memulihkan guru nonaktif permanen.");return;}
+        tindakan="aktifkan";
+      }
+      const alasan=prompt(tindakan==="aktifkan"?"Alasan pengaktifan kembali (wajib):":"Alasan penonaktifan (wajib):");
+      if(alasan===null)return;
+      if(alasan.trim().length<5||alasan.trim().length>500){alert("Alasan wajib 5–500 karakter.");return;}
+      if(!confirm("Lanjutkan perubahan status akun? Data riwayat dan absensi tidak akan dihapus."))return;
+      try{
+        const result=await ubahStatusAkunAdmin({
+          db,actor:currentAdminUser,actorProfile:currentAdminProfile,
+          target:item,tindakan,alasan,durasiHari
+        });
+        item.statusAkun=result.status;
+        item.statusNonaktif=tindakan==="aktifkan"?null:{
+          jenis:tindakan,alasan:alasan.trim(),durasiHari,
+          berlakuSampai:tindakan==="nonaktif_sementara"?{toDate:()=>new Date(Date.now()+durasiHari*86400000)}:null
+        };
+        renderUsers();renderTeachers();renderStudents();
+        alert("Status akun berhasil diperbarui dan dicatat dalam riwayat audit.");
+      }catch(error){
+        console.error("Perubahan status akun gagal:",error);
+        alert("Gagal mengubah status: "+(error.message||error.code||"kesalahan tidak diketahui"));
+      }
+    }
+
+    document.addEventListener("click",event=>{
+      const button=event.target.closest(".admin-status-action");
+      if(!button)return;
+      const uid=button.dataset.targetUid;
+      if(uid)handleAdminStatusAction(uid);
+    });
+
     function renderUsers() {
       const keyword = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
       const role = document.getElementById("filterUsersRole").value;
@@ -1132,7 +1220,7 @@
       });
       document.getElementById("usersTable").innerHTML = rows.length ? rows.map(item => {
         const roleName = roleOf(item);
-        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>';
       }).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada pengguna yang cocok.</td></tr>';
     }
 
@@ -1149,7 +1237,7 @@
       });
       document.getElementById("teachersTable").innerHTML = rows.length ? rows.map(item => {
         const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id).map(k => k.namaKelas || k.id);
-        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>';
       }).join("") : '<tr><td colspan="5" class="table-empty">Data guru tidak ditemukan.</td></tr>';
     }
 
@@ -1164,7 +1252,7 @@
           && (status === "semua" || status === itemStatus);
       });
       document.getElementById("studentsTable").innerHTML = rows.length ? rows.map(item =>
-        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>'
+        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>'
       ).join("") : '<tr><td colspan="5" class="table-empty">Data siswa tidak ditemukan.</td></tr>';
     }
 
