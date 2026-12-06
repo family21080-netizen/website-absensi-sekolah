@@ -1158,7 +1158,7 @@ service cloud.firestore {
           && request.resource.data.namaSekolah.size() <= 120
           && request.resource.data.tahunAjaran is string
           && request.resource.data.tahunAjaran.size() == 9
-          && request.resource.data.tahunAjaran.matches('^[0-9]{4}/[0-9]{4}
+          && request.resource.data.tahunAjaran.matches('^[0-9]{4}/[0-9]{4}$')
           && request.resource.data.semester in ['Ganjil', 'Genap']
           && request.resource.data.diperbaruiPada == request.time
           && request.resource.data.diperbaruiOleh == request.auth.uid
@@ -1166,6 +1166,7 @@ service cloud.firestore {
 
       allow delete: if pengelolaUtama();
     }
+
     // ==========================================
     // 20. RIWAYAT JABATAN
     // ==========================================
