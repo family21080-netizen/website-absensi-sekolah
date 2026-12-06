@@ -149,7 +149,7 @@
       status.textContent = "Memeriksa profil dan hak akses...";
 
       try {
-        const profile = await getProfilSesi(user, { syncGoogleEmail: true });
+        const profile = await getProfilSesi(user, { force: true, syncGoogleEmail: true });
 
         if (!profile) {
           status.textContent = "Akun belum memiliki profil. Mengarahkan ke pilihan pendaftaran...";
