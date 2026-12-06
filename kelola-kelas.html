@@ -390,7 +390,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 import {
-  collection, doc, getDoc, getDocs, addDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, addDoc, deleteDoc, setDoc,
   updateDoc, query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -640,10 +640,40 @@ $("classForm").addEventListener("submit", async event => {
         diperbaruiPada: serverTimestamp()
       });
 
+      // Catat pembuatan kelas ke riwayat aktivitas setelah dokumen kelas berhasil dibuat.
+      let auditError = null;
+      try {
+        const activityRef = doc(collection(db, "riwayatAktivitas"));
+        await setDoc(activityRef, {
+          idAudit: activityRef.id,
+          jenisAktivitas: "kelas_dibuat",
+          aktivitas: "Membuat kelas",
+          pelakuUid: currentUser.uid,
+          namaPelaku: currentUser.displayName || currentUser.email || "Pengguna",
+          targetNama: namaKelas,
+          idKelas: newClass.id,
+          keterangan: "Kelas baru dibuat dengan kapasitas " + kapasitasSiswa + " siswa.",
+          dibuatPada: serverTimestamp()
+        });
+      } catch (error) {
+        console.error("Riwayat pembuatan kelas gagal disimpan:", error);
+        auditError = error;
+      }
+
       if (currentRole.includes("guru") && !isManager()) {
-        showMessage("Kelas berhasil dibuat. Tekan tombol Google Drive pada daftar kelas untuk menghubungkan akun dan membuat folder.", "success");
+        showMessage(
+          auditError
+            ? "Kelas berhasil dibuat, tetapi riwayat gagal dicatat: " + (auditError.code || auditError.message)
+            : "Kelas berhasil dibuat dan dicatat di riwayat. Tekan tombol Google Drive pada daftar kelas untuk menghubungkan akun dan membuat folder.",
+          auditError ? "error" : "success"
+        );
       } else {
-        showMessage("Kelas berhasil dibuat. Setelah guru pengampu ditetapkan, guru tersebut harus membuat folder Drive dari akunnya sendiri.", "success");
+        showMessage(
+          auditError
+            ? "Kelas berhasil dibuat, tetapi riwayat gagal dicatat: " + (auditError.code || auditError.message)
+            : "Kelas berhasil dibuat dan dicatat di riwayat. Setelah guru pengampu ditetapkan, guru tersebut harus membuat folder Drive dari akunnya sendiri.",
+          auditError ? "error" : "success"
+        );
       }
       $("classForm").reset();
       $("kapasitas").value = 50;
