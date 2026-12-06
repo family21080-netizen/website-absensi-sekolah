@@ -278,7 +278,7 @@ service cloud.firestore {
           || punyaPeran(['admin'])
         );
 
-      allow list: if pengelolaUtama();
+      allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if pengelolaUtama()
 
@@ -477,7 +477,8 @@ service cloud.firestore {
         );
 
       allow delete: if pengelolaMateri()
-        && resource.data.jumlahTerisi == 0;
+        && resource.data.jumlahTerisi == 0
+        && resource.data.get('driveFolderId', null) == null;
 
       allow update: if pengelolaUtama()
 
