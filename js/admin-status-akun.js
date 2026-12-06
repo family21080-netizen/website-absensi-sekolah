@@ -158,7 +158,7 @@ export async function ubahStatusAkunAdmin({
       targetUid: target.id,
       targetNama: String(current.namaLengkap || target.namaLengkap || "Pengguna").slice(0, 120),
       targetPeran: targetRole,
-      idKelas: String(current.idKelas || ""),
+      idKelas: targetRole === "siswa" ? String(current.idKelas || "") : "",
       idProfilAnggota: publicRef?.id || null,
       statusSebelumnya: currentStatus,
       statusBaru: nextStatus,
