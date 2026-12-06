@@ -775,7 +775,7 @@ async function submitRegistration(event) {
       (audit.ok?"Pengajuan berhasil dikirim dan dicatat di riwayat. ":"Pengajuan terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message)+". ") +
       "Nomor absen kamu adalah " +
       number + ". Menunggu persetujuan sekolah.",
-      "success"
+      audit.ok ? "success" : "warning"
     );
 
     form.reset();
