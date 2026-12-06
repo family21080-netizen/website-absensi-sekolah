@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eef4ff">
+  <title>Data Seluruh Kelas | Admin Absensi Sekolah</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    :root {
+      --primary: #3977d5;
+      --primary-dark: #2459ad;
+      --sidebar: #17345f;
+      --sidebar-hover: #294b78;
+      --background: #f3f7fd;
+      --surface: #ffffff;
+      --text: #24344d;
+      --muted: #8290a5;
+      --border: #e8edf5;
+      --success: #21966b;
+      --warning: #d89432;
+      --danger: #d95353;
+      --shadow: 0 8px 28px rgba(32, 65, 110, .06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--background);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    button, a {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 255px;
+      background: var(--sidebar);
+      color: white;
+      padding: 25px 17px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform .25s ease;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 30px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.15);
+      font-size: 19px;
+    }
+
+    .brand h2 {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .brand p {
+      font-size: 11px;
+      opacity: .7;
+      margin-top: 4px;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      color: #9db1ce;
+      font-weight: 700;
+      margin: 28px 11px 12px;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 13px;
+      border-radius: 10px;
+      color: #d5e0ef;
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .nav-link i {
+      width: 19px;
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      background: var(--sidebar-hover);
+      color: white;
+    }
+
+    .nav-link.active {
+      box-shadow: inset 3px 0 #8bbaff;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 7px 15px;
+      min-width: 0;
+    }
+
+    .sidebar-avatar {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #dceaff;
+      color: var(--primary-dark);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-weight: 800;
+    }
+
+    .sidebar-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sidebar-user-info {
+      min-width: 0;
+    }
+
+    .sidebar-user-info strong {
+      display: block;
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-user-info span {
+      display: block;
+      color: #a9bdd8;
+      font-size: 10px;
+      margin-top: 4px;
+    }
+
+    .logout-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      background: rgba(255,255,255,.09);
+      color: #f4dada;
+      padding: 11px;
+      text-align: left;
+      font-size: 12px;
+      transition: .2s;
+    }
+
+    .logout-btn:hover {
+      background: rgba(217,83,83,.22);
+    }
+
+    .logout-btn i {
+      margin-right: 9px;
+    }
+
+    /* MAIN */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 27px 32px 35px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: white;
+      color: var(--text);
+    }
+
+    .page-title {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+
+    .page-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-chip {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: #66758c;
+      font-size: 11px;
+    }
+
+    .date-chip i {
+      color: var(--primary);
+      margin-right: 7px;
+    }
+
+    /* WELCOME */
+    .welcome {
+      background: linear-gradient(115deg, #3977d5, #6196e5);
+      color: white;
+      padding: 26px 28px;
+      border-radius: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 10px 25px rgba(57,119,213,.16);
+      margin-bottom: 25px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .welcome h2 {
+      font-size: 20px;
+      margin-bottom: 9px;
+    }
+
+    .welcome p {
+      font-size: 12px;
+      line-height: 1.7;
+      opacity: .88;
+    }
+
+    .welcome-icon {
+      font-size: 55px;
+      opacity: .2;
+      padding-right: 15px;
+    }
+
+    /* CARDS */
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 27px 0 15px;
+    }
+
+    .section-heading h3 {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 19px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-icon {
+      width: 39px;
+      height: 39px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .blue {
+      background: #e8f1ff;
+      color: #3977d5;
+    }
+
+    .green {
+      background: #e5f6ef;
+      color: #21966b;
+    }
+
+    .orange {
+      background: #fff3e3;
+      color: #d89432;
+    }
+
+    .purple {
+      background: #f0eaff;
+      color: #8261c9;
+    }
+
+    .stat-tag {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .stat-card h2 {
+      font-size: 25px;
+      margin-bottom: 6px;
+      font-weight: 800;
+    }
+
+    .stat-card p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* CONTENT */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .panel-header h3 {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .panel-header span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 10px;
+      color: var(--muted);
+    }
+
+    .empty-state i {
+      font-size: 28px;
+      color: #a9c6ec;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h4 {
+      color: #52637b;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quick-link {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 12px;
+      transition: .2s;
+    }
+
+    .quick-link:hover {
+      border-color: #b7d1f5;
+      background: #f8fbff;
+      transform: translateY(-2px);
+    }
+
+    .quick-link i {
+      color: var(--primary);
+      font-size: 17px;
+      margin-bottom: 11px;
+    }
+
+    .quick-link strong {
+      display: block;
+      font-size: 11px;
+      margin-bottom: 5px;
+    }
+
+    .quick-link span {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin-top: 17px;
+      padding: 14px;
+      border-radius: 11px;
+      background: #f0f6ff;
+      border: 1px solid #e1edff;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .notice i {
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .notice p {
+      color: #63758e;
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 28px 10px 0;
+      color: #98a5b7;
+      font-size: 10px;
+    }
+
+    /* LOADING AND ERROR */
+    .screen-message {
+      position: fixed;
+      inset: 0;
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .screen-message i {
+      font-size: 30px;
+      color: var(--primary);
+      margin-bottom: 17px;
+    }
+
+    .screen-message h2 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .screen-message p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 360px;
+    }
+
+    .screen-message button {
+      border: 0;
+      border-radius: 9px;
+      background: var(--primary);
+      color: white;
+      padding: 11px 18px;
+      margin-top: 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay {
+      display: none;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 800px) {
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        height: 100vh;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .overlay.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15,31,53,.42);
+        z-index: 20;
+      }
+
+      .menu-btn {
+        display: block;
+      }
+
+      .main {
+        padding: 22px 20px 30px;
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .main {
+        padding: 17px 14px 25px;
+      }
+
+      .page-title {
+        font-size: 19px;
+      }
+
+      .page-subtitle {
+        font-size: 10px;
+      }
+
+      .date-chip {
+        display: none;
+      }
+
+      .welcome {
+        padding: 21px;
+      }
+
+      .welcome h2 {
+        font-size: 17px;
+      }
+
+      .welcome p {
+        font-size: 10px;
+      }
+
+      .welcome-icon {
+        font-size: 39px;
+        padding: 0;
+      }
+
+      .stats-grid {
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 14px;
+      }
+
+      .stat-card h2 {
+        font-size: 21px;
+      }
+
+      .stat-card p {
+        font-size: 10px;
+      }
+
+      .stat-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .quick-links {
+        gap: 8px;
+      }
+    }
+  
+/* FIX NAVIGASI: scroll mandiri dan overlay langsung hilang */
+@media (min-width: 851px) {
+  .app { align-items: flex-start; }
+  .sidebar { position: sticky !important; top: 0 !important; height: 100vh !important; max-height: 100vh !important; overflow-y: auto !important; overscroll-behavior: contain; align-self: flex-start; }
+}
+@media (max-width: 850px) {
+  .sidebar { position: fixed !important; inset: 0 auto 0 0 !important; height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 1200 !important; }
+  .sidebar.open { transform: translateX(0) !important; }
+  .overlay { position: fixed !important; inset: 0 !important; z-index: 1100 !important; display: none !important; pointer-events: none !important; visibility: hidden !important; }
+  .overlay.show { display: block !important; pointer-events: auto !important; visibility: visible !important; }
+}
+
+
+    .admin-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+    .admin-module{scroll-margin-top:20px}
+    .module-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+    .module-status{font-size:9px;color:#6d7d93;background:#f2f5fa;padding:6px 8px;border-radius:20px;white-space:nowrap}
+    .admin-module h3{font-size:14px;margin-bottom:8px}
+    .admin-module p{font-size:11px;line-height:1.7;color:#74839a;min-height:56px}
+    .module-meta{border-top:1px solid var(--border);padding-top:11px;margin-top:12px;font-size:10px;color:#3977d5}
+    html{scroll-behavior:smooth}
+    @media(max-width:700px){.admin-module-grid{grid-template-columns:1fr}}
+
+
+    .admin-workspace{display:grid;grid-template-columns:1fr;gap:16px;margin-top:15px}
+    .admin-module{scroll-margin-top:18px}
+    .module-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .module-status{font-size:9px;color:#6d7d93;background:#f2f5fa;padding:6px 8px;border-radius:20px;white-space:nowrap}
+    .admin-module h3{font-size:14px;margin-bottom:7px}
+    .admin-module>p{font-size:11px;line-height:1.7;color:#74839a;margin-bottom:13px}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+    .toolbar input,.toolbar select,.settings-preview input,.settings-preview select{min-width:145px;max-width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:#f8fafd;color:#77869b;font-size:11px}
+    .toolbar input[type=search]{flex:1;min-width:190px}
+    .toolbar input:disabled,.toolbar select:disabled,.settings-preview input:disabled,.settings-preview select:disabled{opacity:.8}
+    .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+    .table-wrap table{width:100%;border-collapse:collapse;min-width:620px;font-size:11px;text-align:left}
+    .table-wrap th{background:#f6f8fc;color:#64748b;font-weight:700;padding:12px}
+    .table-wrap td{padding:14px 12px;border-top:1px solid var(--border)}
+    .table-empty{text-align:center;color:#8492a6;line-height:1.6}
+    .module-notice{margin-top:13px}
+    .module-notice p{font-size:10px}
+    .btn-muted{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:#f1f4f8;color:#8995a7;font-size:11px}
+    .report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}
+    .report-grid>div{padding:13px;border:1px solid var(--border);border-radius:10px;background:#fafcff}
+    .report-grid small,.profile-preview small{display:block;color:#8290a5;font-size:10px;margin-bottom:7px}
+    .report-grid strong{font-size:19px}
+    .settings-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .settings-preview label{display:grid;gap:7px;color:#66758c;font-size:10px}
+    .profile-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .profile-preview strong{font-size:12px;overflow-wrap:anywhere}
+
+    .status-pill{display:inline-block;padding:5px 8px;border-radius:20px;background:#e8f7ef;color:#16865b;font-size:10px;font-weight:700;white-space:nowrap}
+    .status-pill.status-nonaktif_sementara,.status-pill.status-nonaktif{background:#fff3e3;color:#a66a16}
+    .status-pill.status-nonaktif_permanen{background:#fdebed;color:#bd3947}
+    .status-pill.status-unknown{background:#f0f2f5;color:#687386}
+    .table-wrap td small{display:block;color:#8290a5;margin-top:4px;font-size:10px}
+
+    @media(max-width:600px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-preview,.profile-preview{grid-template-columns:1fr}.toolbar>*{width:100%}.toolbar input[type=search]{min-width:0}}
+
+ body[data-admin-page="adminKelas"] .welcome,
+ body[data-admin-page="adminKelas"] .section-heading,
+ body[data-admin-page="adminKelas"] .stats-grid,
+ body[data-admin-page="adminKelas"] .content-grid,
+ body[data-admin-page="adminKelas"] .notice,
+ body[data-admin-page="adminKelas"] .footer {display:none!important}
+ body[data-admin-page="adminKelas"] .admin-workspace .admin-module {display:none!important}
+ body[data-admin-page="adminKelas"] #adminKelas {display:block!important}
+ body[data-admin-page="adminKelas"] .admin-workspace {margin-top:0}
+ </style>
+  <link rel="stylesheet" href="./sidebar-theme.css">
+</head>
+
+<body data-admin-page="adminKelas">
+
+  <div id="loadingScreen" class="screen-message">
+    <i class="fa-solid fa-circle-notch fa-spin"></i>
+    <h2>Memuat Dashboard</h2>
+    <p>Memeriksa akun dan hak akses...</p>
+  </div>
+
+  <div id="errorScreen" class="screen-message hidden">
+    <i class="fa-solid fa-lock"></i>
+    <h2 id="errorTitle">Akses Ditolak</h2>
+    <p id="errorMessage">Akun tidak memiliki izin untuk membuka halaman ini.</p>
+    <button id="errorLogoutBtn">Kembali / Keluar</button>
+  </div>
+
+  <div id="app" class="app hidden">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-school"></i>
+        </div>
+        <div>
+          <h2>Absensi Sekolah</h2>
+          <p>Sistem Informasi Sekolah</p>
+        </div>
+      </div>
+
+      <div class="nav-label">MENU UTAMA</div>
+
+      <nav class="nav-menu">
+        <a href="./dashboard-admin.html" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="./persetujuan-siswa.html" class="nav-link"><i class="fa-solid fa-user-check"></i><span>Persetujuan Siswa</span></a>
+        <a href="./admin-pengguna.html" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>Kelola Pengguna</span></a>
+        <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Kelola Kelas</span></a>
+        <a href="./data-kelas-admin.html" class="nav-link active"><i class="fa-solid fa-school"></i><span>Data Seluruh Kelas</span></a>
+        <a href="./data-guru-admin.html" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Data Guru</span></a>
+        <a href="./data-siswa-admin.html" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
+        <a href="./data-absensi-admin.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Data Absensi</span></a>
+        <a href="./laporan-sekolah-admin.html" class="nav-link"><i class="fa-solid fa-chart-column"></i><span>Laporan Sekolah</span></a>
+        <a href="./riwayat-aktivitas-admin.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Aktivitas</span></a>
+        <a href="./pengaturan-admin.html" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Pengaturan Sistem</span></a>
+      </nav>
+      <div class="nav-label">AKUN</div>
+      <nav class="nav-menu">
+        <a href="./profil-admin.html" class="nav-link"><i class="fa-solid fa-user"></i><span>Profil Saya</span></a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <div class="sidebar-avatar" id="sidebarAvatar">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="sidebar-user-info">
+            <strong id="sidebarName">Memuat...</strong>
+            <span id="sidebarRole">Admin</span>
+          </div>
+        </div>
+
+        <button class="logout-btn" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          Keluar dari Akun
+        </button>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Buka menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <div>
+            <h1 class="page-title">Data Seluruh Kelas</h1>
+            <p class="page-subtitle"><a href="./dashboard-admin.html">Dashboard</a> / Data Seluruh Kelas</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="date-chip">
+            <i class="fa-regular fa-calendar"></i>
+            <span id="currentDate">Memuat tanggal...</span>
+          </div>
+        </div>
+      </header>
+
+      <section id="adminDashboard" class="welcome" hidden></section>
+
+      <div class="section-heading"><div><h3>Ringkasan Sekolah</h3><p>Ringkasan dibaca langsung dari Firestore</p></div></div>
+      <section class="stats-grid">
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><span class="stat-tag">Pengguna</span></div><h2 id="statUsers">—</h2><p>Total akun aktif sekolah</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div><span class="stat-tag">Kehadiran</span></div><h2 id="statAttendance">—</h2><p>Catatan absensi hari ini</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon orange"><i class="fa-solid fa-door-open"></i></div><span class="stat-tag">Kelas</span></div><h2 id="statClasses">—</h2><p>Kelas aktif</p></div>
+        <div class="stat-card"><div class="stat-top"><div class="stat-icon purple"><i class="fa-solid fa-user-clock"></i></div><span class="stat-tag">Menunggu</span></div><h2 id="statPending">—</h2><p>Pengajuan siswa menunggu</p></div>
+      </section>
+
+      <section class="content-grid">
+        <div class="panel"><div class="panel-header"><h3>Aktivitas Sekolah</h3><span>Terbaru</span></div>
+          <div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><h4>Belum terhubung</h4><p>Aktivitas pengguna, perubahan data, dan catatan kehadiran akan ditampilkan setelah koneksi Firestore Tahap 2.</p></div>
+        </div>
+        <div class="panel"><div class="panel-header"><h3>Akses Cepat</h3><span>Modul Admin</span></div>
+          <div class="quick-links">
+            <a href="./persetujuan-siswa.html" class="quick-link"><i class="fa-solid fa-user-check"></i><strong>Persetujuan Siswa</strong><span>Periksa pendaftaran siswa</span></a>
+            <a href="./kelola-kelas.html" class="quick-link"><i class="fa-solid fa-door-open"></i><strong>Kelola Kelas</strong><span>Data dan status kelas</span></a>
+            <a href="./data-absensi-admin.html" class="quick-link"><i class="fa-solid fa-calendar-check"></i><strong>Data Absensi</strong><span>Pantau kehadiran sekolah</span></a>
+            <a href="./laporan-sekolah-admin.html" class="quick-link"><i class="fa-solid fa-chart-column"></i><strong>Laporan Sekolah</strong><span>Rekap dan ekspor data</span></a>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-heading"><div><h3>Pengelolaan Sekolah</h3><p>Data pengguna, kelas, dan absensi terhubung dalam mode baca</p></div></div>
+
+      <section class="admin-workspace">
+        <article class="panel admin-module" id="adminPengguna">
+          <div class="module-heading"><div><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span></div><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Kelola Pengguna</h3>
+          <p>Melihat akun seluruh sekolah, peran, status, dan informasi identitas. Admin tidak dapat mengubah peran Pengelola.</p>
+          <div class="toolbar"><input id="searchUsers" type="search" placeholder="Cari nama atau email pengguna" aria-label="Cari pengguna"><select id="filterUsersRole" aria-label="Filter peran"><option value="semua">Semua peran</option><option value="guru">Guru</option><option value="siswa">Siswa</option><option value="admin">Admin</option></select><select id="filterUsersStatus" aria-label="Filter status"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status akun</th><th>Aksi</th></tr></thead><tbody id="usersTable"><tr><td colspan="5" class="table-empty">Menghubungkan data pengguna...</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminGuru">
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
+          <h3>Data Guru</h3>
+          <p>Melihat seluruh guru, kelas yang diampu, dan status akun. Admin hanya boleh menonaktifkan guru sementara; penonaktifan permanen dan persetujuan akun guru hanya untuk Pengelola.</p>
+          <div class="toolbar"><input id="searchTeachers" type="search" placeholder="Cari nama atau email guru" aria-label="Cari guru"><select id="filterTeacherClass" aria-label="Filter kelas guru"><option value="semua">Semua kelas</option></select><select id="filterTeacherStatus" aria-label="Filter status guru"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Guru</th><th>Email</th><th>Kelas Diampu</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="teachersTable"><tr><td colspan="5" class="table-empty">Menghubungkan data guru...</td></tr></tbody></table></div>
+          <div class="notice module-notice"><i class="fa-solid fa-shield-halved"></i><p>Penonaktifan sementara wajib menyertakan alasan dan masa berlaku. Admin tidak mendapat tombol penonaktifan permanen guru.</p></div>
+        </article>
+
+        <article class="panel admin-module" id="adminSiswa">
+          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
+          <h3>Data Siswa</h3>
+          <p>Melihat seluruh siswa dari semua kelas, nomor absen, status keanggotaan, dan status akun.</p>
+          <div class="toolbar"><input id="searchStudents" type="search" placeholder="Cari nama atau nomor absen" aria-label="Cari siswa"><select id="filterStudentClass" aria-label="Filter kelas siswa"><option value="semua">Semua kelas</option></select><select id="filterStudentStatus" aria-label="Filter status siswa"><option value="semua">Semua status akun</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>No. Absen</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="studentsTable"><tr><td colspan="5" class="table-empty">Menghubungkan data siswa...</td></tr></tbody></table></div>
+          <div class="notice module-notice"><i class="fa-solid fa-circle-info"></i><p>Admin dapat menonaktifkan siswa sementara atau permanen, mengaktifkan kembali akun sesuai ketentuan, dan wajib mencatat alasan setiap penonaktifan.</p></div>
+        </article>
+
+        <article class="panel admin-module" id="adminKelas">
+          <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-school"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
+          <h3>Data Seluruh Kelas</h3>
+          <p>Daftar kelas, wali/pengampu, kapasitas, jumlah siswa, dan status kelas.</p>
+          <div class="toolbar"><input id="searchClasses" type="search" placeholder="Cari nama kelas" aria-label="Cari kelas"><select id="filterClassStatus" aria-label="Filter status kelas"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th></tr></thead><tbody id="classesTable"><tr><td colspan="5" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminAbsensi">
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
+          <h3>Data Absensi Seluruh Sekolah</h3>
+          <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
+          <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="5" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminLaporan">
+          <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Laporan Sekolah</h3>
+          <p>Rekap kehadiran menurut kelas, siswa, dan rentang tanggal, termasuk ringkasan Hadir, Sakit, Izin, dan Alpa.</p>
+          <div class="toolbar"><input type="date" aria-label="Tanggal mulai laporan" disabled><input type="date" aria-label="Tanggal akhir laporan" disabled><select aria-label="Kelompok laporan" disabled><option>Semua kelas</option></select><button class="btn-muted" type="button" disabled><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
+          <div class="report-grid"><div><small>Total Hadir</small><strong>—</strong></div><div><small>Total Sakit</small><strong>—</strong></div><div><small>Total Izin</small><strong>—</strong></div><div><small>Total Alpa</small><strong>—</strong></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody><tr><td colspan="6" class="table-empty">Rekap laporan akan dihitung dari data absensi pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminAktivitas">
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-clock-rotate-left"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Riwayat Aktivitas</h3>
+          <p>Memantau tindakan penting di sekolah, termasuk persetujuan siswa, penonaktifan akun, perubahan kelas, dan pengelolaan absensi.</p>
+          <div class="toolbar"><input type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas" disabled><select aria-label="Jenis aktivitas" disabled><option>Semua aktivitas</option><option>Persetujuan siswa</option><option>Perubahan status akun</option><option>Perubahan absensi</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">Riwayat aktivitas akan ditampilkan setelah pencatatan audit terhubung pada Tahap 2.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="panel admin-module" id="adminPengaturan">
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-sliders"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Pengaturan Sistem</h3>
+          <p>Pengaturan operasional yang menjadi kewenangan Admin, seperti tahun ajaran dan semester aktif.</p>
+          <div class="settings-preview"><label>Nama Sekolah<input type="text" value="SMK" disabled></label><label>Tahun Ajaran<input type="text" placeholder="Contoh: 2026/2027" disabled></label><label>Semester<select disabled><option>Pilih semester</option><option>Ganjil</option><option>Genap</option></select></label><button type="button" class="btn-muted" disabled>Simpan pengaturan</button></div>
+        </article>
+
+        <article class="panel admin-module" id="adminProfil">
+          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <h3>Profil Saya</h3>
+          <p>Ringkasan identitas akun Admin yang sedang digunakan.</p>
+          <div class="profile-preview"><div><small>Nama</small><strong id="adminProfileName">Akan dimuat setelah pemeriksaan akun</strong></div><div><small>Peran</small><strong>Admin</strong></div><div><small>Email</small><strong id="adminProfileEmail">—</strong></div><div><small>Status</small><strong>Aktif</strong></div></div>
+        </article>
+      </section>
+
+      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Catatan Tahap 1:</strong> Ini adalah rancangan tampilan. Kolom pencarian, filter, tombol perubahan status, ekspor, dan penyimpanan belum menjalankan operasi data sampai Tahap 2. Persetujuan siswa tersedia melalui menu Persetujuan Siswa. Menu persetujuan guru tidak diberikan kepada Admin biasa.</p></div>
+
+      <footer class="footer">
+        Sistem Absensi Sekolah &copy; 2026
+      </footer>
+    </main>
+  </div>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
+    import { logout } from "./js/auth.js";
+
+    import {
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+
+    import {
+      doc,
+      getDoc,
+      collection,
+      getDocs,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+    const loadingScreen = document.getElementById("loadingScreen");
+    const errorScreen = document.getElementById("errorScreen");
+    const errorTitle = document.getElementById("errorTitle");
+    const errorMessage = document.getElementById("errorMessage");
+    const app = document.getElementById("app");
+
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+
+    let sedangKeluar = false;
+
+    function tampilkanError(judul, pesan) {
+      loadingScreen.classList.add("hidden");
+      app.classList.add("hidden");
+
+      errorTitle.textContent = judul;
+      errorMessage.textContent = pesan;
+      errorScreen.classList.remove("hidden");
+    }
+
+    function tampilkanDashboard() {
+      loadingScreen.classList.add("hidden");
+      errorScreen.classList.add("hidden");
+      app.classList.remove("hidden");
+    }
+
+    function namaPeran(peran) {
+      if (peran.includes("developer_admin")) return "Pengembang";
+      if (peran.includes("super_admin")) return "Admin Utama";
+      if (peran.includes("admin")) return "Admin";
+      return "Pengguna";
+    }
+
+    function tampilkanProfil(data, user) {
+      const nama =
+        data.namaLengkap ||
+        data["Nama lengkap "] ||
+        user.displayName ||
+        "Admin";
+
+      document.getElementById("welcomeName").textContent = nama;
+      document.getElementById("sidebarName").textContent = nama;
+
+      const peran = Array.isArray(data.peran) ? data.peran : [];
+      document.getElementById("sidebarRole").textContent = namaPeran(peran);
+      document.getElementById("adminProfileName").textContent = nama;
+      document.getElementById("adminProfileEmail").textContent = user.email || data.email || "—";
+
+      const avatar = document.getElementById("sidebarAvatar");
+      const foto = data.fotoProfil || user.photoURL || "";
+
+      if (foto) {
+        const img = document.createElement("img");
+        img.src = foto;
+        img.alt = "Foto profil";
+        img.referrerPolicy = "no-referrer";
+        avatar.replaceChildren(img);
+      } else {
+        avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
+      }
+    }
+
+    async function periksaAkses(user) {
+      try {
+        const data = await getProfilSesi(user);
+
+        if (!data) {
+          tampilkanError(
+            "Profil Tidak Ditemukan",
+            "Data profil akun ini tidak ditemukan di sistem."
+          );
+          return;
+        }
+
+        const peran = Array.isArray(data.peran) ? data.peran : [];
+
+        const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
+
+        const adminBiasa = peran.includes("admin");
+        const pengembang = peran.includes("developer_admin");
+        const adminUtama = peran.includes("super_admin");
+
+        const bolehMasuk =
+          akunAktif &&
+          (adminBiasa || pengembang || adminUtama);
+
+        if (!bolehMasuk) {
+          tampilkanError(
+            "Akses Ditolak",
+            "Akun ini tidak memiliki izin untuk membuka Dashboard Admin atau status akunnya tidak aktif."
+          );
+          return;
+        }
+
+        tampilkanProfil(data, user);
+        tampilkanDashboard();
+        await loadAdminData();
+
+      } catch (error) {
+        console.error("Gagal memeriksa akses dashboard:", error);
+
+        tampilkanError(
+          "Gagal Memuat Dashboard",
+          "Terjadi masalah saat membaca profil akun. Periksa koneksi internet dan izin Firestore. Kode: " +
+          (error.code || "tidak diketahui")
+        );
+      }
+    }
+
+
+    const adminData = { users: [], classes: [], attendance: [], applications: [] };
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[char]);
+    }
+
+    function dateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function roleOf(profile) {
+      const roles = Array.isArray(profile.peran) ? profile.peran : [];
+      return roles.includes("developer_admin") ? "developer_admin"
+        : roles.includes("super_admin") ? "super_admin"
+        : roles.includes("admin") ? "admin"
+        : roles.includes("guru") ? "guru"
+        : roles.includes("siswa") ? "siswa" : "lainnya";
+    }
+
+    function statusLabel(status) {
+      const map = {
+        aktif: "Aktif",
+        nonaktif_sementara: "Nonaktif sementara",
+        nonaktif_permanen: "Nonaktif permanen",
+        nonaktif: "Nonaktif"
+      };
+      return map[String(status || "").trim().toLowerCase()] || (status || "Tidak diketahui");
+    }
+
+    function className(id) {
+      return adminData.classes.find(item => item.id === id)?.namaKelas || id || "—";
+    }
+
+    function userName(uid) {
+      return adminData.users.find(item => item.id === uid)?.namaLengkap || "Belum ditetapkan";
+    }
+
+    function statusPill(status) {
+      return '<span class="status-pill status-' + escapeHTML(status || "unknown") + '">' + escapeHTML(statusLabel(status)) + '</span>';
+    }
+
+    function renderUsers() {
+      const keyword = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
+      const role = document.getElementById("filterUsersRole").value;
+      const status = document.getElementById("filterUsersStatus").value;
+      const rows = adminData.users.filter(item => {
+        const itemRole = roleOf(item);
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        const matchText = [item.namaLengkap, item.email, item.id].some(v => String(v || "").toLowerCase().includes(keyword));
+        return matchText && (role === "semua" || role === itemRole) && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("usersTable").innerHTML = rows.length ? rows.map(item => {
+        const roleName = roleOf(item);
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada pengguna yang cocok.</td></tr>';
+    }
+
+    function renderTeachers() {
+      const keyword = (document.getElementById("searchTeachers").value || "").trim().toLowerCase();
+      const classId = document.getElementById("filterTeacherClass").value;
+      const status = document.getElementById("filterTeacherStatus").value;
+      const rows = adminData.users.filter(item => roleOf(item) === "guru").filter(item => {
+        const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id);
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        return [item.namaLengkap,item.email].some(v => String(v || "").toLowerCase().includes(keyword))
+          && (classId === "semua" || assigned.some(k => k.id === classId))
+          && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("teachersTable").innerHTML = rows.length ? rows.map(item => {
+        const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id).map(k => k.namaKelas || k.id);
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="table-empty">Data guru tidak ditemukan.</td></tr>';
+    }
+
+    function renderStudents() {
+      const keyword = (document.getElementById("searchStudents").value || "").trim().toLowerCase();
+      const classId = document.getElementById("filterStudentClass").value;
+      const status = document.getElementById("filterStudentStatus").value;
+      const rows = adminData.users.filter(item => roleOf(item) === "siswa").filter(item => {
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        return [item.namaLengkap,item.email,item.nomorAbsen].some(v => String(v ?? "").toLowerCase().includes(keyword))
+          && (classId === "semua" || item.idKelas === classId)
+          && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("studentsTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Data siswa tidak ditemukan.</td></tr>';
+    }
+
+    function renderClasses() {
+      const keyword = (document.getElementById("searchClasses").value || "").trim().toLowerCase();
+      const status = document.getElementById("filterClassStatus").value;
+      const rows = adminData.classes.filter(item =>
+        String(item.namaKelas || item.id).toLowerCase().includes(keyword)
+        && (status === "semua" || String(item.statusKelas || "aktif") === status)
+      );
+      document.getElementById("classesTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
+    }
+
+    function renderAttendance() {
+      const classId = document.getElementById("filterAttendanceClass").value;
+      const status = document.getElementById("filterAttendanceStatus").value;
+      const rows = adminData.attendance.filter(item =>
+        (classId === "semua" || item.idKelas === classId)
+        && (status === "semua" || item.statusKehadiran === status)
+      );
+      document.getElementById("attendanceTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.tanggal || "—") + '</td><td>' + escapeHTML(item.namaSiswa || "—") + '</td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.statusKehadiran || "—") + '</td><td>' + escapeHTML(item.namaGuru || item.diambilOleh || "—") + '</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
+      document.getElementById("statAttendance").textContent = String(adminData.attendance.length);
+    }
+
+    function fillClassFilters() {
+      const selects = ["filterTeacherClass","filterStudentClass","filterAttendanceClass"];
+      for (const id of selects) {
+        const select = document.getElementById(id);
+        select.innerHTML = '<option value="semua">Semua kelas</option>' + adminData.classes.map(item =>
+          '<option value="' + escapeHTML(item.id) + '">' + escapeHTML(item.namaKelas || item.id) + '</option>'
+        ).join("");
+      }
+    }
+
+    async function loadAdminData() {
+      const today = dateKey();
+      const dateInput = document.getElementById("attendanceDate");
+      dateInput.value = today;
+
+      const results = await Promise.allSettled([
+        getDocs(collection(db, "sekolah", "utama", "pengguna")),
+        getDocs(collection(db, "sekolah", "utama", "kelas")),
+        getDocs(query(collection(db, "absensi"), where("tanggal", "==", today))),
+        getDocs(query(collection(db, "pengajuanSiswa"), where("statusPengajuan", "==", "menunggu")))
+      ]);
+
+      const labels = ["profil pengguna","data kelas","absensi hari ini","pengajuan siswa"];
+      results.forEach((result,index) => {
+        if (result.status === "rejected") console.warn("Gagal membaca "+labels[index], result.reason);
+      });
+
+      if (results[0].status === "fulfilled") adminData.users = results[0].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[1].status === "fulfilled") adminData.classes = results[1].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[2].status === "fulfilled") adminData.attendance = results[2].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[3].status === "fulfilled") document.getElementById("statPending").textContent = String(results[3].value.size);
+
+      document.getElementById("statUsers").textContent = String(adminData.users.filter(item => item.statusAkun === "aktif").length);
+      document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
+      fillClassFilters();
+      renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
+
+      const handlers = [
+        ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
+        ["searchTeachers","input",renderTeachers],["filterTeacherClass","change",renderTeachers],["filterTeacherStatus","change",renderTeachers],
+        ["searchStudents","input",renderStudents],["filterStudentClass","change",renderStudents],["filterStudentStatus","change",renderStudents],
+        ["searchClasses","input",renderClasses],["filterClassStatus","change",renderClasses],
+        ["filterAttendanceClass","change",renderAttendance],["filterAttendanceStatus","change",renderAttendance]
+      ];
+      handlers.forEach(([id,event,fn]) => document.getElementById(id).addEventListener(event,fn));
+      dateInput.addEventListener("change", async () => {
+        const selected = dateInput.value;
+        if (!selected) return;
+        const body = document.getElementById("attendanceTable");
+        body.innerHTML = '<tr><td colspan="5" class="table-empty">Memuat absensi...</td></tr>';
+        try {
+          const snap = await getDocs(query(collection(db,"absensi"),where("tanggal","==",selected)));
+          adminData.attendance = snap.docs.map(s => ({id:s.id,...s.data()}));
+          renderAttendance();
+        } catch (error) {
+          body.innerHTML = '<tr><td colspan="5" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code || "unknown")+'</td></tr>';
+        }
+      });
+
+      const failures = results.filter(item => item.status === "rejected").length;
+      if (failures) {
+        console.warn("Sebagian data Admin belum dapat dimuat. Periksa Firestore Rules dan indeks jika diminta.");
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        tampilkanError(
+          "Belum Login",
+          "Silakan masuk terlebih dahulu menggunakan akun Google."
+        );
+        return;
+      }
+
+      await periksaAkses(user);
+    });
+
+    async function prosesLogout() {
+      if (sedangKeluar) return;
+
+      sedangKeluar = true;
+
+      try {
+        await logout();
+        window.location.href = "./index.html";
+      } catch (error) {
+        console.error("Logout gagal:", error);
+        sedangKeluar = false;
+
+        tampilkanError(
+          "Logout Gagal",
+          "Akun belum berhasil dikeluarkan. Silakan coba kembali."
+        );
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener(
+      "click",
+      prosesLogout
+    );
+
+    document.getElementById("errorLogoutBtn").addEventListener(
+      "click",
+      prosesLogout
+    );
+
+    function tutupMenu() { window.closeSharedSidebar?.(); }
+
+    document.querySelectorAll(".sidebar .nav-link[href^='#']").forEach((link) => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar .nav-link").forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
+        tutupMenu();
+      });
+    });
+
+    document.getElementById("currentDate").textContent =
+      new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(new Date());
+  </script>
+
+  <script type="module" src="./js/sidebar-theme.js"></script>
+</body>
+</html>
