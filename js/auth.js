@@ -4,6 +4,7 @@ import { hapusSesiAkun } from "./session-akun.js";
 
 import {
   signInWithPopup,
+  signInWithRedirect,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
@@ -36,4 +37,10 @@ export async function logout() {
     console.error("Logout gagal:", error);
     throw error;
   }
+}
+
+// Login berbasis redirect menghindari jendela popup putih pada browser HP.
+export async function loginGoogleRedirect() {
+  hapusSesiAkun();
+  await signInWithRedirect(auth, googleProvider);
 }
