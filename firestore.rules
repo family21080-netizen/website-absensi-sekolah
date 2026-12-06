@@ -92,14 +92,76 @@ service cloud.firestore {
       ]);
     }
 
-    // Admin, Pengembang, dan Admin Utama
-    // dapat mengelola seluruh materi.
+    // Admin dan Pengelola dapat mengelola konten sekolah.
     function pengelolaMateri() {
       return punyaPeran([
         'admin',
         'developer_admin',
         'super_admin'
       ]);
+    }
+
+    function transisiStatusAdminValid(statusLama, statusBaru) {
+      return (
+        statusLama == 'aktif'
+        && statusBaru in ['nonaktif_sementara', 'nonaktif_permanen']
+      ) || (
+        statusLama in ['nonaktif_sementara', 'nonaktif_permanen']
+        && statusBaru == 'aktif'
+      );
+    }
+
+    function metadataStatusAdminValid(statusBaru) {
+      return statusBaru == 'aktif'
+        ? request.resource.data.statusNonaktif == null
+        : (
+          request.resource.data.statusNonaktif is map
+          && request.resource.data.statusNonaktif.jenis == statusBaru
+          && request.resource.data.statusNonaktif.oleh == request.auth.uid
+          && request.resource.data.statusNonaktif.alasan is string
+          && request.resource.data.statusNonaktif.alasan.size() >= 5
+          && request.resource.data.statusNonaktif.alasan.size() <= 500
+          && request.resource.data.statusNonaktif.dibuatPada == request.time
+          && (
+            (
+              statusBaru == 'nonaktif_sementara'
+              && request.resource.data.statusNonaktif.durasiHari is int
+              && request.resource.data.statusNonaktif.durasiHari >= 1
+              && request.resource.data.statusNonaktif.durasiHari <= 365
+              && request.resource.data.statusNonaktif.berlakuSampai is timestamp
+            )
+            || (
+              statusBaru == 'nonaktif_permanen'
+              && request.resource.data.statusNonaktif.durasiHari == null
+              && request.resource.data.statusNonaktif.berlakuSampai == null
+            )
+          )
+        );
+    }
+
+    function auditStatusAdminValid(uid, statusBaru) {
+      return request.resource.data.auditStatusTerakhir is string
+        && !exists(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        )
+        && existsAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        )
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.idAudit == request.resource.data.auditStatusTerakhir
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.pelakuUid == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.targetUid == uid
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.statusBaru == statusBaru
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.dibuatPada == request.time;
     }
 
     // Guru hanya boleh mengakses kelas yang
@@ -210,6 +272,7 @@ service cloud.firestore {
         && (
           request.auth.uid == uid
           || pengelolaUtama()
+          || punyaPeran(['admin'])
         );
 
       allow list: if pengelolaUtama() || punyaPeran(['admin']);
@@ -264,10 +327,70 @@ service cloud.firestore {
           ).data.uid == uid
         );
 
-      // Pengguna hanya boleh menyinkronkan email miliknya sendiri,
-      // dan hanya jika email tersebut terverifikasi oleh Firebase Auth.
-      // Field lain pada profil tetap hanya dapat diubah Pengelola Utama.
+      // Admin hanya dapat mengubah status akun siswa/guru dengan audit
+      // dan sinkronisasi dokumen anggota siswa dalam transaksi yang sama.
       allow update: if pengelolaUtama()
+        || (
+          punyaPeran(['admin'])
+          && resource.data.peran is list
+          && resource.data.peran.hasAny(['siswa', 'guru'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'statusAkun', 'statusNonaktif',
+              'auditStatusTerakhir', 'diperbaruiPada'
+            ])
+          && transisiStatusAdminValid(
+            resource.data.statusAkun,
+            request.resource.data.statusAkun
+          )
+          && (
+            !resource.data.peran.hasAny(['guru'])
+            || (
+              request.resource.data.statusAkun != 'nonaktif_permanen'
+              && resource.data.statusAkun != 'nonaktif_permanen'
+            )
+          )
+          && metadataStatusAdminValid(request.resource.data.statusAkun)
+          && request.resource.data.diperbaruiPada == request.time
+          && auditStatusAdminValid(uid, request.resource.data.statusAkun)
+          && (
+            !resource.data.peran.hasAny(['siswa'])
+            || (
+              existsAfter(anggotaKelasPath(uid))
+              && getAfter(anggotaKelasPath(uid)).data.statusKeanggotaan
+                == request.resource.data.statusAkun
+              && getAfter(anggotaKelasPath(uid)).data.statusNonaktif
+                == request.resource.data.statusNonaktif
+              && getAfter(anggotaKelasPath(uid)).data.auditStatusTerakhir
+                == request.resource.data.auditStatusTerakhir
+              && getAfter(anggotaKelasPath(uid)).data.idKelas
+                == resource.data.idKelas
+              && getAfter(anggotaKelasPath(uid)).data.nomorAbsen
+                == resource.data.nomorAbsen
+              && getAfter(
+                profilAnggotaPath(
+                  getAfter(
+                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+                  ).data.idProfilAnggota
+                )
+              ).data.statusKeanggotaan == request.resource.data.statusAkun
+              && getAfter(
+                profilAnggotaPath(
+                  getAfter(
+                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+                  ).data.idProfilAnggota
+                )
+              ).data.statusNonaktif == request.resource.data.statusNonaktif
+              && getAfter(
+                profilAnggotaPath(
+                  getAfter(
+                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+                  ).data.idProfilAnggota
+                )
+              ).data.auditStatusTerakhir == request.resource.data.auditStatusTerakhir
+            )
+          )
+        )
         || (
           sudahLogin()
           && request.auth.uid == uid
@@ -792,6 +915,29 @@ service cloud.firestore {
 
       allow update: if pengelolaUtama()
         || (
+          punyaPeran(['admin'])
+          && resource.data.uid == uid
+          && get(profilPath(uid)).data.peran.hasAny(['siswa'])
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.nomorAbsen == resource.data.nomorAbsen
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'statusKeanggotaan', 'statusNonaktif', 'auditStatusTerakhir'
+            ])
+          && transisiStatusAdminValid(
+            resource.data.statusKeanggotaan,
+            request.resource.data.statusKeanggotaan
+          )
+          && metadataStatusAdminValid(request.resource.data.statusKeanggotaan)
+          && auditStatusAdminValid(uid, request.resource.data.statusKeanggotaan)
+          && getAfter(profilPath(uid)).data.statusAkun
+            == request.resource.data.statusKeanggotaan
+          && getAfter(profilPath(uid)).data.statusNonaktif
+            == request.resource.data.statusNonaktif
+          && getAfter(profilPath(uid)).data.auditStatusTerakhir
+            == request.resource.data.auditStatusTerakhir
+        )
+        || (
           guruUntukKelas(resource.data.idKelas)
           && resource.data.uid == uid
           && request.resource.data.uid == uid
@@ -1081,7 +1227,83 @@ service cloud.firestore {
     // ==========================================
 
     match /riwayatAktivitas/{id} {
-      allow read, write: if pengelolaUtama();
+      allow read: if pengelolaUtama() || punyaPeran(['admin']);
+
+      allow create: if pengelolaUtama()
+        || (
+          punyaPeran(['admin'])
+          && request.resource.data.keys().hasAll([
+            'idAudit', 'jenisAktivitas', 'aktivitas',
+            'pelakuUid', 'targetUid', 'targetNama', 'targetPeran',
+            'idKelas', 'idProfilAnggota', 'statusSebelumnya',
+            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idAudit', 'jenisAktivitas', 'aktivitas',
+            'pelakuUid', 'targetUid', 'targetNama', 'targetPeran',
+            'idKelas', 'idProfilAnggota', 'statusSebelumnya',
+            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada'
+          ])
+          && request.resource.data.idAudit == id
+          && request.resource.data.pelakuUid == request.auth.uid
+          && request.resource.data.targetUid is string
+          && request.resource.data.targetUid != request.auth.uid
+          && request.resource.data.targetPeran in ['siswa', 'guru']
+          && request.resource.data.statusSebelumnya
+            in ['aktif', 'nonaktif_sementara', 'nonaktif_permanen']
+          && request.resource.data.statusBaru
+            in ['nonaktif_sementara', 'nonaktif_permanen', 'aktif']
+          && request.resource.data.alasan is string
+          && request.resource.data.alasan.size() >= 5
+          && request.resource.data.alasan.size() <= 500
+          && request.resource.data.dibuatPada == request.time
+          && (
+            (
+              request.resource.data.targetPeran == 'siswa'
+              && request.resource.data.idProfilAnggota is string
+              && request.resource.data.idKelas is string
+            )
+            || (
+              request.resource.data.targetPeran == 'guru'
+              && request.resource.data.idProfilAnggota == null
+              && request.resource.data.idKelas == ''
+              && request.resource.data.statusBaru != 'nonaktif_permanen'
+            )
+          )
+          && (
+            (
+              request.resource.data.statusSebelumnya == 'aktif'
+              && request.resource.data.statusBaru == 'nonaktif_sementara'
+              && request.resource.data.durasiHari is int
+              && request.resource.data.durasiHari >= 1
+              && request.resource.data.durasiHari <= 365
+              && request.resource.data.jenisAktivitas == 'penonaktifan_akun'
+              && request.resource.data.aktivitas == 'Menonaktifkan akun'
+            )
+            || (
+              request.resource.data.statusSebelumnya == 'aktif'
+              && request.resource.data.statusBaru == 'nonaktif_permanen'
+              && request.resource.data.targetPeran == 'siswa'
+              && request.resource.data.durasiHari == null
+              && request.resource.data.jenisAktivitas == 'penonaktifan_akun'
+              && request.resource.data.aktivitas == 'Menonaktifkan akun'
+            )
+            || (
+              request.resource.data.statusSebelumnya
+                in ['nonaktif_sementara', 'nonaktif_permanen']
+              && request.resource.data.statusBaru == 'aktif'
+              && request.resource.data.durasiHari == null
+              && request.resource.data.jenisAktivitas == 'pengaktifan_akun'
+              && request.resource.data.aktivitas == 'Mengaktifkan akun'
+              && (
+                request.resource.data.targetPeran != 'guru'
+                || request.resource.data.statusSebelumnya == 'nonaktif_sementara'
+              )
+            )
+          )
+        );
+
+      allow update, delete: if pengelolaUtama();
     }
 
     // ==========================================
@@ -1137,13 +1359,13 @@ service cloud.firestore {
     match /pengaturan/{id} {
       // Admin hanya dapat membaca dokumen konfigurasi sekolah yang ditentukan.
       allow get: if pengelolaUtama()
-        || (punyaPeran(['admin']) && id == 'sekolah');
+        || (punyaPeran(['admin']) && id in ['sekolah', 'admin-sekolah']);
       allow list: if pengelolaUtama();
 
       // Admin hanya dapat mengubah identitas sekolah dan kalender akademik.
       allow create, update: if pengelolaUtama()
         || (
-          id == 'sekolah'
+          id in ['sekolah', 'admin-sekolah']
           && punyaPeran(['admin'])
           && request.resource.data.keys().hasAll([
             'namaSekolah', 'tahunAjaran', 'semester',
@@ -1439,6 +1661,46 @@ service cloud.firestore {
         ).data.nomorAbsen == request.resource.data.nomorAbsen);
 
       allow update: if pengelolaUtama()
+        || (
+          punyaPeran(['admin'])
+          && exists(pemetaanProfilPath(idProfil))
+          && get(pemetaanProfilPath(idProfil)).data.uid is string
+          && get(profilPath(get(pemetaanProfilPath(idProfil)).data.uid))
+            .data.peran.hasAny(['siswa'])
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.nomorAbsen == resource.data.nomorAbsen
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'statusKeanggotaan', 'statusNonaktif', 'auditStatusTerakhir'
+            ])
+          && transisiStatusAdminValid(
+            resource.data.statusKeanggotaan,
+            request.resource.data.statusKeanggotaan
+          )
+          && metadataStatusAdminValid(request.resource.data.statusKeanggotaan)
+          && auditStatusAdminValid(
+            get(pemetaanProfilPath(idProfil)).data.uid,
+            request.resource.data.statusKeanggotaan
+          )
+          && getAfter(
+            profilPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.statusAkun == request.resource.data.statusKeanggotaan
+          && getAfter(
+            profilPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.statusNonaktif == request.resource.data.statusNonaktif
+          && getAfter(
+            profilPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.auditStatusTerakhir == request.resource.data.auditStatusTerakhir
+          && getAfter(
+            anggotaKelasPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.statusKeanggotaan == request.resource.data.statusKeanggotaan
+          && getAfter(
+            anggotaKelasPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.statusNonaktif == request.resource.data.statusNonaktif
+          && getAfter(
+            anggotaKelasPath(get(pemetaanProfilPath(idProfil)).data.uid)
+          ).data.auditStatusTerakhir == request.resource.data.auditStatusTerakhir
+        )
         || (
           guruUntukKelas(resource.data.idKelas)
           && request.resource.data.idKelas == resource.data.idKelas
