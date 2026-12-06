@@ -722,6 +722,13 @@
     .settings-preview label{display:grid;gap:7px;color:#66758c;font-size:10px}
     .profile-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .profile-preview strong{font-size:12px;overflow-wrap:anywhere}
+
+    .status-pill{display:inline-block;padding:5px 8px;border-radius:20px;background:#e8f7ef;color:#16865b;font-size:10px;font-weight:700;white-space:nowrap}
+    .status-pill.status-nonaktif_sementara,.status-pill.status-nonaktif{background:#fff3e3;color:#a66a16}
+    .status-pill.status-nonaktif_permanen{background:#fdebed;color:#bd3947}
+    .status-pill.status-unknown{background:#f0f2f5;color:#687386}
+    .table-wrap td small{display:block;color:#8290a5;margin-top:4px;font-size:10px}
+
     @media(max-width:600px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-preview,.profile-preview{grid-template-columns:1fr}.toolbar>*{width:100%}.toolbar input[type=search]{min-width:0}}
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
@@ -939,7 +946,11 @@
 
     import {
       doc,
-      getDoc
+      getDoc,
+      collection,
+      getDocs,
+      query,
+      where
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1038,6 +1049,7 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
+        await loadAdminData();
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
@@ -1047,6 +1059,191 @@
           "Terjadi masalah saat membaca profil akun. Periksa koneksi internet dan izin Firestore. Kode: " +
           (error.code || "tidak diketahui")
         );
+      }
+    }
+
+
+    const adminData = { users: [], classes: [], attendance: [], applications: [] };
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[char]);
+    }
+
+    function dateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function roleOf(profile) {
+      const roles = Array.isArray(profile.peran) ? profile.peran : [];
+      return roles.includes("developer_admin") ? "developer_admin"
+        : roles.includes("super_admin") ? "super_admin"
+        : roles.includes("admin") ? "admin"
+        : roles.includes("guru") ? "guru"
+        : roles.includes("siswa") ? "siswa" : "lainnya";
+    }
+
+    function statusLabel(status) {
+      const map = {
+        aktif: "Aktif",
+        nonaktif_sementara: "Nonaktif sementara",
+        nonaktif_permanen: "Nonaktif permanen",
+        nonaktif: "Nonaktif"
+      };
+      return map[String(status || "").trim().toLowerCase()] || (status || "Tidak diketahui");
+    }
+
+    function className(id) {
+      return adminData.classes.find(item => item.id === id)?.namaKelas || id || "—";
+    }
+
+    function userName(uid) {
+      return adminData.users.find(item => item.id === uid)?.namaLengkap || "Belum ditetapkan";
+    }
+
+    function statusPill(status) {
+      return '<span class="status-pill status-' + escapeHTML(status || "unknown") + '">' + escapeHTML(statusLabel(status)) + '</span>';
+    }
+
+    function renderUsers() {
+      const keyword = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
+      const role = document.getElementById("filterUsersRole").value;
+      const status = document.getElementById("filterUsersStatus").value;
+      const rows = adminData.users.filter(item => {
+        const itemRole = roleOf(item);
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        const matchText = [item.namaLengkap, item.email, item.id].some(v => String(v || "").toLowerCase().includes(keyword));
+        return matchText && (role === "semua" || role === itemRole) && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("usersTable").innerHTML = rows.length ? rows.map(item => {
+        const roleName = roleOf(item);
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada pengguna yang cocok.</td></tr>';
+    }
+
+    function renderTeachers() {
+      const keyword = (document.getElementById("searchTeachers").value || "").trim().toLowerCase();
+      const classId = document.getElementById("filterTeacherClass").value;
+      const status = document.getElementById("filterTeacherStatus").value;
+      const rows = adminData.users.filter(item => roleOf(item) === "guru").filter(item => {
+        const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id);
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        return [item.namaLengkap,item.email].some(v => String(v || "").toLowerCase().includes(keyword))
+          && (classId === "semua" || assigned.some(k => k.id === classId))
+          && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("teachersTable").innerHTML = rows.length ? rows.map(item => {
+        const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id).map(k => k.namaKelas || k.id);
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="table-empty">Data guru tidak ditemukan.</td></tr>';
+    }
+
+    function renderStudents() {
+      const keyword = (document.getElementById("searchStudents").value || "").trim().toLowerCase();
+      const classId = document.getElementById("filterStudentClass").value;
+      const status = document.getElementById("filterStudentStatus").value;
+      const rows = adminData.users.filter(item => roleOf(item) === "siswa").filter(item => {
+        const itemStatus = String(item.statusAkun || "tidak diketahui").trim().toLowerCase();
+        return [item.namaLengkap,item.email,item.nomorAbsen].some(v => String(v ?? "").toLowerCase().includes(keyword))
+          && (classId === "semua" || item.idKelas === classId)
+          && (status === "semua" || status === itemStatus);
+      });
+      document.getElementById("studentsTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + '</td><td>—</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Data siswa tidak ditemukan.</td></tr>';
+    }
+
+    function renderClasses() {
+      const keyword = (document.getElementById("searchClasses").value || "").trim().toLowerCase();
+      const status = document.getElementById("filterClassStatus").value;
+      const rows = adminData.classes.filter(item =>
+        String(item.namaKelas || item.id).toLowerCase().includes(keyword)
+        && (status === "semua" || String(item.statusKelas || "aktif") === status)
+      );
+      document.getElementById("classesTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
+    }
+
+    function renderAttendance() {
+      const classId = document.getElementById("filterAttendanceClass").value;
+      const status = document.getElementById("filterAttendanceStatus").value;
+      const rows = adminData.attendance.filter(item =>
+        (classId === "semua" || item.idKelas === classId)
+        && (status === "semua" || item.statusKehadiran === status)
+      );
+      document.getElementById("attendanceTable").innerHTML = rows.length ? rows.map(item =>
+        '<tr><td>' + escapeHTML(item.tanggal || "—") + '</td><td>' + escapeHTML(item.namaSiswa || "—") + '</td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.statusKehadiran || "—") + '</td><td>' + escapeHTML(item.namaGuru || item.diambilOleh || "—") + '</td></tr>'
+      ).join("") : '<tr><td colspan="5" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
+      document.getElementById("statAttendance").textContent = String(adminData.attendance.length);
+    }
+
+    function fillClassFilters() {
+      const selects = ["filterTeacherClass","filterStudentClass","filterAttendanceClass"];
+      for (const id of selects) {
+        const select = document.getElementById(id);
+        select.innerHTML = '<option value="semua">Semua kelas</option>' + adminData.classes.map(item =>
+          '<option value="' + escapeHTML(item.id) + '">' + escapeHTML(item.namaKelas || item.id) + '</option>'
+        ).join("");
+      }
+    }
+
+    async function loadAdminData() {
+      const today = dateKey();
+      const dateInput = document.getElementById("attendanceDate");
+      dateInput.value = today;
+
+      const results = await Promise.allSettled([
+        getDocs(collection(db, "sekolah", "utama", "pengguna")),
+        getDocs(collection(db, "sekolah", "utama", "kelas")),
+        getDocs(query(collection(db, "absensi"), where("tanggal", "==", today))),
+        getDocs(query(collection(db, "pengajuanSiswa"), where("statusPengajuan", "==", "menunggu")))
+      ]);
+
+      const labels = ["profil pengguna","data kelas","absensi hari ini","pengajuan siswa"];
+      results.forEach((result,index) => {
+        if (result.status === "rejected") console.warn("Gagal membaca "+labels[index], result.reason);
+      });
+
+      if (results[0].status === "fulfilled") adminData.users = results[0].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[1].status === "fulfilled") adminData.classes = results[1].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[2].status === "fulfilled") adminData.attendance = results[2].value.docs.map(s => ({ id:s.id, ...s.data() }));
+      if (results[3].status === "fulfilled") document.getElementById("statPending").textContent = String(results[3].value.size);
+
+      document.getElementById("statUsers").textContent = String(adminData.users.filter(item => item.statusAkun === "aktif").length);
+      document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
+      fillClassFilters();
+      renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
+
+      const handlers = [
+        ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
+        ["searchTeachers","input",renderTeachers],["filterTeacherClass","change",renderTeachers],["filterTeacherStatus","change",renderTeachers],
+        ["searchStudents","input",renderStudents],["filterStudentClass","change",renderStudents],["filterStudentStatus","change",renderStudents],
+        ["searchClasses","input",renderClasses],["filterClassStatus","change",renderClasses],
+        ["filterAttendanceClass","change",renderAttendance],["filterAttendanceStatus","change",renderAttendance]
+      ];
+      handlers.forEach(([id,event,fn]) => document.getElementById(id).addEventListener(event,fn));
+      dateInput.addEventListener("change", async () => {
+        const selected = dateInput.value;
+        if (!selected) return;
+        const body = document.getElementById("attendanceTable");
+        body.innerHTML = '<tr><td colspan="5" class="table-empty">Memuat absensi...</td></tr>';
+        try {
+          const snap = await getDocs(query(collection(db,"absensi"),where("tanggal","==",selected)));
+          adminData.attendance = snap.docs.map(s => ({id:s.id,...s.data()}));
+          renderAttendance();
+        } catch (error) {
+          body.innerHTML = '<tr><td colspan="5" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code || "unknown")+'</td></tr>';
+        }
+      });
+
+      const failures = results.filter(item => item.status === "rejected").length;
+      if (failures) {
+        console.warn("Sebagian data Admin belum dapat dimuat. Periksa Firestore Rules dan indeks jika diminta.");
       }
     }
 
