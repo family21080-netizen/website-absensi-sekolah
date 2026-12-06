@@ -163,6 +163,10 @@
     }
 
     .panel-head h3 {font-size:15px}
+    .approval-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+    .approval-tab{border:1px solid var(--border);background:#fff;color:var(--text);padding:10px 14px;border-radius:9px;font-size:12px;font-weight:700}
+    .approval-tab.active{background:#eaf2ff;border-color:#b9d2f3;color:#245b9e}
+    .history-note{padding:14px 18px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)}
 
     .tools {
       display:flex;
@@ -318,6 +322,7 @@
     }
 
     .overlay.show {display:flex}
+    #rejectOverlay {z-index:1300}
 
     .modal {
       width:100%;
@@ -364,7 +369,7 @@
     }
 
     @media(max-width:800px) {
-      .sidebar {display:none}
+      .sidebar {display:block!important}
       .main {margin-left:0}
       .content {padding:20px 14px}
       .topbar {padding:0 15px}
@@ -433,8 +438,11 @@
       </div>
     </section>
 
-    <section class="panel">
-
+    <div class="approval-tabs" role="tablist" aria-label="Daftar persetujuan">
+      <button class="approval-tab active" id="pendingTab" type="button" role="tab" aria-selected="true">Menunggu persetujuan</button>
+      <button class="approval-tab" id="historyTab" type="button" role="tab" aria-selected="false">Riwayat keputusan</button>
+    </div>
+    <section class="panel" id="pendingPanel">
       <div class="panel-head">
         <h3>Daftar Pendaftar</h3>
 
@@ -477,7 +485,17 @@
       </div>
 
     </section>
-
+    <section class="panel" id="historyPanel" hidden>
+      <div class="panel-head"><h3>Riwayat Persetujuan Siswa</h3><div class="tools">
+        <input id="historySearch" type="search" placeholder="Cari nama atau email">
+        <select id="historyFilter"><option value="semua">Semua keputusan</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option></select>
+      </div></div>
+      <div class="history-note">Pengajuan yang sudah diputuskan disimpan sebagai riwayat dan tidak lagi muncul pada daftar menunggu.</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Nama Siswa</th><th>Email</th><th>Kelas</th><th>No. Absen</th><th>Diproses</th><th>Keputusan</th><th>Alasan</th></tr></thead>
+        <tbody id="historyTableBody"><tr><td colspan="7" class="loading">Memuat riwayat...</td></tr></tbody>
+      </table></div>
+    </section>
     <div class="notice">
       <i class="fa-solid fa-circle-info"></i>
       Persetujuan membuat profil siswa aktif, memasukkannya ke data
@@ -533,6 +551,7 @@
 
   let currentUser = null;
   let applications = [];
+  let historyApplications = [];
   let rejectTarget = null;
   let busy = false;
 
@@ -585,90 +604,61 @@
 
 
   function updateStats() {
-    document.getElementById("totalCount").textContent =
-      applications.length;
-
-    document.getElementById("pendingCount").textContent =
-      applications.filter(x => x.statusPengajuan === "menunggu").length;
-
-    document.getElementById("approvedCount").textContent =
-      applications.filter(x => x.statusPengajuan === "disetujui").length;
+    document.getElementById("totalCount").textContent = applications.length + historyApplications.length;
+    document.getElementById("pendingCount").textContent = applications.length;
+    document.getElementById("approvedCount").textContent = historyApplications.filter(x => x.statusPengajuan === "disetujui").length;
   }
-
 
   function renderTable() {
-    const keyword = document.getElementById("searchInput")
-      .value.trim().toLowerCase();
-
-    const status = document.getElementById("filterStatus").value;
-
-    const filtered = applications.filter(item => {
-      const matchText =
-        String(item.namaLengkap || "").toLowerCase().includes(keyword) ||
-        String(item.email || "").toLowerCase().includes(keyword);
-
-      return matchText &&
-        (status === "semua" || item.statusPengajuan === status);
-    });
-
+    const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+    const filtered = applications.filter(item =>
+      String(item.namaLengkap || "").toLowerCase().includes(keyword) ||
+      String(item.email || "").toLowerCase().includes(keyword));
     if (!filtered.length) {
-      tableBody.innerHTML = `
-        <tr>
-          <td colspan="7">
-            <div class="empty">
-              <i class="fa-solid fa-folder-open"></i>
-              Tidak ada pengajuan yang ditemukan.
-            </div>
-          </td>
-        </tr>
-      `;
+      tableBody.innerHTML = '<tr><td colspan="7"><div class="empty"><i class="fa-solid fa-folder-open"></i>Tidak ada pengajuan yang menunggu persetujuan.</div></td></tr>';
       return;
     }
-
-    tableBody.innerHTML = filtered.map(item => {
-      const pending = item.statusPengajuan === "menunggu";
-
-      return `
-        <tr>
-          <td>
-            <strong>${escapeHTML(item.namaLengkap || "-")}</strong>
-            <small>${escapeHTML(item.uid || item.id)}</small>
-          </td>
-
-          <td>${escapeHTML(item.email || "-")}</td>
-          <td>${escapeHTML(item.namaKelas || item.idKelas || "-")}</td>
-          <td>${escapeHTML(item.nomorAbsen ?? "-")}</td>
-          <td>${escapeHTML(formatDate(item.dibuatPada))}</td>
-          <td>${statusHTML(item.statusPengajuan)}</td>
-
-          <td>
-            ${pending ? `
-              <div class="actions">
-                <button
-                  class="icon-btn approve"
-                  title="Setujui"
-                  data-action="approve"
-                  data-id="${escapeHTML(item.id)}"
-                >
-                  <i class="fa-solid fa-check"></i>
-                </button>
-
-                <button
-                  class="icon-btn reject"
-                  title="Tolak"
-                  data-action="reject"
-                  data-id="${escapeHTML(item.id)}"
-                >
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-            ` : "-"}
-          </td>
-        </tr>
-      `;
-    }).join("");
+    tableBody.innerHTML = filtered.map(item => `
+      <tr>
+        <td><strong>${escapeHTML(item.namaLengkap || "-")}</strong><small>${escapeHTML(item.uid || item.id)}</small></td>
+        <td>${escapeHTML(item.email || "-")}</td><td>${escapeHTML(item.namaKelas || item.idKelas || "-")}</td>
+        <td>${escapeHTML(item.nomorAbsen ?? "-")}</td><td>${escapeHTML(formatDate(item.dibuatPada))}</td>
+        <td>${statusHTML(item.statusPengajuan)}</td>
+        <td><div class="actions">
+          <button class="icon-btn approve" title="Setujui" data-action="approve" data-id="${escapeHTML(item.id)}"><i class="fa-solid fa-check"></i></button>
+          <button class="icon-btn reject" title="Tolak" data-action="reject" data-id="${escapeHTML(item.id)}"><i class="fa-solid fa-xmark"></i></button>
+        </div></td>
+      </tr>`).join("");
   }
 
+  function renderHistory() {
+    const keyword = document.getElementById("historySearch").value.trim().toLowerCase();
+    const status = document.getElementById("historyFilter").value;
+    const rows = historyApplications.filter(item => {
+      const match = [item.namaLengkap,item.email,item.id].some(v => String(v || "").toLowerCase().includes(keyword));
+      return match && (status === "semua" || item.statusPengajuan === status);
+    });
+    const body = document.getElementById("historyTableBody");
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="7"><div class="empty"><i class="fa-solid fa-clock-rotate-left"></i>Belum ada riwayat keputusan.</div></td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(item => `
+      <tr><td><strong>${escapeHTML(item.namaLengkap || "-")}</strong><small>${escapeHTML(item.uid || item.id)}</small></td>
+      <td>${escapeHTML(item.email || "-")}</td><td>${escapeHTML(item.namaKelas || item.idKelas || "-")}</td>
+      <td>${escapeHTML(item.nomorAbsen ?? "-")}</td><td>${escapeHTML(formatDate(item.diprosesPada))}</td>
+      <td>${statusHTML(item.statusPengajuan)}</td><td>${escapeHTML(item.alasanPenolakan || "—")}</td></tr>`).join("");
+  }
+
+  function switchApprovalTab(tab) {
+    const history = tab === "history";
+    document.getElementById("pendingPanel").hidden = history;
+    document.getElementById("historyPanel").hidden = !history;
+    document.getElementById("pendingTab").classList.toggle("active", !history);
+    document.getElementById("historyTab").classList.toggle("active", history);
+    document.getElementById("pendingTab").setAttribute("aria-selected", String(!history));
+    document.getElementById("historyTab").setAttribute("aria-selected", String(history));
+  }
 
   async function loadApplications() {
     if (busy) return;
@@ -681,18 +671,15 @@
         collection(db, "pengajuanSiswa")
       );
 
-      applications = snap.docs.map(d => ({
-        id: d.id,
-        ...d.data()
-      }));
-
-      applications.sort((a,b) =>
-        (b.dibuatPada?.toMillis?.() || 0) -
-        (a.dibuatPada?.toMillis?.() || 0)
-      );
+      const allApplications = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+      applications = allApplications.filter(item => item.statusPengajuan === "menunggu");
+      historyApplications = allApplications.filter(item => ["disetujui","ditolak"].includes(item.statusPengajuan));
+      applications.sort((a,b) => (b.dibuatPada?.toMillis?.() || 0) - (a.dibuatPada?.toMillis?.() || 0));
+      historyApplications.sort((a,b) => (b.diprosesPada?.toMillis?.() || 0) - (a.diprosesPada?.toMillis?.() || 0));
 
       updateStats();
       renderTable();
+      renderHistory();
 
     } catch (error) {
       console.error(error);
@@ -1075,13 +1062,22 @@
     .addEventListener("input", renderTable);
 
 
-  document.getElementById("filterStatus")
-    .addEventListener("change", renderTable);
+  document.getElementById("historySearch").addEventListener("input", renderHistory);
+  document.getElementById("historyFilter").addEventListener("change", renderHistory);
+  document.getElementById("pendingTab").addEventListener("click", () => switchApprovalTab("pending"));
+  document.getElementById("historyTab").addEventListener("click", () => switchApprovalTab("history"));
 
 
   document.getElementById("refreshButton")
     .addEventListener("click", loadApplications);
 
+
+  document.getElementById("rejectOverlay").addEventListener("click", event => {
+    if (event.target.id === "rejectOverlay") {
+      document.getElementById("rejectOverlay").classList.remove("show");
+      rejectTarget = null;
+    }
+  });
 
   document.getElementById("cancelReject")
     .addEventListener("click", () => {
