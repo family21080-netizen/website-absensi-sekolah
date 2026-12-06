@@ -1434,7 +1434,7 @@
           message.textContent = audit.ok
             ? "Pengaturan berhasil disimpan dan dicatat di riwayat."
             : "Pengaturan tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message);
-          message.style.color = "#16865b";
+          message.style.color = audit.ok ? "#16865b" : "#bd3947";
           meta.textContent = "Disimpan oleh " + currentAdminUser.uid + " · waktu server Firebase";
         } catch (error) {
           console.error("Gagal menyimpan pengaturan sekolah:", error);
