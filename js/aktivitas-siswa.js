@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { getProfilSesi } from "./session-akun.js";
+import { catatAktivitas } from "./activity-log.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -61,7 +62,17 @@ async function sendLeaveRequest(event,user,idKelas,profile){
    nomorAbsen:Number(profile.nomorAbsen)||0,jenisIzin:jenis,tanggalIzin:tanggal,
    deskripsi,linkSurat:link,statusPermohonan:"menunggu",diajukanPada:serverTimestamp()
   });
-  alert("Permohonan berhasil dikirim. Tunggu pemeriksaan guru.");
+  const audit=await catatAktivitas(db,user,{
+   jenisAktivitas:"permohonan_izin_diajukan",
+   aktivitas:"Mengajukan permohonan izin",
+   namaPelaku:profile.namaLengkap||user.displayName||user.email||"Siswa",
+   targetNama:profile.namaLengkap||"Siswa",
+   targetUid:user.uid,
+   idKelas,
+   keterangan:"Jenis: "+jenis+"; tanggal: "+tanggal+"; alasan: "+deskripsi,
+   statusBaru:"menunggu"
+  });
+  alert(audit.ok?"Permohonan berhasil dikirim dan dicatat di riwayat. Tunggu pemeriksaan guru.":"Permohonan terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
   await renderLeaveRequests(user,idKelas,profile);
  }catch(e){console.error(e);alert("Gagal mengirim: "+(e.code||e.message));}
  finally{btn.disabled=false;btn.textContent="Kirim Permohonan";}
