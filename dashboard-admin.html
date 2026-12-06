@@ -902,6 +902,14 @@
           <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th><th>Aksi</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="6" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
         </article>
 
+        <article class="panel admin-module" id="adminKonten">
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-cloud-arrow-up"></i></span><span class="module-status">Firestore · Kelola unggahan</span></div>
+          <h3>Konten &amp; Unggahan</h3>
+          <p>Daftar materi, tugas, pengumuman, dan jadwal yang tersimpan di Firestore. Menghapus catatan tidak menghapus file asli di Google Drive.</p>
+          <div class="toolbar"><select id="contentTypeFilter" aria-label="Filter jenis konten"><option value="semua">Semua jenis</option><option value="materi">Materi</option><option value="tugas">Tugas</option><option value="pengumuman">Pengumuman</option><option value="jadwalPelajaran">Jadwal</option></select><input id="contentSearch" type="search" placeholder="Cari judul unggahan" aria-label="Cari konten"></div>
+          <div class="table-wrap"><table><thead><tr><th>Jenis</th><th>Judul</th><th>Kelas</th><th>Diunggah oleh</th><th>Waktu</th><th>Aksi</th></tr></thead><tbody id="contentTable"><tr><td colspan="6" class="table-empty">Memuat unggahan dari Firestore...</td></tr></tbody></table></div>
+        </article>
+
         <article class="panel admin-module" id="adminLaporan">
           <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-chart-column"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Laporan Sekolah</h3>
@@ -966,6 +974,7 @@
       query,
       where,
       setDoc,
+      deleteDoc,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -1084,7 +1093,7 @@
     }
 
 
-    const adminData = { users: [], classes: [], attendance: [], applications: [] };
+    const adminData = { users: [], classes: [], attendance: [], applications: [], content: [] };
 
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1149,6 +1158,10 @@
     }
 
     function recordMenu(item,label="data"){const json=escapeHTML(JSON.stringify(item));return '<details class="record-menu"><summary aria-label="Aksi '+escapeHTML(label)+'"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div><button type="button" data-admin-action="copy-id" data-copy-value="'+escapeHTML(item.id||"")+'"><i class="fa-regular fa-copy"></i> Salin ID</button><button type="button" data-admin-action="detail" data-detail="'+json+'"><i class="fa-regular fa-eye"></i> Lihat detail</button></div></details>';}
+    function contentRecordMenu(item){
+      const json=escapeHTML(JSON.stringify(item));
+      return '<details class="record-menu"><summary aria-label="Aksi unggahan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div><button type="button" data-admin-action="copy-id" data-copy-value="'+escapeHTML(item.id||"")+'"><i class="fa-regular fa-copy"></i> Salin ID</button><button type="button" data-admin-action="detail" data-detail="'+json+'"><i class="fa-regular fa-eye"></i> Lihat detail</button><button type="button" class="danger" data-admin-action="delete-content" data-content-id="'+escapeHTML(item.id||"")+'" data-content-collection="'+escapeHTML(item._collection||"")+'"><i class="fa-regular fa-trash-can"></i> Hapus dari Firestore</button></div></details>';
+    }
     async function copyAdminValue(value){if(!value){alert("ID data tidak tersedia.");return;}try{await navigator.clipboard.writeText(value);alert("ID berhasil disalin.");}catch(error){const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();alert(copied?"ID berhasil disalin.":"Tidak dapat menyalin ID pada perangkat ini.");}}
     function statusDetail(item) {
       const info=item.statusNonaktif;
@@ -1209,7 +1222,7 @@
       }
     }
 
-    document.addEventListener("click",async event=>{const actionButton=event.target.closest("[data-admin-action]");if(actionButton){const menu=actionButton.closest("details.record-menu");if(menu)menu.open=false;if(actionButton.dataset.adminAction==="copy-id")await copyAdminValue(actionButton.dataset.copyValue||"");if(actionButton.dataset.adminAction==="detail"){try{const data=JSON.parse(actionButton.dataset.detail||"{}");document.getElementById("adminRecordTitle").textContent="Detail "+(data.namaLengkap||data.namaKelas||data.namaSiswa||data.aktivitas||"data");document.getElementById("adminRecordContent").textContent=JSON.stringify(data,(key,value)=>value&&typeof value==="object"&&typeof value.seconds==="number"?new Date(value.seconds*1000).toLocaleString("id-ID"):value,2);document.getElementById("adminRecordModal").classList.remove("hidden");}catch(error){alert("Detail data tidak dapat ditampilkan.");}}}
+    document.addEventListener("click",async event=>{const actionButton=event.target.closest("[data-admin-action]");if(actionButton){const menu=actionButton.closest("details.record-menu");if(menu)menu.open=false;if(actionButton.dataset.adminAction==="copy-id")await copyAdminValue(actionButton.dataset.copyValue||"");if(actionButton.dataset.adminAction==="detail"){try{const data=JSON.parse(actionButton.dataset.detail||"{}");document.getElementById("adminRecordTitle").textContent="Detail "+(data.namaLengkap||data.namaKelas||data.namaSiswa||data.aktivitas||data.judulMateri||data.judulTugas||data.judulPengumuman||"data");document.getElementById("adminRecordContent").textContent=JSON.stringify(data,(key,value)=>value&&typeof value==="object"&&typeof value.seconds==="number"?new Date(value.seconds*1000).toLocaleString("id-ID"):value,2);document.getElementById("adminRecordModal").classList.remove("hidden");}catch(error){alert("Detail data tidak dapat ditampilkan.");}}if(actionButton.dataset.adminAction==="delete-content"){const collectionName=actionButton.dataset.contentCollection||"",id=actionButton.dataset.contentId||"";if(!["materi","tugas","pengumuman","jadwalPelajaran"].includes(collectionName)||!id){alert("Data unggahan tidak valid.");return;}if(!confirm("Hapus catatan "+collectionName+" ini dari Firestore? File asli di Google Drive tidak ikut terhapus."))return;actionButton.disabled=true;try{await deleteDoc(doc(db,collectionName,id));adminData.content=adminData.content.filter(item=>!(item._collection===collectionName&&item.id===id));renderAdminContent();alert("Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.");}catch(error){console.error("Gagal menghapus unggahan:",error);alert("Gagal menghapus: "+(error.code||error.message));actionButton.disabled=false;}}}
       const button=event.target.closest(".admin-status-action");
       if(!button)return;
       const uid=button.dataset.targetUid;
@@ -1274,6 +1287,41 @@
       document.getElementById("classesTable").innerHTML = rows.length ? rows.map(item =>
         '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td><td>' + recordMenu(item,"kelas") + '</td></tr>'
       ).join("") : '<tr><td colspan="6" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
+    }
+
+    function renderAdminContent(){
+      const body=document.getElementById("contentTable");if(!body)return;
+      const type=document.getElementById("contentTypeFilter")?.value||"semua";
+      const keyword=(document.getElementById("contentSearch")?.value||"").trim().toLowerCase();
+      const rows=adminData.content.filter(item=>{
+        const title=item.judulMateri||item.namaFile||item.judulTugas||item.Judul_pengumuman||item.judulPengumuman||item.namaMataPelajaran||"Tanpa judul";
+        return (type==="semua"||item._collection===type)&&[title,item.deskripsi,item.deskripsiTugas,item.isiPengumuman,item.idKelas,item.namaGuru].some(value=>String(value||"").toLowerCase().includes(keyword));
+      }).sort((a,b)=>{
+        const date=x=>{const value=x.dibuatPada||x.waktuPublikasi||x.batasPengumpulan;return value?.toMillis?value.toMillis():new Date(value||0).getTime();};
+        return date(b)-date(a);
+      });
+      body.innerHTML=rows.length?rows.map(item=>{
+        const title=item.judulMateri||item.namaFile||item.judulTugas||item.Judul_pengumuman||item.judulPengumuman||item.namaMataPelajaran||"Tanpa judul";
+        const typeName={materi:"Materi",tugas:"Tugas",pengumuman:"Pengumuman",jadwalPelajaran:"Jadwal"}[item._collection]||item._collection;
+        const uploader=item.namaGuru||item.dibuatOleh||item.dibuatOlehUid||item.diunggahOleh||item.pengunggahEmail||"—";
+        return '<tr><td>'+escapeHTML(typeName)+'</td><td>'+escapeHTML(title)+'</td><td>'+escapeHTML(className(item.idKelas))+'</td><td>'+escapeHTML(uploader)+'</td><td>'+escapeHTML(formatReportDate(item.dibuatPada||item.waktuPublikasi||item.batasPengumpulan))+'</td><td>'+contentRecordMenu(item)+'</td></tr>';
+      }).join(""):'<tr><td colspan="6" class="table-empty">Tidak ada unggahan yang cocok.</td></tr>';
+    }
+
+    async function loadAdminContent(){
+      const body=document.getElementById("contentTable");if(!body)return;
+      const names=["materi","tugas","pengumuman","jadwalPelajaran"];
+      const results=await Promise.allSettled(names.map(name=>getDocs(collection(db,name))));
+      const errors=[];
+      adminData.content=[];
+      results.forEach((result,index)=>{
+        if(result.status==="fulfilled")adminData.content.push(...result.value.docs.map(snapshot=>({_collection:names[index],id:snapshot.id,...snapshot.data()})));
+        else{errors.push(names[index]);console.warn("Gagal membaca konten "+names[index],result.reason);}
+      });
+      renderAdminContent();
+      if(errors.length)body.insertAdjacentHTML("afterbegin",'<tr><td colspan="6" class="table-empty">Sebagian data tidak dapat dibaca: '+escapeHTML(errors.join(", "))+'. Periksa Firestore Rules.</td></tr>');
+      document.getElementById("contentTypeFilter").addEventListener("change",renderAdminContent);
+      document.getElementById("contentSearch").addEventListener("input",renderAdminContent);
     }
 
     function renderAttendance() {
@@ -1400,7 +1448,7 @@
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
       fillClassFilters();
       renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
-      await Promise.all([loadAdminReport(), loadAdminActivity()]);
+      await Promise.all([loadAdminReport(), loadAdminActivity(), loadAdminContent()]);
 
       const handlers = [
         ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
