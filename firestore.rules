@@ -139,7 +139,7 @@ service cloud.firestore {
         );
     }
 
-    function auditStatusAdminValid(uid, statusBaru) {
+    function auditStatusAdminValid(uid, statusLama, statusBaru) {
       return request.resource.data.auditStatusTerakhir is string
         && !exists(
           /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
@@ -156,6 +156,9 @@ service cloud.firestore {
         && getAfter(
           /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
         ).data.targetUid == uid
+        && getAfter(
+          /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+        ).data.statusSebelumnya == statusLama
         && getAfter(
           /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
         ).data.statusBaru == statusBaru
@@ -352,7 +355,21 @@ service cloud.firestore {
           )
           && metadataStatusAdminValid(request.resource.data.statusAkun)
           && request.resource.data.diperbaruiPada == request.time
-          && auditStatusAdminValid(uid, request.resource.data.statusAkun)
+          && auditStatusAdminValid(uid, resource.data.statusAkun, request.resource.data.statusAkun)
+          && (
+            !resource.data.peran.hasAny(['siswa'])
+            || (
+              get(anggotaKelasPath(uid)).data.statusKeanggotaan
+                == resource.data.statusAkun
+              && get(
+                profilAnggotaPath(
+                  getAfter(
+                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
+                  ).data.idProfilAnggota
+                )
+              ).data.statusKeanggotaan == resource.data.statusAkun
+            )
+          )
           && (
             !resource.data.peran.hasAny(['siswa'])
             || (
@@ -929,7 +946,8 @@ service cloud.firestore {
             request.resource.data.statusKeanggotaan
           )
           && metadataStatusAdminValid(request.resource.data.statusKeanggotaan)
-          && auditStatusAdminValid(uid, request.resource.data.statusKeanggotaan)
+          && auditStatusAdminValid(uid, resource.data.statusKeanggotaan, request.resource.data.statusKeanggotaan)
+          && get(profilPath(uid)).data.statusAkun == resource.data.statusKeanggotaan
           && getAfter(profilPath(uid)).data.statusAkun
             == request.resource.data.statusKeanggotaan
           && getAfter(profilPath(uid)).data.statusNonaktif
@@ -1680,8 +1698,13 @@ service cloud.firestore {
           && metadataStatusAdminValid(request.resource.data.statusKeanggotaan)
           && auditStatusAdminValid(
             get(pemetaanProfilPath(idProfil)).data.uid,
+            resource.data.statusKeanggotaan,
             request.resource.data.statusKeanggotaan
           )
+          && get(profilPath(get(pemetaanProfilPath(idProfil)).data.uid))
+            .data.statusAkun == resource.data.statusKeanggotaan
+          && get(anggotaKelasPath(get(pemetaanProfilPath(idProfil)).data.uid))
+            .data.statusKeanggotaan == resource.data.statusKeanggotaan
           && getAfter(
             profilPath(get(pemetaanProfilPath(idProfil)).data.uid)
           ).data.statusAkun == request.resource.data.statusKeanggotaan
