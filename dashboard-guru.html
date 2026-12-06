@@ -664,9 +664,10 @@
       <div class="notice">
         <i class="fa-solid fa-circle-info"></i>
         <p>
-          Beberapa menu masih dalam tahap pengembangan.
-          Dashboard ini belum mengaktifkan seluruh fitur pengelolaan
-          pembelajaran dan data siswa.
+          Menu Guru terhubung ke halaman pengelolaan kelas, materi, tugas,
+          pengumpulan tugas, pengumuman, anggota kelas, absensi, jadwal,
+          riwayat kehadiran, dan profil. Ketersediaan data mengikuti
+          penugasan kelas serta izin Firestore akun yang sedang digunakan.
         </p>
       </div>
 
@@ -724,6 +725,7 @@
     function namaPeran(peran) {
       if (peran.includes("developer_admin")) return "Pengembang";
       if (peran.includes("super_admin")) return "Admin Utama";
+      if (peran.includes("admin")) return "Admin";
       if (peran.includes("guru")) return "Guru";
       return "Pengguna";
     }
@@ -762,7 +764,7 @@
       try {
         const refKelas = collection(db, "sekolah", "utama", "kelas");
         let docs = [];
-        if (peran.includes("developer_admin") || peran.includes("super_admin")) {
+        if (peran.includes("developer_admin") || peran.includes("super_admin") || peran.includes("admin")) {
           const snap = await getDocs(refKelas);
           docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         } else {
@@ -975,10 +977,11 @@
         const guruBiasa = peran.includes("guru");
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
+        const admin = peran.includes("admin");
 
         const bolehMasuk =
           akunAktif &&
-          (guruBiasa || pengembang || adminUtama);
+          (guruBiasa || pengembang || adminUtama || admin);
 
         if (!bolehMasuk) {
           tampilkanError(
