@@ -325,7 +325,7 @@ async function bindRecordActions(containerId,kind,reload){
     await deleteDoc(ref);
    const deleteTypes={materi:"materi_dihapus",tugas:"tugas_dihapus",jadwalPelajaran:"jadwal_dihapus",pengumuman:"pengumuman_dihapus",pengumpulanTugas:"folder_pengumpulan_dihapus"};
    const audit=await auditActivity(deleteTypes[collectionName]||"materi_dihapus","Menghapus "+collectionName,snap.data().judulMateri||snap.data().judulTugas||snap.data().Judul_pengumuman||snap.data().judulFolder||snap.data().namaMataPelajaran||"Data kelas","Dokumen "+collectionName+" dihapus dari Firestore.");
-   show(audit.ok?(collectionName==="jadwalPelajaran"?"Jadwal berhasil dihapus dari Firestore.":"Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada."):"Data terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),"success");
+   show(audit.ok?(collectionName==="jadwalPelajaran"?"Jadwal berhasil dihapus dari Firestore dan dicatat di riwayat.":"Catatan berhasil dihapus dari Firestore dan dicatat di riwayat. File Google Drive tetap ada."):"Data terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
    await reload();
    }catch(err){show("Gagal menghapus: "+(err.code||err.message),"error");action.disabled=false;}
   }
