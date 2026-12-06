@@ -1289,7 +1289,7 @@ service cloud.firestore {
             'idAudit', 'jenisAktivitas', 'aktivitas',
             'pelakuUid', 'targetUid', 'targetNama', 'targetPeran',
             'idKelas', 'idProfilAnggota', 'statusSebelumnya',
-            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada'
+            'statusBaru', 'alasan', 'durasiHari', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.keys().hasOnly([
             'idAudit', 'jenisAktivitas', 'aktivitas',
@@ -1310,6 +1310,8 @@ service cloud.firestore {
           && request.resource.data.alasan.size() >= 5
           && request.resource.data.alasan.size() <= 500
           && request.resource.data.dibuatPada == request.time
+          && request.resource.data.hapusPada is timestamp
+          && request.resource.data.hapusPada > request.time
           && (
             (
               request.resource.data.targetPeran == 'siswa'
@@ -1360,7 +1362,7 @@ service cloud.firestore {
           (punyaPeran(['admin']) || punyaPeran(['guru']))
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
-            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada'
+            'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.keys().hasOnly([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
@@ -1375,6 +1377,8 @@ service cloud.firestore {
           && request.resource.data.idKelas is string
           && request.resource.data.keterangan is string
           && request.resource.data.dibuatPada == request.time
+          && request.resource.data.hapusPada is timestamp
+          && request.resource.data.hapusPada > request.time
           && exists(
             /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
           )
@@ -1402,7 +1406,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
             'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
-            'keterangan', 'statusBaru', 'dibuatPada'
+            'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
           ])
           && request.resource.data.keys().hasOnly([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
@@ -1418,6 +1422,8 @@ service cloud.firestore {
           && request.resource.data.keterangan is string
           && request.resource.data.statusBaru is string
           && request.resource.data.dibuatPada == request.time
+          && request.resource.data.hapusPada is timestamp
+          && request.resource.data.hapusPada > request.time
           && request.resource.data.jenisAktivitas in [
             'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus',
             'siswa_disetujui', 'siswa_ditolak',
