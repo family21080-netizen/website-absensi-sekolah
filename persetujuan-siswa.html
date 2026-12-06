@@ -801,19 +801,24 @@
           throw new Error("ID kelas pengajuan berubah.");
         }
 
-        // Jika kunci tersedia, pastikan benar-benar milik siswa ini.
-        // Pengajuan lama tanpa kunci tetap dapat diproses.
-        if (lockSnap.exists()) {
-          const lock = lockSnap.data();
+        // Setiap pengajuan yang disetujui wajib memiliki kunci nomor.
+        // Pengajuan lama tanpa kunci harus direkonsiliasi terlebih dahulu,
+        // bukan disetujui dengan melewati perlindungan nomor ganda.
+        if (!lockSnap.exists()) {
+          throw new Error(
+            "Kunci nomor absen belum tersedia. Pengajuan lama perlu diperiksa Pengelola sebelum disetujui."
+          );
+        }
 
-          if (
-            lock.uid !== id ||
-            lock.idKelas !== item.idKelas ||
-            Number(lock.nomorAbsen) !== number ||
-            lock.statusKunci !== "terkunci"
-          ) {
-            throw new Error("Kunci nomor absen tidak cocok.");
-          }
+        const lock = lockSnap.data();
+
+        if (
+          lock.uid !== id ||
+          lock.idKelas !== item.idKelas ||
+          Number(lock.nomorAbsen) !== number ||
+          lock.statusKunci !== "terkunci"
+        ) {
+          throw new Error("Kunci nomor absen tidak cocok atau bukan milik siswa ini.");
         }
 
         // Ubah status pengajuan.
@@ -973,22 +978,29 @@
         const classData = classSnap.data();
         const terisi = Number(classData.jumlahTerisi || 0);
 
-        // Pastikan kunci yang akan dilepas memang milik siswa ini.
-        if (lockSnap.exists()) {
-          const lock = lockSnap.data();
-
-          if (
-            lock.uid !== item.id ||
-            lock.idKelas !== item.idKelas ||
-            Number(lock.nomorAbsen) !== number
-          ) {
-            throw new Error(
-              "Kunci nomor absen bukan milik pengajuan ini."
-            );
-          }
-
-          transaction.delete(lockRef);
+        // Penolakan hanya boleh dilanjutkan jika kunci nomor benar-benar
+        // ada dan cocok. Ini mencegah jumlah terisi berkurang sementara
+        // nomor siswa lain atau data pengajuan tetap tidak konsisten.
+        if (!lockSnap.exists()) {
+          throw new Error(
+            "Kunci nomor absen tidak ditemukan. Pengajuan lama perlu diperiksa Pengelola."
+          );
         }
+
+        const lock = lockSnap.data();
+
+        if (
+          lock.uid !== item.id ||
+          lock.idKelas !== item.idKelas ||
+          Number(lock.nomorAbsen) !== number ||
+          lock.statusKunci !== "terkunci"
+        ) {
+          throw new Error(
+            "Kunci nomor absen bukan milik pengajuan ini atau statusnya tidak valid."
+          );
+        }
+
+        transaction.delete(lockRef);
 
         transaction.update(applicationRef, {
           statusPengajuan: "ditolak",
