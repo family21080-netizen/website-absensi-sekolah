@@ -1484,6 +1484,13 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas in [
+                'materi_dihapus', 'tugas_dihapus',
+                'jadwal_dihapus', 'pengumuman_dihapus'
+              ]
+              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+            )
+            || (
+              request.resource.data.jenisAktivitas in [
                 'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus'
               ]
               && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
