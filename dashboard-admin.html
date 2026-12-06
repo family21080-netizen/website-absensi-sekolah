@@ -769,6 +769,7 @@
         <a href="./persetujuan-siswa.html" class="nav-link"><i class="fa-solid fa-user-check"></i><span>Persetujuan Siswa</span></a>
         <a href="#adminPengguna" class="nav-link"><i class="fa-solid fa-users-gear"></i><span>Kelola Pengguna</span></a>
         <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Kelola Kelas</span></a>
+        <a href="#adminKelas" class="nav-link"><i class="fa-solid fa-school"></i><span>Data Seluruh Kelas</span></a>
         <a href="#adminGuru" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Data Guru</span></a>
         <a href="#adminSiswa" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
         <a href="#adminAbsensi" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Data Absensi</span></a>
@@ -828,7 +829,7 @@
         <div class="welcome-icon"><i class="fa-solid fa-chart-line"></i></div>
       </section>
 
-      <div class="section-heading"><div><h3>Ringkasan Sekolah</h3><p>Angka akan diisi dari Firestore pada Tahap 2</p></div></div>
+      <div class="section-heading"><div><h3>Ringkasan Sekolah</h3><p>Ringkasan dibaca langsung dari Firestore</p></div></div>
       <section class="stats-grid">
         <div class="stat-card"><div class="stat-top"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><span class="stat-tag">Pengguna</span></div><h2 id="statUsers">—</h2><p>Total akun aktif sekolah</p></div>
         <div class="stat-card"><div class="stat-top"><div class="stat-icon green"><i class="fa-solid fa-calendar-check"></i></div><span class="stat-tag">Kehadiran</span></div><h2 id="statAttendance">—</h2><p>Catatan absensi hari ini</p></div>
@@ -850,7 +851,7 @@
         </div>
       </section>
 
-      <div class="section-heading"><div><h3>Pengelolaan Sekolah</h3><p>Rancangan modul dan tabel untuk seluruh data sekolah</p></div></div>
+      <div class="section-heading"><div><h3>Pengelolaan Sekolah</h3><p>Data pengguna, kelas, dan absensi terhubung dalam mode baca</p></div></div>
 
       <section class="admin-workspace">
         <article class="panel admin-module" id="adminPengguna">
@@ -862,7 +863,7 @@
         </article>
 
         <article class="panel admin-module" id="adminGuru">
-          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Guru</h3>
           <p>Melihat seluruh guru, kelas yang diampu, dan status akun. Admin hanya boleh menonaktifkan guru sementara; penonaktifan permanen dan persetujuan akun guru hanya untuk Pengelola.</p>
           <div class="toolbar"><input id="searchTeachers" type="search" placeholder="Cari nama atau email guru" aria-label="Cari guru"><select id="filterTeacherClass" aria-label="Filter kelas guru"><option value="semua">Semua kelas</option></select><select id="filterTeacherStatus" aria-label="Filter status guru"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
@@ -871,7 +872,7 @@
         </article>
 
         <article class="panel admin-module" id="adminSiswa">
-          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Siswa</h3>
           <p>Melihat seluruh siswa dari semua kelas, nomor absen, status keanggotaan, dan status akun.</p>
           <div class="toolbar"><input id="searchStudents" type="search" placeholder="Cari nama atau nomor absen" aria-label="Cari siswa"><select id="filterStudentClass" aria-label="Filter kelas siswa"><option value="semua">Semua kelas</option></select><select id="filterStudentStatus" aria-label="Filter status siswa"><option value="semua">Semua status akun</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
@@ -888,7 +889,7 @@
         </article>
 
         <article class="panel admin-module" id="adminAbsensi">
-          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Tahap 1 · Tampilan</span></div>
+          <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Absensi Seluruh Sekolah</h3>
           <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
           <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
