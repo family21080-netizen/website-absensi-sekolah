@@ -183,6 +183,74 @@ if (sidebar) {
       profile = await getProfilSesi(user) || {};
     } catch (error) { console.warn("Profil sidebar tidak dapat dimuat:", error); }
 
+
+    // Navigasi terpusat: isi menu ditentukan oleh peran dari profil akun.
+    const normalisasiPeran = value => (Array.isArray(value) ? value : (typeof value === "string" ? [value] : []))
+      .filter(item => typeof item === "string").map(item => item.trim().toLowerCase()).filter(Boolean);
+    const roleValues = normalisasiPeran(profile.peran);
+    const activeRole = roleValues.includes("developer_admin") ? "developer_admin"
+      : roleValues.includes("super_admin") ? "super_admin" : roleValues.includes("admin") ? "admin"
+      : roleValues.includes("guru") ? "guru" : roleValues.includes("siswa") ? "siswa" : "";
+    const menuAdmin = [
+      ["Dashboard","dashboard-admin.html","fa-house"],["Persetujuan Siswa","persetujuan-siswa.html","fa-user-check"],
+      ["Kelola Pengguna","admin-pengguna.html","fa-users-gear"],["Kelola Kelas","kelola-kelas.html","fa-door-open"],
+      ["Data Seluruh Kelas","data-kelas-admin.html","fa-school"],["Data Guru","data-guru-admin.html","fa-chalkboard-user"],
+      ["Data Siswa","data-siswa-admin.html","fa-user-graduate"],["Data Absensi","data-absensi-admin.html","fa-calendar-check"],
+      ["Laporan Sekolah","laporan-sekolah-admin.html","fa-chart-column"],["Riwayat Aktivitas","riwayat-aktivitas-admin.html","fa-clock-rotate-left"],
+      ["Pengaturan Sistem","pengaturan-admin.html","fa-sliders"]
+    ];
+    const menuPengelola = [
+      ["Dashboard Pengelola","dashboard-pengelola.html","fa-gauge-high"],["Persetujuan Guru","persetujuan-guru.html","fa-user-check"],
+      ["Penugasan Guru","penugasan-guru.html","fa-chalkboard-user"],["Persetujuan Siswa","persetujuan-siswa.html","fa-user-graduate"],
+      ["Sinkronisasi Anggota","sinkronisasi-anggota.html","fa-arrows-rotate"],["Buat Kode Undangan","buat-undangan.html","fa-ticket"]
+    ];
+    const menuGuru = [
+      ["Dashboard","dashboard-guru.html","fa-house"],["Ruang Kelas","ruang-kelas-guru.html","fa-door-open"],
+      ["Manajemen Kelas","kelola-kelas.html","fa-users"],["Kelola Materi","kelola-materi.html","fa-book-open"],
+      ["Tugas","tugas-guru.html","fa-file-pen"],["Materi","materi-guru.html","fa-book"],
+      ["Pengumpulan Tugas","pengumpulan-guru.html","fa-folder-open"],["Pengumuman","pengumuman-guru.html","fa-bullhorn"],
+      ["Anggota Kelas","anggota-guru.html","fa-users"],["Absensi","absensi-guru.html","fa-calendar-check"],
+      ["Jadwal Pelajaran","jadwal-guru.html","fa-calendar-days"],["Riwayat","riwayat-guru.html","fa-clock-rotate-left"]
+    ];
+    const menuSiswa = [
+      ["Dashboard","dashboard-siswa.html","fa-house"],["Ruang Kelas","ruang-kelas.html","fa-door-open"],
+      ["Absensi Saya","absensi-saya.html","fa-calendar-check"],["Jadwal Pelajaran","jadwal-pelajaran.html","fa-calendar-days"],
+      ["Materi Pelajaran","materi-pelajaran.html","fa-book-open"],["Tugas Saya","tugas-saya.html","fa-file-pen"],
+      ["Pengumpulan Tugas","pengumpulan-tugas.html","fa-folder-open"],["Pengumuman Kelas","pengumuman-siswa.html","fa-bullhorn"],
+      ["Anggota Kelas","anggota-kelas.html","fa-users"],["Riwayat Kehadiran","riwayat-kehadiran.html","fa-clock-rotate-left"]
+    ];
+    const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "profil-siswa.html" : "profil-admin.html";
+    const manager = activeRole === "developer_admin" || activeRole === "super_admin";
+    let groups = [];
+    if (manager) groups = [
+      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin],
+      ["AKSES PENGUJIAN",[["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]]]
+    ];
+    else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
+    else if (activeRole === "guru") groups = [["MENU GURU",menuGuru]];
+    else if (activeRole === "siswa") groups = [["MENU SISWA",menuSiswa]];
+    const currentFile = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const makeLink = ([label,file,icon]) => {
+      const active = currentFile === file.toLowerCase();
+      return '<a href="./' + file + '" class="nav-link' + (active ? ' active' : '') + '"' +
+        (active ? ' aria-current="page"' : '') + '><i class="fa-solid ' + icon + '"></i><span>' + label + '</span></a>';
+    };
+    sidebar.querySelector("#roleNavigation")?.remove();
+    sidebar.querySelectorAll(".nav-label,.nav-title,nav").forEach(node => node.remove());
+    sidebar.querySelectorAll(":scope > a.nav-link").forEach(node => node.remove());
+    const navigation = document.createElement("div");
+    navigation.id = "roleNavigation";
+    navigation.className = "role-navigation";
+    navigation.innerHTML = groups.map(([heading,items]) =>
+      '<div class="nav-label">' + heading + '</div><nav class="nav-menu">' + items.map(makeLink).join("") + '</nav>'
+    ).join("") + (activeRole
+      ? '<div class="nav-label">AKUN</div><nav class="nav-menu">' + makeLink(["Profil Saya",profilePage,"fa-user"]) + '</nav>'
+      : '<div class="nav-label">AKUN</div><p class="nav-link">Peran akun belum dikenali.</p>');
+    const brand = sidebar.querySelector(".brand");
+    if (brand) brand.insertAdjacentElement("afterend",navigation);
+    else sidebar.insertBefore(navigation,sidebar.firstChild);
+    sidebar.dataset.activeRole = activeRole || "unknown";
+
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
     const roles = Array.isArray(profile.peran) ? profile.peran : (typeof profile.peran === "string" ? [profile.peran] : []);
     const roleLabels = {developer_admin:"Pengembang",super_admin:"Admin Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
