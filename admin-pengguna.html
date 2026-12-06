@@ -1423,15 +1423,15 @@
       const filter=document.getElementById("activityFilter").value;
       const rows=adminActivities.filter(x=>{
         const type=String(x.jenisAktivitas||x.aktivitas||x.tindakan||"").toLowerCase();
-        const text=[x.namaPelaku,x.pelakuNama,x.namaPengguna,x.aktivitas,x.jenisAktivitas,x.tindakan,x.targetNama,x.namaTarget,x.targetUid,x.keterangan,x.alasan].some(v=>String(v||"").toLowerCase().includes(keyword));
-        const match=filter==="semua"||(filter==="persetujuan"&&type.includes("setuju"))||(filter==="status"&&(type.includes("status")||type.includes("nonaktif")))||(filter==="absensi"&&type.includes("absen"));
+        const text=[x.namaPelaku,x.pelakuNama,x.namaPengguna,x.pelakuUid,x.targetPeran,x.statusSebelumnya,x.statusBaru,x.aktivitas,x.jenisAktivitas,x.tindakan,x.targetNama,x.namaTarget,x.targetUid,x.keterangan,x.alasan].some(v=>String(v||"").toLowerCase().includes(keyword));
+        const match=filter==="semua"||(filter==="persetujuan"&&type.includes("setuju"))||(filter==="status"&&(type.includes("status")||type.includes("nonaktif")||type.includes("pengaktifan")))||(filter==="absensi"&&type.includes("absen"));
         return text&&match;
       });
       body.innerHTML=rows.length?rows.map(x=>{
-        const actor=x.namaPelaku||x.pelakuNama||x.namaPengguna||x.dibuatOleh||"—";
+        const actor=x.namaPelaku||x.pelakuNama||x.namaPengguna||userName(x.pelakuUid)||x.pelakuUid||"—";
         const activity=x.aktivitas||x.jenisAktivitas||x.tindakan||"Aktivitas";
         const target=x.targetNama||x.namaTarget||x.targetUid||x.uidTarget||"—";
-        const detail=x.keterangan||x.alasan||x.detail||"—";
+        const detail=x.keterangan||x.alasan||x.detail||((x.statusSebelumnya||x.statusBaru)?String(x.statusSebelumnya||"—")+" → "+String(x.statusBaru||"—")+" · "+String(x.durasiHari?x.durasiHari+" hari":"tanpa batas"):"—");
         return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td></tr>';
       }).join(""):'<tr><td colspan="5" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
     }
