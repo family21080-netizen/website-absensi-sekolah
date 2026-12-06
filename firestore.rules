@@ -278,7 +278,7 @@ service cloud.firestore {
           || punyaPeran(['admin'])
         );
 
-      allow list: if pengelolaUtama() || punyaPeran(['admin']);
+      allow list: if pengelolaUtama();
 
       allow create: if pengelolaUtama()
 
@@ -1026,7 +1026,7 @@ service cloud.firestore {
           )
         );
 
-      allow list: if pengelolaUtama();
+      allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
       allow create: if emailTerverifikasi()
         && request.resource.data.uid == request.auth.uid
