@@ -1330,7 +1330,8 @@ service cloud.firestore {
     match /riwayatAktivitas/{id} {
       allow read: if pengelolaUtama() || punyaPeran(['admin']);
       allow create: if validStatusAuditCreate(id);
-      allow update, delete: if pengelolaUtama();
+      // Audit bersifat append-only; tidak boleh diubah atau dihapus.
+      allow update, delete: if false;
     }
 
     // ==========================================
