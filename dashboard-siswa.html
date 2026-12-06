@@ -1205,20 +1205,28 @@
       const tanggal = tanggalLokalISO();
       try {
         // Gunakan query milik siswa, bukan getDoc berdasarkan ID yang mungkin belum ada.
-        // Query ini memastikan hasil hanya berasal dari kelas, UID, dan tanggal siswa aktif.
-        const snap = await getDocs(query(
-          collection(db, "absensi"),
-          where("idKelas", "==", idKelas),
-          where("uidSiswa", "==", user.uid),
-          where("tanggal", "==", tanggal)
-        ));
-        if (snap.empty) {
+        // Coba nama field UID baru dan format lama yang masih didukung Firestore Rules.
+        let dokumenAbsensi = null;
+        for (const fieldUid of ["uidSiswa", "idSiswa", "siswaUid", "uid"]) {
+          const snap = await getDocs(query(
+            collection(db, "absensi"),
+            where("idKelas", "==", idKelas),
+            where(fieldUid, "==", user.uid),
+            where("tanggal", "==", tanggal)
+          ));
+          if (!snap.empty) {
+            dokumenAbsensi = snap.docs[0];
+            break;
+          }
+        }
+
+        if (!dokumenAbsensi) {
           nilai.textContent = "Belum diisi";
           catatan.textContent = "Guru belum mencatat kehadiran hari ini.";
           return;
         }
 
-        const data = snap.docs[0].data();
+        const data = dokumenAbsensi.data();
         const status = String(data.statusKehadiran || "").trim();
         const statusNormal = status.toLowerCase();
         const label = ({
