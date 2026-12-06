@@ -220,6 +220,8 @@ service cloud.firestore {
           == request.resource.data.statusKeanggotaan
         && getAfter(profilPath(uid)).data.auditStatusTerakhir
           == request.resource.data.auditStatusTerakhir
+        && getAfter(profilPath(uid)).data.statusNonaktif
+          == request.resource.data.statusNonaktif
         && existsAfter(
           /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
         )
@@ -261,6 +263,10 @@ service cloud.firestore {
           .data.statusAkun == request.resource.data.statusKeanggotaan
         && getAfter(profilPath(get(pemetaanProfilPath(idProfil)).data.uid))
           .data.auditStatusTerakhir == request.resource.data.auditStatusTerakhir
+        && getAfter(profilPath(get(pemetaanProfilPath(idProfil)).data.uid))
+          .data.statusNonaktif == request.resource.data.statusNonaktif
+        && getAfter(anggotaKelasPath(get(pemetaanProfilPath(idProfil)).data.uid))
+          .data.statusNonaktif == request.resource.data.statusNonaktif
         && existsAfter(
           /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
         )
@@ -329,6 +335,8 @@ service cloud.firestore {
           audit.targetPeran != 'siswa'
           || (
             audit.idProfilAnggota is string
+            && exists(pemetaanProfilPath(audit.idProfilAnggota))
+            && get(pemetaanProfilPath(audit.idProfilAnggota)).data.uid == uid
             && existsAfter(anggotaKelasPath(uid))
             && getAfter(anggotaKelasPath(uid)).data.statusKeanggotaan == audit.statusBaru
             && getAfter(anggotaKelasPath(uid)).data.auditStatusTerakhir == id
