@@ -383,6 +383,7 @@ th {color:var(--muted);font-weight:bold}
 <script type="module">
 import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
+import { catatAktivitas } from "./js/activity-log.js";
 import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 
 import {
@@ -420,6 +421,14 @@ function showMessage(text, type = "error") {
 function clearMessage() {
   $("message").className = "message";
   $("message").textContent = "";
+}
+async function auditClass(type,action,item,detail="",status="") {
+  return await catatAktivitas(db,currentUser,{
+    jenisAktivitas:type,aktivitas:action,
+    namaPelaku:currentUser?.displayName||currentUser?.email||"Pengguna",
+    targetNama:item?.namaKelas||"Kelas",targetUid:"",
+    idKelas:item?.id||"",keterangan:detail,statusBaru:status
+  });
 }
 
 function safeText(value) {
@@ -614,8 +623,8 @@ $("classForm").addEventListener("submit", async event => {
         kapasitasSiswa,
         diperbaruiPada: serverTimestamp()
       });
-
-      showMessage("Perubahan kelas berhasil disimpan.", "success");
+      const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
+      showMessage(audit.ok?"Perubahan kelas berhasil disimpan dan dicatat di riwayat.":"Kelas diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
       cancelEdit();
 
     } else {
@@ -1047,8 +1056,9 @@ async function hapusKelas(id, button) {
     }
 
     await deleteDoc(doc(kelasRef, id));
+    const audit=await auditClass("kelas_dihapus","Menghapus kelas",item,"Kelas kosong dihapus dari Firestore.");
     if (editId === id) cancelEdit();
-    showMessage("Kelas " + label + " berhasil dihapus.", "success");
+    showMessage(audit.ok?"Kelas " + label + " berhasil dihapus dan dicatat di riwayat.":"Kelas terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
     await loadClasses();
   } catch (error) {
     console.error(error);
@@ -1075,8 +1085,8 @@ async function toggleStatus(id) {
       statusKelas: nextStatus,
       diperbaruiPada: serverTimestamp()
     });
-
-    showMessage("Status kelas berhasil diperbarui.", "success");
+    const audit=await auditClass("kelas_status_diubah","Mengubah status kelas",item,"Status kelas diubah dari "+item.statusKelas+" menjadi "+nextStatus+".",nextStatus);
+    showMessage(audit.ok?"Status kelas berhasil diperbarui dan dicatat di riwayat.":"Status kelas berubah, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
     await loadClasses();
 
   } catch (error) {
