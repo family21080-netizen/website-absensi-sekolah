@@ -1034,6 +1034,7 @@ service cloud.firestore {
         && request.resource.data.nomorAbsen is int
         && request.resource.data.nomorAbsen > 0
         && string(request.resource.data.nomorAbsen) == nomorAbsen
+        && request.resource.data.statusKunci == 'terkunci'
         && request.resource.data.dibuatPada == request.time
         && existsAfter(pengajuanSiswaPath(request.auth.uid))
         && getAfter(pengajuanSiswaPath(request.auth.uid)).data.uid
