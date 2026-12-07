@@ -1780,7 +1780,9 @@ function positionRecordMenu(menu) {
       document.getElementById("statUsers").textContent = String(adminData.users.filter(item => item.statusAkun === "aktif").length);
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
       fillClassFilters();
-      renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
+      if (results[0].status === "fulfilled") { renderUsers(); renderTeachers(); renderStudents(); }
+      if (results[1].status === "fulfilled") renderClasses();
+      if (results[2].status === "fulfilled") renderAttendance();
       await Promise.all([loadAdminReport(), loadAdminActivity(), loadAdminContent(), loadAdminLeaveRequests()]);
 
       const handlers = [
