@@ -678,7 +678,13 @@
         font-size: 20px;
       }
     }
-  </style>
+  
+    body.modal-open { overflow: hidden; }
+    .modal { padding: 12px; }
+    .modal-box { width: min(480px, calc(100vw - 24px)); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+    .modal-header { position: sticky; top: -23px; z-index: 2; padding: 4px 0 12px; background: #fff; }
+    @media(max-width:520px) { .modal-box { padding: 17px; border-radius: 12px; } .modal-header { top: -17px; } }
+</style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 
@@ -946,11 +952,25 @@
 
   function closeModal(id) {
     document.getElementById(id).classList.remove("show");
+    const anyOpen = [...document.querySelectorAll(".modal")].some(modal => modal.classList.contains("show"));
+    if (!anyOpen) document.body.classList.remove("modal-open");
   }
 
   function openModal(id) {
     document.getElementById(id).classList.add("show");
+    document.body.classList.add("modal-open");
   }
+
+  document.querySelectorAll(".modal").forEach(modal => {
+    modal.addEventListener("click", event => {
+      if (event.target === modal) closeModal(modal.id);
+    });
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".modal.show").forEach(modal => closeModal(modal.id));
+  });
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
