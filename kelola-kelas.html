@@ -157,12 +157,12 @@ thead th:last-child,tbody td:last-child {min-width:240px}
   display:inline-flex!important;
   align-items:center;
   justify-content:center;
-  flex:0 0 38px;
-  width:38px;
-  min-width:38px;
+  flex:0 0 36px;
+  width:36px;
+  min-width:36px;
   height:36px;
   min-height:36px;
-  padding:8px;
+  padding:0;
   visibility:visible!important;
   opacity:1!important;
   font-size:22px;
@@ -980,6 +980,11 @@ $("closeClassAction").addEventListener("click", tutupPanelKelas);
 $("cancelClassAction").addEventListener("click", tutupPanelKelas);
 $("classActionOverlay").addEventListener("click", event => {
   if (event.target === $("classActionOverlay")) tutupPanelKelas();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  if ($("classActionOverlay").classList.contains("open")) tutupPanelKelas();
+  if ($("classInfoOverlay").classList.contains("open")) tutupInfoKelas();
 });
 $("panelRenameClass").addEventListener("click", () => {
   const id = $("panelRenameClass").dataset.classId;
