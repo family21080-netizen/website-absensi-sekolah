@@ -997,7 +997,7 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><div><span class="stat-icon blue"><i class="fa-solid fa-users-gear"></i></span></div><span class="module-status">Firestore · Status terbatas</span></div>
           <h3>Kelola Pengguna</h3>
           <p>Melihat akun seluruh sekolah, peran, status, dan informasi identitas. Admin tidak dapat mengubah peran Pengelola.</p>
-          <div class="toolbar"><input id="searchUsers" type="search" placeholder="Cari nama atau email pengguna" aria-label="Cari pengguna"><select id="filterUsersRole" aria-label="Filter peran"><option value="semua">Semua peran</option><option value="guru">Guru</option><option value="siswa">Siswa</option><option value="admin">Admin</option></select><select id="filterUsersStatus" aria-label="Filter status"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="toolbar"><input id="searchUsers" type="search" placeholder="Cari nama atau email pengguna" aria-label="Cari pengguna"><select id="filterUsersRole" aria-label="Filter peran"><option value="semua">Semua peran</option><option value="guru">Guru</option><option value="siswa">Siswa</option><option value="admin">Admin</option></select><select id="filterUsersStatus" aria-label="Filter status"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select><button class="btn-muted" type="button" id="exportUsersBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
           <div class="table-wrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status akun</th><th>Aksi</th></tr></thead><tbody id="usersTable"><tr><td colspan="5" class="table-empty">Menghubungkan data pengguna...</td></tr></tbody></table></div>
         </article>
 
@@ -1005,7 +1005,7 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><span class="stat-icon purple"><i class="fa-solid fa-chalkboard-user"></i></span><span class="module-status">Firestore · Status terbatas</span></div>
           <h3>Data Guru</h3>
           <p>Melihat seluruh guru, kelas yang diampu, dan status akun. Admin hanya boleh menonaktifkan guru sementara; penonaktifan permanen dan persetujuan akun guru hanya untuk Pengelola.</p>
-          <div class="toolbar"><input id="searchTeachers" type="search" placeholder="Cari nama atau email guru" aria-label="Cari guru"><select id="filterTeacherClass" aria-label="Filter kelas guru"><option value="semua">Semua kelas</option></select><select id="filterTeacherStatus" aria-label="Filter status guru"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="toolbar"><input id="searchTeachers" type="search" placeholder="Cari nama atau email guru" aria-label="Cari guru"><select id="filterTeacherClass" aria-label="Filter kelas guru"><option value="semua">Semua kelas</option></select><select id="filterTeacherStatus" aria-label="Filter status guru"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select><button class="btn-muted" type="button" id="exportTeachersBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
           <div class="table-wrap"><table><thead><tr><th>Nama Guru</th><th>Email</th><th>Kelas Diampu</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="teachersTable"><tr><td colspan="5" class="table-empty">Menghubungkan data guru...</td></tr></tbody></table></div>
           <div class="notice module-notice"><i class="fa-solid fa-shield-halved"></i><p>Penonaktifan sementara wajib menyertakan alasan dan masa berlaku. Admin tidak mendapat tombol penonaktifan permanen guru.</p></div>
         </article>
@@ -1014,7 +1014,7 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user-graduate"></i></span><span class="module-status">Firestore · Status terbatas</span></div>
           <h3>Data Siswa</h3>
           <p>Melihat seluruh siswa dari semua kelas, nomor absen, status keanggotaan, dan status akun.</p>
-          <div class="toolbar"><input id="searchStudents" type="search" placeholder="Cari nama atau nomor absen" aria-label="Cari siswa"><select id="filterStudentClass" aria-label="Filter kelas siswa"><option value="semua">Semua kelas</option></select><select id="filterStudentStatus" aria-label="Filter status siswa"><option value="semua">Semua status akun</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select></div>
+          <div class="toolbar"><input id="searchStudents" type="search" placeholder="Cari nama atau nomor absen" aria-label="Cari siswa"><select id="filterStudentClass" aria-label="Filter kelas siswa"><option value="semua">Semua kelas</option></select><select id="filterStudentStatus" aria-label="Filter status siswa"><option value="semua">Semua status akun</option><option value="aktif">Aktif</option><option value="nonaktif_sementara">Nonaktif sementara</option><option value="nonaktif_permanen">Nonaktif permanen</option></select><button class="btn-muted" type="button" id="exportStudentsBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
           <div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>No. Absen</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="studentsTable"><tr><td colspan="5" class="table-empty">Menghubungkan data siswa...</td></tr></tbody></table></div>
           <div class="notice module-notice"><i class="fa-solid fa-circle-info"></i><p>Admin dapat menonaktifkan siswa sementara atau permanen, mengaktifkan kembali akun sesuai ketentuan, dan wajib mencatat alasan setiap penonaktifan.</p></div>
         </article>
@@ -1023,7 +1023,7 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-school"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Seluruh Kelas</h3>
           <p>Daftar kelas, wali/pengampu, kapasitas, jumlah siswa, dan status kelas.</p>
-          <div class="toolbar"><input id="searchClasses" type="search" placeholder="Cari nama kelas" aria-label="Cari kelas"><select id="filterClassStatus" aria-label="Filter status kelas"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
+          <div class="toolbar"><input id="searchClasses" type="search" placeholder="Cari nama kelas" aria-label="Cari kelas"><select id="filterClassStatus" aria-label="Filter status kelas"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select><button class="btn-muted" type="button" id="exportClassesBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
           <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="classesTable"><tr><td colspan="6" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
         </article>
 
@@ -1031,7 +1031,7 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Absensi Seluruh Sekolah</h3>
           <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
-          <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
+          <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select><button class="btn-muted" type="button" id="exportAttendanceBtn"><i class="fa-solid fa-file-csv"></i> Ekspor CSV</button></div>
           <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th><th>Aksi</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="6" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
         </article>
 
@@ -1405,6 +1405,84 @@ function positionRecordMenu(menu) {
       if(uid)handleAdminStatusAction(uid);
     });
 
+    function exportCSV(filename, headers, rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        alert("Tidak ada data untuk diekspor.");
+        return;
+      }
+      const csvRows = [headers, ...rows];
+      const csv = "\\uFEFF" + csvRows.map(row =>
+        row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
+      ).join("\\r\\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function bindAdminExports() {
+      const bind = (id, handler) => {
+        const button = document.getElementById(id);
+        if (button && button.dataset.bound !== "1") {
+          button.dataset.bound = "1";
+          button.addEventListener("click", handler);
+        }
+      };
+      bind("exportUsersBtn", () => {
+        const keyword = document.getElementById("searchUsers").value.trim().toLowerCase();
+        const role = document.getElementById("filterUsersRole").value;
+        const status = document.getElementById("filterUsersStatus").value;
+        const rows = adminData.users.filter(item =>
+          [item.namaLengkap,item.email,item.id].some(v => String(v || "").toLowerCase().includes(keyword))
+          && (role === "semua" || roleOf(item) === role)
+          && (status === "semua" || String(item.statusAkun || "tidak diketahui").trim().toLowerCase() === status)
+        );
+        exportCSV("data-pengguna-sekolah.csv",["UID","Nama","Email","Peran","Status Akun","Kelas","Nomor Absen"],rows.map(x=>[x.id,x.namaLengkap,x.email,roleOf(x),x.statusAkun,x.idKelas,x.nomorAbsen]));
+      });
+      bind("exportTeachersBtn", () => {
+        const keyword=document.getElementById("searchTeachers").value.trim().toLowerCase();
+        const classId=document.getElementById("filterTeacherClass").value;
+        const status=document.getElementById("filterTeacherStatus").value;
+        const rows=adminData.users.filter(x=>roleOf(x)==="guru").filter(x=>{
+          const classes=adminData.classes.filter(k=>k.guruPengampu===x.id||k.dibuatOleh===x.id);
+          return [x.namaLengkap,x.email].some(v=>String(v||"").toLowerCase().includes(keyword))
+            &&(classId==="semua"||classes.some(k=>k.id===classId))
+            &&(status==="semua"||String(x.statusAkun||"tidak diketahui").trim().toLowerCase()===status);
+        });
+        exportCSV("data-guru-sekolah.csv",["UID","Nama Guru","Email","Kelas Diampu","Status Akun"],rows.map(x=>[x.id,x.namaLengkap,x.email,adminData.classes.filter(k=>k.guruPengampu===x.id||k.dibuatOleh===x.id).map(k=>k.namaKelas||k.id).join("; "),x.statusAkun]));
+      });
+      bind("exportStudentsBtn", () => {
+        const keyword=document.getElementById("searchStudents").value.trim().toLowerCase();
+        const classId=document.getElementById("filterStudentClass").value;
+        const status=document.getElementById("filterStudentStatus").value;
+        const rows=adminData.users.filter(x=>roleOf(x)==="siswa").filter(x=>
+          [x.namaLengkap,x.email,x.nomorAbsen].some(v=>String(v??"").toLowerCase().includes(keyword))
+          &&(classId==="semua"||x.idKelas===classId)
+          &&(status==="semua"||String(x.statusAkun||"tidak diketahui").trim().toLowerCase()===status)
+        );
+        exportCSV("data-siswa-sekolah.csv",["UID","Nama Siswa","Email","Kelas","Nomor Absen","Status Akun"],rows.map(x=>[x.id,x.namaLengkap,x.email,className(x.idKelas),x.nomorAbsen,x.statusAkun]));
+      });
+      bind("exportClassesBtn", () => {
+        const keyword=document.getElementById("searchClasses").value.trim().toLowerCase();
+        const status=document.getElementById("filterClassStatus").value;
+        const rows=adminData.classes.filter(x=>String(x.namaKelas||x.id).toLowerCase().includes(keyword)
+          &&(status==="semua"||String(x.statusKelas||"aktif")===status));
+        exportCSV("data-kelas-sekolah.csv",["ID Kelas","Nama Kelas","Guru Pengampu UID","Jumlah Terisi","Kapasitas","Status"],rows.map(x=>[x.id,x.namaKelas,x.guruPengampu,x.jumlahTerisi,x.kapasitasSiswa,x.statusKelas||"aktif"]));
+      });
+      bind("exportAttendanceBtn", () => {
+        const classId=document.getElementById("filterAttendanceClass").value;
+        const status=document.getElementById("filterAttendanceStatus").value;
+        const rows=adminData.attendance.filter(x=>(classId==="semua"||x.idKelas===classId)
+          &&(status==="semua"||String(x.statusKehadiran||"")===status));
+        exportCSV("data-absensi-"+document.getElementById("attendanceDate").value+".csv",["ID","Tanggal","Nama Siswa","UID Siswa","Kelas","Nomor Absen","Status","Guru"],rows.map(x=>[x.id,x.tanggal,x.namaSiswa,x.uidSiswa,className(x.idKelas),x.nomorAbsen,x.statusKehadiran,x.namaGuru||x.diambilOleh]));
+      });
+    }
+
     function renderUsers() {
       const keyword = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
       const role = document.getElementById("filterUsersRole").value;
@@ -1623,6 +1701,10 @@ function positionRecordMenu(menu) {
       ]);
 
       const labels = ["profil pengguna","data kelas","absensi hari ini","pengajuan siswa"];
+      const showLoadFailure = (id, columns, label, error) => {
+        const target = document.getElementById(id);
+        if (target) target.innerHTML = '<tr><td colspan="' + columns + '" class="table-empty">Gagal memuat ' + escapeHTML(label) + ': ' + escapeHTML(error?.code || error?.message || "kesalahan tidak diketahui") + '. Periksa Firestore Rules dan koneksi.</td></tr>';
+      };
       results.forEach((result,index) => {
         if (result.status === "rejected") console.warn("Gagal membaca "+labels[index], result.reason);
       });
@@ -1631,6 +1713,18 @@ function positionRecordMenu(menu) {
       if (results[1].status === "fulfilled") adminData.classes = results[1].value.docs.map(s => ({ id:s.id, ...s.data() }));
       if (results[2].status === "fulfilled") adminData.attendance = results[2].value.docs.map(s => ({ id:s.id, ...s.data() }));
       if (results[3].status === "fulfilled") document.getElementById("statPending").textContent = String(results[3].value.size);
+      else document.getElementById("statPending").textContent = "—";
+      if (results[0].status === "rejected") {
+        showLoadFailure("usersTable",5,"profil pengguna",results[0].reason);
+        showLoadFailure("teachersTable",5,"data guru",results[0].reason);
+        showLoadFailure("studentsTable",5,"data siswa",results[0].reason);
+      }
+      if (results[1].status === "rejected") showLoadFailure("classesTable",6,"data kelas",results[1].reason);
+      if (results[2].status === "rejected") showLoadFailure("attendanceTable",6,"data absensi",results[2].reason);
+      if (results[3].status === "rejected") {
+        const pending=document.getElementById("statPending");
+        if(pending) pending.title="Gagal membaca pengajuan siswa: "+(results[3].reason?.code||results[3].reason?.message||"unknown");
+      }
 
       document.getElementById("statUsers").textContent = String(adminData.users.filter(item => item.statusAkun === "aktif").length);
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
@@ -1646,6 +1740,7 @@ function positionRecordMenu(menu) {
         ["filterAttendanceClass","change",renderAttendance],["filterAttendanceStatus","change",renderAttendance]
       ];
       handlers.forEach(([id,event,fn]) => document.getElementById(id).addEventListener(event,fn));
+      bindAdminExports();
       dateInput.addEventListener("change", async () => {
         const selected = dateInput.value;
         if (!selected) return;
