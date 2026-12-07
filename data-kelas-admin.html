@@ -1255,7 +1255,7 @@
       });
       document.getElementById("teachersTable").innerHTML = rows.length ? rows.map(item => {
         const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id).map(k => k.namaKelas || k.id);
-        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + recordMenu(item,"pengguna") + '</td></tr>';
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + recordMenu(item,"guru") + '</td></tr>';
       }).join("") : '<tr><td colspan="5" class="table-empty">Data guru tidak ditemukan.</td></tr>';
     }
 
