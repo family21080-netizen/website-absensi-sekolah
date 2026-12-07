@@ -1,10 +1,12 @@
 import { auth, db } from "./firebase.js";
+import { initRecordMenus } from "./record-menu.js";
 import { getProfilSesi } from "./session-akun.js";
 import { catatAktivitas } from "./activity-log.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
+initRecordMenus();
 const page = document.body.dataset.guruPage || "absensi";
 const titles = {
   absensi: ["Absensi Kelas", "Rekap status kehadiran dari catatan Firestore."],
