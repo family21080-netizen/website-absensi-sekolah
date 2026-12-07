@@ -905,6 +905,7 @@ body.record-modal-open { overflow: hidden; }
         <a href="./data-guru-admin.html" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Data Guru</span></a>
         <a href="./data-siswa-admin.html" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Data Siswa</span></a>
         <a href="./data-absensi-admin.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Data Absensi</span></a>
+        <a href="./kelola-materi.html" class="nav-link"><i class="fa-solid fa-cloud-arrow-up"></i><span>Konten &amp; Unggahan</span></a>
         <a href="./laporan-sekolah-admin.html" class="nav-link"><i class="fa-solid fa-chart-column"></i><span>Laporan Sekolah</span></a>
         <a href="./riwayat-aktivitas-admin.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Aktivitas</span></a>
         <a href="./pengaturan-admin.html" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Pengaturan Sistem</span></a>
@@ -975,17 +976,17 @@ body.record-modal-open { overflow: hidden; }
         </div>
         <div class="panel"><div class="panel-header"><h3>Akses Cepat</h3><span>Modul Admin</span></div>
           <div class="quick-links">
-            <a href="./persetujuan-siswa.html" class="quick-link"><i class="fa-solid fa-user-check"></i><strong>Persetujuan Siswa</strong><span>Periksa pendaftaran siswa</span></a>
-            <a href="./kelola-kelas.html" class="quick-link"><i class="fa-solid fa-door-open"></i><strong>Kelola Kelas</strong><span>Data dan status kelas</span></a>
-            <a href="./data-absensi-admin.html" class="quick-link"><i class="fa-solid fa-calendar-check"></i><strong>Data Absensi</strong><span>Pantau kehadiran sekolah</span></a>
-            <a href="./laporan-sekolah-admin.html" class="quick-link"><i class="fa-solid fa-chart-column"></i><strong>Laporan Sekolah</strong><span>Rekap dan ekspor data</span></a>
+            <a href="./persetujuan-siswa.html" class="quick-link"><i class="fa-solid fa-user-check"></i><strong>Persetujuan Siswa</strong><span>Periksa dan proses pendaftaran siswa</span></a>
+            <a href="./admin-pengguna.html" class="quick-link"><i class="fa-solid fa-users-gear"></i><strong>Kelola Pengguna</strong><span>Kelola akun, peran, dan status pengguna</span></a>
+            <a href="./kelola-kelas.html" class="quick-link"><i class="fa-solid fa-door-open"></i><strong>Kelola Kelas</strong><span>Atur kelas dan penugasan pengajar</span></a>
+            <a href="./data-kelas-admin.html" class="quick-link"><i class="fa-solid fa-school"></i><strong>Data Seluruh Kelas</strong><span>Pantau kapasitas dan pengampu kelas</span></a>
+            <a href="./data-guru-admin.html" class="quick-link"><i class="fa-solid fa-chalkboard-user"></i><strong>Data Guru</strong><span>Lihat data guru dan kelas yang diampu</span></a>
+            <a href="./data-siswa-admin.html" class="quick-link"><i class="fa-solid fa-user-graduate"></i><strong>Data Siswa</strong><span>Lihat daftar siswa seluruh kelas</span></a>
+            <a href="./data-absensi-admin.html" class="quick-link"><i class="fa-solid fa-calendar-check"></i><strong>Data Absensi</strong><span>Pantau dan periksa kehadiran sekolah</span></a>
+            <a href="./laporan-sekolah-admin.html" class="quick-link"><i class="fa-solid fa-chart-column"></i><strong>Laporan Sekolah</strong><span>Lihat rekap dan ekspor data</span></a>
             <a href="./kelola-materi.html" class="quick-link"><i class="fa-solid fa-cloud-arrow-up"></i><strong>Konten &amp; Unggahan</strong><span>Kelola materi pembelajaran</span></a>
-<a href="./admin-pengguna.html" class="quick-link"><i class="fa-solid fa-users-gear"></i><strong>Kelola Pengguna</strong><span>Periksa akun dan status pengguna</span></a>
-<a href="./data-guru-admin.html" class="quick-link"><i class="fa-solid fa-chalkboard-user"></i><strong>Data Guru</strong><span>Lihat guru dan kelas yang diampu</span></a>
-<a href="./data-siswa-admin.html" class="quick-link"><i class="fa-solid fa-user-graduate"></i><strong>Data Siswa</strong><span>Lihat daftar siswa seluruh kelas</span></a>
-<a href="./data-kelas-admin.html" class="quick-link"><i class="fa-solid fa-school"></i><strong>Data Seluruh Kelas</strong><span>Pantau kapasitas dan pengampu kelas</span></a>
-<a href="./riwayat-aktivitas-admin.html" class="quick-link"><i class="fa-solid fa-clock-rotate-left"></i><strong>Riwayat Aktivitas</strong><span>Lihat catatan aktivitas admin</span></a>
-<a href="./pengaturan-admin.html" class="quick-link"><i class="fa-solid fa-sliders"></i><strong>Pengaturan Sistem</strong><span>Atur identitas dan tahun ajaran</span></a>
+            <a href="./riwayat-aktivitas-admin.html" class="quick-link"><i class="fa-solid fa-clock-rotate-left"></i><strong>Riwayat Aktivitas</strong><span>Tinjau catatan aktivitas administrasi</span></a>
+            <a href="./pengaturan-admin.html" class="quick-link"><i class="fa-solid fa-sliders"></i><strong>Pengaturan Sistem</strong><span>Atur identitas dan tahun ajaran</span></a>
           </div>
         </div>
       </section>
@@ -1090,7 +1091,7 @@ body.record-modal-open { overflow: hidden; }
         </article>
       </section>
 
-      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Informasi Admin:</strong> Menu titik tiga menyediakan opsi melihat detail dan menyalin ID data. Riwayat audit dipertahankan sebagai catatan perubahan dan tidak dihapus dari halaman ini. Hak akses dan keberhasilan operasi tetap mengikuti Firestore Rules.</p></div>
+      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Pusat Administrasi Sekolah</strong> — Gunakan menu navigasi untuk membuka modul pengelolaan. Ringkasan dan aktivitas ditampilkan berdasarkan data yang berhasil dimuat dari sistem.</p></div>
 
       <footer class="footer">
         Sistem Absensi Sekolah &copy; 2026
