@@ -72,3 +72,66 @@ a{color:var(--g-blue)}
 .record-menu button.danger{color:#bd4545}
 .record-list{display:grid;gap:10px;margin-top:12px}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr;padding:12px}.field.full{grid-column:auto}}
+
+/* Standar menu titik tiga: konsisten, berada di atas konten, dan tidak terpotong area scroll. */
+.record-menu summary,
+.member-menu summary,
+.attendance-menu summary {
+  display: grid;
+  place-items: center;
+  width: 36px !important;
+  min-width: 36px;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--g-line, var(--border, #e7edf5));
+  border-radius: 9px;
+  background: #fff;
+  color: #61738d;
+  cursor: pointer;
+  list-style: none;
+}
+.record-menu summary::-webkit-details-marker,
+.member-menu summary::-webkit-details-marker,
+.attendance-menu summary::-webkit-details-marker { display: none; }
+.record-menu > div,
+.member-menu > div,
+.attendance-menu > div {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: auto !important;
+  z-index: 3000 !important;
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  max-width: calc(100vw - 24px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--g-line, var(--border, #e7edf5));
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(28,53,82,.16);
+}
+.record-menu > div button,
+.member-menu > div button,
+.attendance-menu > div button {
+  width: 100%;
+  min-height: 36px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--g-text, var(--text, #24344d));
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.record-menu > div button:hover,
+.member-menu > div button:hover,
+.attendance-menu > div button:hover { background: #f1f6ff; }
+.record-menu > div button.danger,
+.member-menu > div button.danger,
+.attendance-menu > div button.danger { color: #bd4545; }
