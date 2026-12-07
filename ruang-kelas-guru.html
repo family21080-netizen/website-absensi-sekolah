@@ -168,6 +168,70 @@ a{color:inherit;text-decoration:none}
 @media(max-width:900px){.page{width:calc(100% - 32px)}.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.topbar{height:60px;padding:0 12px}.brand-small{font-size:11px}.user-chip{max-width:135px;font-size:9px;padding:8px}.page{width:calc(100% - 24px)}.breadcrumb{margin:16px 0 12px}.hero{padding:19px;border-radius:14px;min-height:140px}.hero h1{font-size:20px}.hero p{font-size:10px}.hero-icon{width:48px;height:48px;flex-basis:48px;font-size:20px;border-radius:14px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{display:block;padding:10px}.stat-icon{width:30px;height:30px;margin-bottom:8px;font-size:12px}.stat-label{font-size:9px}.stat-value{font-size:16px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;gap:6px}.tab-button{justify-content:flex-start;padding:10px;font-size:10px}.tab-content{padding:13px}.panel-heading{padding:14px}.quick-actions{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr 1fr}.attendance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.record-head{flex-wrap:wrap}.toolbar{align-items:stretch}.filter{flex:1 1 100%}.btn{min-height:38px}}
 @media(max-width:380px){.brand-small span{display:none}.user-chip{max-width:118px}.hero-icon{display:none}.stats{grid-template-columns:1fr}.stat{display:flex;align-items:center}.stat-icon{margin:0}.info-grid{grid-template-columns:1fr}.attendance-table th,.attendance-table td{padding:9px 5px;font-size:9px}}
+
+/* Standar menu titik tiga: konsisten, berada di atas konten, dan tidak terpotong area scroll. */
+.record-menu summary,
+.member-menu summary,
+.attendance-menu summary {
+  display: grid;
+  place-items: center;
+  width: 36px !important;
+  min-width: 36px;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--g-line, var(--border, #e7edf5));
+  border-radius: 9px;
+  background: #fff;
+  color: #61738d;
+  cursor: pointer;
+  list-style: none;
+}
+.record-menu summary::-webkit-details-marker,
+.member-menu summary::-webkit-details-marker,
+.attendance-menu summary::-webkit-details-marker { display: none; }
+.record-menu > div,
+.member-menu > div,
+.attendance-menu > div {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: auto !important;
+  z-index: 3000 !important;
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  max-width: calc(100vw - 24px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--g-line, var(--border, #e7edf5));
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(28,53,82,.16);
+}
+.record-menu > div button,
+.member-menu > div button,
+.attendance-menu > div button {
+  width: 100%;
+  min-height: 36px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--g-text, var(--text, #24344d));
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.record-menu > div button:hover,
+.member-menu > div button:hover,
+.attendance-menu > div button:hover { background: #f1f6ff; }
+.record-menu > div button.danger,
+.member-menu > div button.danger,
+.attendance-menu > div button.danger { color: #bd4545; }
+
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
@@ -232,6 +296,8 @@ a{color:inherit;text-decoration:none}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
+import { initRecordMenus } from "./js/record-menu.js";
+initRecordMenus();
 import {getProfilSesi} from "./js/session-akun.js";
 import {catatAktivitas} from "./js/activity-log.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
