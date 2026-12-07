@@ -1144,7 +1144,10 @@ service cloud.firestore {
     // 12A. PERMOHONAN IZIN SISWA
     // ==========================================
     match /permohonanIzin/{id} {
+      // Admin hanya dapat memantau permohonan secara baca-saja.
+      // Keputusan tetap untuk Guru pengampu atau Pengelola Utama.
       allow get, list: if pengelolaUtama()
+        || punyaPeran(['admin'])
         || guruUntukKelas(resource.data.idKelas)
         || (punyaPeran(['siswa'])
           && resource.data.uidSiswa == request.auth.uid
