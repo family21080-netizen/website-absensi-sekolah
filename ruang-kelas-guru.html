@@ -183,7 +183,7 @@ a{color:inherit;text-decoration:none}
 <header class="topbar">
  <button class="menu-button" id="menuButton" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
  <div class="brand-small"><i class="fa-solid fa-school"></i><span>Ruang Kelas Guru</span></div>
- <div class="top-actions"><div class="user-chip" id="accountInfo">Tahap 1 · Tampilan</div></div>
+ <div class="top-actions"><div class="user-chip" id="accountInfo">Ruang Kelas</div></div>
 </header>
 <main class="page">
  <div class="breadcrumb"><a href="./dashboard-guru.html">Dashboard Guru</a><i class="fa-solid fa-chevron-right"></i><span>Ruang Kelas</span></div>
@@ -191,7 +191,7 @@ a{color:inherit;text-decoration:none}
   <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
   <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Daftar kelas akan dimuat pada Tahap 2</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat daftar kelas...</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
  <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
@@ -218,12 +218,12 @@ a{color:inherit;text-decoration:none}
      <button class="quick-action" data-open-tab="pengumuman"><i class="fa-solid fa-bullhorn"></i><span><strong>Kirim Pengumuman</strong><small>Sampaikan informasi ke kelas</small></span></button>
     </div>
     <div class="info-grid">
-     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Memuat data...</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Menunggu koneksi Tahap 2</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-calendar-check"></i> Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-user-check"></i> Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div>
     </div>
-    <div class="notice"><i class="fa-solid fa-circle-info"></i>Tahap 1 menyiapkan tampilan dan interaksi halaman. Penyimpanan dan pembacaan data akan diaktifkan pada Tahap 2 setelah struktur Firestore diperiksa.</div>
+    <div class="notice"><i class="fa-solid fa-circle-info"></i>Data kelas dan aktivitas dibaca atau disimpan melalui Firestore sesuai kelas yang ditugaskan kepada Guru. Jika data tidak muncul, periksa penugasan kelas dan izin akses Firestore.</div>
    </div>
   </section>
  </div>
