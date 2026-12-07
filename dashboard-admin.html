@@ -1027,6 +1027,15 @@ body.record-modal-open { overflow: hidden; }
           <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="classesTable"><tr><td colspan="6" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
         </article>
 
+        <article class="panel admin-module" id="adminPermohonanIzin">
+          <div class="module-heading"><span class="stat-icon orange"><i class="fa-solid fa-file-circle-check"></i></span><span class="module-status">Firestore · Baca saja</span></div>
+          <h3>Permohonan Izin Siswa</h3>
+          <p>Memantau permohonan izin yang diajukan siswa. Admin dapat melihat status dan detail; keputusan persetujuan tetap dilakukan Guru pengampu atau Pengelola sesuai hak akses.</p>
+          <div class="toolbar"><input id="leaveSearch" type="search" placeholder="Cari nama siswa atau alasan" aria-label="Cari permohonan izin"><select id="leaveStatusFilter" aria-label="Filter status permohonan"><option value="semua">Semua status</option><option value="menunggu">Menunggu</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option></select><select id="leaveClassFilter" aria-label="Filter kelas permohonan"><option value="semua">Semua kelas</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Siswa</th><th>Kelas</th><th>Tanggal Izin</th><th>Jenis</th><th>Status</th><th>Diajukan</th></tr></thead><tbody id="leaveRequestsTable"><tr><td colspan="6" class="table-empty">Memuat permohonan izin...</td></tr></tbody></table></div>
+          <div class="notice module-notice"><i class="fa-solid fa-shield-halved"></i><p>Halaman Admin bersifat pemantauan. Tombol menyetujui/menolak tidak diberikan kepada Admin di sini.</p></div>
+        </article>
+
         <article class="panel admin-module" id="adminAbsensi">
           <div class="module-heading"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><span class="module-status">Terhubung · Baca saja</span></div>
           <h3>Data Absensi Seluruh Sekolah</h3>
@@ -1232,6 +1241,7 @@ body.record-modal-open { overflow: hidden; }
 
 
     const adminData = { users: [], classes: [], attendance: [], applications: [], content: [] };
+    let adminLeaveRequests = [];
 
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1411,9 +1421,9 @@ function positionRecordMenu(menu) {
         return;
       }
       const csvRows = [headers, ...rows];
-      const csv = "\\uFEFF" + csvRows.map(row =>
+      const csv = "\uFEFF" + csvRows.map(row =>
         row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
-      ).join("\\r\\n");
+      ).join("\r\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -1688,6 +1698,47 @@ function positionRecordMenu(menu) {
       });
     }
 
+    function renderAdminLeaveRequests() {
+      const body=document.getElementById("leaveRequestsTable");
+      if(!body)return;
+      const keyword=document.getElementById("leaveSearch").value.trim().toLowerCase();
+      const status=document.getElementById("leaveStatusFilter").value;
+      const classId=document.getElementById("leaveClassFilter").value;
+      const rows=adminLeaveRequests.filter(x=>
+        [x.namaSiswa,x.deskripsi,x.jenisIzin,x.tanggalIzin].some(v=>String(v||"").toLowerCase().includes(keyword))
+        &&(status==="semua"||String(x.statusPermohonan||"menunggu")===status)
+        &&(classId==="semua"||x.idKelas===classId)
+      );
+      body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHTML(x.namaSiswa||"Siswa")+'<small>'+escapeHTML(x.deskripsi||"")+'</small></td><td>'+escapeHTML(className(x.idKelas))+'</td><td>'+escapeHTML(x.tanggalIzin||"—")+'</td><td>'+escapeHTML(x.jenisIzin||"—")+'</td><td>'+statusPill(x.statusPermohonan||"menunggu")+'</td><td>'+escapeHTML(formatReportDate(x.diajukanPada))+'</td></tr>').join(""):'<tr><td colspan="6" class="table-empty">Tidak ada permohonan yang cocok.</td></tr>';
+    }
+
+    async function loadAdminLeaveRequests() {
+      const body=document.getElementById("leaveRequestsTable");
+      if(!body)return;
+      try{
+        const snap=await getDocs(collection(db,"permohonanIzin"));
+        adminLeaveRequests=snap.docs.map(d=>({id:d.id,...d.data()}));
+        adminLeaveRequests.sort((a,b)=>{
+          const time=x=>x.diajukanPada?.toMillis?x.diajukanPada.toMillis():new Date(x.diajukanPada||0).getTime();
+          return time(b)-time(a);
+        });
+        const classFilter=document.getElementById("leaveClassFilter");
+        classFilter.innerHTML='<option value="semua">Semua kelas</option>'+adminData.classes.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.namaKelas||c.id)+'</option>').join("");
+        renderAdminLeaveRequests();
+      }catch(error){
+        body.innerHTML='<tr><td colspan="6" class="table-empty">Gagal membaca permohonan izin: '+escapeHTML(error.code||error.message||"unknown")+'. Periksa Firestore Rules.</td></tr>';
+      }
+      const search=document.getElementById("leaveSearch");
+      const status=document.getElementById("leaveStatusFilter");
+      const classFilter=document.getElementById("leaveClassFilter");
+      if(!search.dataset.bound){
+        search.addEventListener("input",renderAdminLeaveRequests);
+        status.addEventListener("change",renderAdminLeaveRequests);
+        classFilter.addEventListener("change",renderAdminLeaveRequests);
+        search.dataset.bound="1";
+      }
+    }
+
     async function loadAdminData() {
       const today = dateKey();
       const dateInput = document.getElementById("attendanceDate");
@@ -1730,7 +1781,7 @@ function positionRecordMenu(menu) {
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
       fillClassFilters();
       renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
-      await Promise.all([loadAdminReport(), loadAdminActivity(), loadAdminContent()]);
+      await Promise.all([loadAdminReport(), loadAdminActivity(), loadAdminContent(), loadAdminLeaveRequests()]);
 
       const handlers = [
         ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
