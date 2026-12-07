@@ -26,7 +26,6 @@ function positionRecordMenu(menu) {
   panel.style.top = "0px";
   panel.style.right = "auto";
   panel.style.visibility = "hidden";
-  panel.style.display = "grid";
 
   const anchor = summary.getBoundingClientRect();
   const bounds = panel.getBoundingClientRect();
