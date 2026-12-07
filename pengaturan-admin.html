@@ -723,6 +723,7 @@
     .profile-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .profile-preview strong{font-size:12px;overflow-wrap:anywhere}
 
+    .record-menu{position:relative;display:inline-block;vertical-align:middle;margin-left:7px}.record-menu summary{list-style:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}.record-menu summary::-webkit-details-marker{display:none}.record-menu>div{position:absolute;right:0;top:36px;z-index:80;display:grid;gap:3px;min-width:150px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #20416e18}.record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--text);font:inherit;font-size:11px;cursor:pointer}.record-menu button:hover{background:#f1f6ff}.record-modal{position:fixed;inset:0;z-index:1500;background:rgba(12,27,48,.48);display:grid;place-items:center;padding:18px}.record-modal.hidden{display:none}.record-modal-card{width:min(620px,100%);max-height:82vh;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 18px 50px #102b4a35}.record-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.record-modal-head h3{font-size:15px}.record-modal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 Inter,sans-serif;color:#52637b;background:#f7f9fc;border:1px solid var(--border);border-radius:9px;padding:12px}.record-modal-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#52637b}.table-wrap td:last-child{white-space:nowrap}
     .status-pill{display:inline-block;padding:5px 8px;border-radius:20px;background:#e8f7ef;color:#16865b;font-size:10px;font-weight:700;white-space:nowrap}
     .status-pill.status-nonaktif_sementara,.status-pill.status-nonaktif{background:#fff3e3;color:#a66a16}
     .status-pill.status-nonaktif_permanen{background:#fdebed;color:#bd3947}
@@ -895,7 +896,7 @@
           <h3>Data Seluruh Kelas</h3>
           <p>Daftar kelas, wali/pengampu, kapasitas, jumlah siswa, dan status kelas.</p>
           <div class="toolbar"><input id="searchClasses" type="search" placeholder="Cari nama kelas" aria-label="Cari kelas"><select id="filterClassStatus" aria-label="Filter status kelas"><option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th></tr></thead><tbody id="classesTable"><tr><td colspan="5" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Nama Kelas</th><th>Guru Pengampu</th><th>Jumlah Siswa</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="classesTable"><tr><td colspan="6" class="table-empty">Menghubungkan data kelas...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminAbsensi">
@@ -903,7 +904,7 @@
           <h3>Data Absensi Seluruh Sekolah</h3>
           <p>Pemantauan catatan kehadiran seluruh kelas dan siswa. Data harus bersumber dari dokumen absensi asli, bukan angka perkiraan.</p>
           <div class="toolbar"><input id="attendanceDate" type="date" aria-label="Tanggal absensi"><select id="filterAttendanceClass" aria-label="Filter kelas absensi"><option value="semua">Semua kelas</option></select><select id="filterAttendanceStatus" aria-label="Filter status kehadiran"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="5" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Dicatat Oleh</th><th>Aksi</th></tr></thead><tbody id="attendanceTable"><tr><td colspan="6" class="table-empty">Menghubungkan absensi hari ini...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminLaporan">
@@ -920,7 +921,7 @@
           <h3>Riwayat Aktivitas</h3>
           <p>Memantau tindakan penting di sekolah, termasuk persetujuan siswa, penonaktifan akun, perubahan kelas, dan pengelolaan absensi.</p>
           <div class="toolbar"><input id="activitySearch" type="search" placeholder="Cari pelaku atau aktivitas" aria-label="Cari aktivitas"><select id="activityFilter" aria-label="Jenis aktivitas"><option value="semua">Semua aktivitas</option><option value="persetujuan">Persetujuan siswa</option><option value="status">Perubahan status akun</option><option value="absensi">Perubahan absensi</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="5" class="table-empty">Memuat riwayat aktivitas...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aktivitas</th><th>Target</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="6" class="table-empty">Memuat riwayat aktivitas...</td></tr></tbody></table></div>
         </article>
 
         <article class="panel admin-module" id="adminPengaturan">
@@ -952,6 +953,7 @@
     </main>
   </div>
 
+  <div id="adminRecordModal" class="record-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminRecordTitle"><div class="record-modal-card"><div class="record-modal-head"><h3 id="adminRecordTitle">Detail data</h3><button type="button" class="record-modal-close" id="adminRecordClose" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div><pre id="adminRecordContent"></pre></div></div>
   <script type="module">
     import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
@@ -1135,6 +1137,8 @@
       return '<span class="status-pill status-' + escapeHTML(status || "unknown") + '">' + escapeHTML(statusLabel(status)) + '</span>';
     }
 
+    function recordMenu(item,label="data"){if(!item?.id)return "";const json=escapeHTML(JSON.stringify(item));return '<details class="record-menu"><summary aria-label="Aksi '+escapeHTML(label)+'"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div><button type="button" data-admin-action="copy-id" data-copy-value="'+escapeHTML(item.id)+'"><i class="fa-regular fa-copy"></i> Salin ID</button><button type="button" data-admin-action="detail" data-detail="'+json+'"><i class="fa-regular fa-eye"></i> Lihat detail</button></div></details>';}
+    async function copyAdminValue(value){if(!value){alert("ID data tidak tersedia.");return;}try{await navigator.clipboard.writeText(value);alert("ID berhasil disalin.");}catch(error){const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();alert(copied?"ID berhasil disalin.":"Tidak dapat menyalin ID pada perangkat ini.");}}
     function statusActionButton(item) {
       const role = roleOf(item);
       const manager = ["developer_admin","super_admin"].includes(roleOf(currentAdminProfile || {}));
@@ -1212,12 +1216,16 @@
       }
     }
 
-    document.addEventListener("click",event=>{
-      const button=event.target.closest(".admin-status-action");
-      if(!button)return;
-      const uid=button.dataset.targetUid;
-      if(uid)handleAdminStatusAction(uid);
+    document.addEventListener("click",async event=>{
+      const action=event.target.closest("[data-admin-action]");
+      if(action){const menu=action.closest("details.record-menu");if(menu)menu.open=false;
+        if(action.dataset.adminAction==="copy-id")await copyAdminValue(action.dataset.copyValue||"");
+        if(action.dataset.adminAction==="detail"){try{const data=JSON.parse(action.dataset.detail||"{}");document.getElementById("adminRecordTitle").textContent="Detail "+(data.namaLengkap||data.namaKelas||data.namaSiswa||data.aktivitas||data.judulMateri||data.judulTugas||data.judulPengumuman||"data");document.getElementById("adminRecordContent").textContent=JSON.stringify(data,(key,value)=>value&&typeof value==="object"&&typeof value.seconds==="number"?new Date(value.seconds*1000).toLocaleString("id-ID"):value,2);document.getElementById("adminRecordModal").classList.remove("hidden");}catch(error){alert("Detail data tidak dapat ditampilkan.");}}
+      }
+      const statusButton=event.target.closest(".admin-status-action");if(statusButton){const uid=statusButton.dataset.targetUid;if(uid)handleAdminStatusAction(uid);}
+      const current=event.target.closest("details.record-menu");document.querySelectorAll("details.record-menu[open]").forEach(menu=>{if(menu!==current&&!menu.contains(event.target))menu.open=false});
     });
+
 
     function renderUsers() {
       const keyword = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
@@ -1231,7 +1239,7 @@
       });
       document.getElementById("usersTable").innerHTML = rows.length ? rows.map(item => {
         const roleName = roleOf(item);
-        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>';
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(roleName) + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + recordMenu(item,"pengguna") + '</td></tr>';
       }).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada pengguna yang cocok.</td></tr>';
     }
 
@@ -1248,7 +1256,7 @@
       });
       document.getElementById("teachersTable").innerHTML = rows.length ? rows.map(item => {
         const assigned = adminData.classes.filter(k => k.guruPengampu === item.id || k.dibuatOleh === item.id).map(k => k.namaKelas || k.id);
-        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>';
+        return '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '</td><td>' + escapeHTML(item.email || "—") + '</td><td>' + escapeHTML(assigned.join(", ") || "Belum ditetapkan") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + recordMenu(item,"pengguna") + '</td></tr>';
       }).join("") : '<tr><td colspan="5" class="table-empty">Data guru tidak ditemukan.</td></tr>';
     }
 
@@ -1263,7 +1271,7 @@
           && (status === "semua" || status === itemStatus);
       });
       document.getElementById("studentsTable").innerHTML = rows.length ? rows.map(item =>
-        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + '</td></tr>'
+        '<tr><td>' + escapeHTML(item.namaLengkap || "Tanpa nama") + '<small>' + escapeHTML(item.email || "") + '</small></td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.nomorAbsen ?? "—") + '</td><td>' + statusPill(item.statusAkun) + statusDetail(item) + '</td><td>' + statusActionButton(item) + recordMenu(item,"siswa") + '</td></tr>'
       ).join("") : '<tr><td colspan="5" class="table-empty">Data siswa tidak ditemukan.</td></tr>';
     }
 
@@ -1275,7 +1283,7 @@
         && (status === "semua" || String(item.statusKelas || "aktif") === status)
       );
       document.getElementById("classesTable").innerHTML = rows.length ? rows.map(item =>
-        '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td></tr>'
+        '<tr><td>' + escapeHTML(item.namaKelas || item.id) + '</td><td>' + escapeHTML(userName(item.guruPengampu)) + '</td><td>' + escapeHTML(item.jumlahTerisi ?? 0) + '</td><td>' + escapeHTML(item.kapasitasSiswa ?? "—") + '</td><td>' + statusPill(item.statusKelas || "aktif") + '</td><td>' + recordMenu(item,"kelas") + '</td></tr>'
       ).join("") : '<tr><td colspan="5" class="table-empty">Tidak ada kelas yang cocok.</td></tr>';
     }
 
@@ -1287,8 +1295,8 @@
         && (status === "semua" || item.statusKehadiran === status)
       );
       document.getElementById("attendanceTable").innerHTML = rows.length ? rows.map(item =>
-        '<tr><td>' + escapeHTML(item.tanggal || "—") + '</td><td>' + escapeHTML(item.namaSiswa || "—") + '</td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.statusKehadiran || "—") + '</td><td>' + escapeHTML(item.namaGuru || item.diambilOleh || "—") + '</td></tr>'
-      ).join("") : '<tr><td colspan="5" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
+        '<tr><td>' + escapeHTML(item.tanggal || "—") + '</td><td>' + escapeHTML(item.namaSiswa || "—") + '</td><td>' + escapeHTML(className(item.idKelas)) + '</td><td>' + escapeHTML(item.statusKehadiran || "—") + '</td><td>' + escapeHTML(item.namaGuru || item.diambilOleh || "—") + '</td><td>' + recordMenu(item,"absensi") + '</td></tr>'
+      ).join("") : '<tr><td colspan="6" class="table-empty">Belum ada catatan absensi pada tanggal ini.</td></tr>';
       document.getElementById("statAttendance").textContent = String(adminData.attendance.length);
     }
 
@@ -1535,8 +1543,8 @@
         const activity=x.aktivitas||x.jenisAktivitas||x.tindakan||"Aktivitas";
         const target=x.targetNama||x.namaTarget||x.targetUid||x.uidTarget||"—";
         const detail=x.keterangan||x.alasan||x.detail||((x.statusSebelumnya||x.statusBaru)?String(x.statusSebelumnya||"—")+" → "+String(x.statusBaru||"—")+" · "+String(x.durasiHari?x.durasiHari+" hari":"tanpa batas"):"—");
-        return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td></tr>';
-      }).join(""):'<tr><td colspan="5" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
+        return '<tr><td>'+escapeHTML(formatReportDate(x.waktu||x.dibuatPada||x.timestamp))+'</td><td>'+escapeHTML(actor)+'</td><td>'+escapeHTML(activity)+'</td><td>'+escapeHTML(target)+'</td><td>'+escapeHTML(detail)+'</td><td>'+recordMenu(x,"riwayat aktivitas")+'</td></tr>';
+      }).join(""):'<tr><td colspan="6" class="table-empty">Belum ada riwayat aktivitas yang tercatat.</td></tr>';
     }
 
     onAuthStateChanged(auth, async (user) => {
