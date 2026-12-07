@@ -200,6 +200,7 @@ if (sidebar) {
       ["Kelola Pengguna","admin-pengguna.html","fa-users-gear"],["Kelola Kelas","kelola-kelas.html","fa-door-open"],
       ["Data Seluruh Kelas","data-kelas-admin.html","fa-school"],["Data Guru","data-guru-admin.html","fa-chalkboard-user"],
       ["Data Siswa","data-siswa-admin.html","fa-user-graduate"],["Data Absensi","data-absensi-admin.html","fa-calendar-check"],
+      ["Konten & Unggahan","kelola-materi.html","fa-cloud-arrow-up"],
       ["Laporan Sekolah","laporan-sekolah-admin.html","fa-chart-column"],["Riwayat Aktivitas","riwayat-aktivitas-admin.html","fa-clock-rotate-left"],
       ["Pengaturan Sistem","pengaturan-admin.html","fa-sliders"]
     ];
