@@ -723,7 +723,7 @@
     .profile-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .profile-preview strong{font-size:12px;overflow-wrap:anywhere}
 
-    .record-menu{position:relative;display:inline-block;vertical-align:middle;margin-left:7px}.record-menu summary{list-style:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}.record-menu summary::-webkit-details-marker{display:none}.record-menu>div{position:absolute;right:0;top:36px;z-index:80;display:grid;gap:3px;min-width:150px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #20416e18}.record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--text);font:inherit;font-size:11px;cursor:pointer}.record-menu button:hover{background:#f1f6ff}.record-modal{position:fixed;inset:0;z-index:1500;background:rgba(12,27,48,.48);display:grid;place-items:center;padding:18px}.record-modal.hidden{display:none}.record-modal-card{width:min(620px,100%);max-height:82vh;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 18px 50px #102b4a35}.record-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.record-modal-head h3{font-size:15px}.record-modal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 Inter,sans-serif;color:#52637b;background:#f7f9fc;border:1px solid var(--border);border-radius:9px;padding:12px}.record-modal-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#52637b}.table-wrap td:last-child{white-space:nowrap}
+    .record-menu{position:relative;display:inline-block;vertical-align:middle;margin-left:7px}.record-menu summary{list-style:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}.record-menu summary::-webkit-details-marker{display:none}.record-menu>div{position:fixed;right:auto;top:auto;left:8px;z-index:2500;max-height:calc(100dvh - 16px);overflow-y:auto;display:grid;gap:3px;min-width:150px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #20416e18}.record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--text);font:inherit;font-size:11px;cursor:pointer}.record-menu button:hover{background:#f1f6ff}.record-modal{position:fixed;inset:0;z-index:1500;background:rgba(12,27,48,.48);display:grid;place-items:center;padding:18px}.record-modal.hidden{display:none}.record-modal-card{width:min(620px,100%);max-height:82vh;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 18px 50px #102b4a35}.record-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.record-modal-head h3{font-size:15px}.record-modal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 Inter,sans-serif;color:#52637b;background:#f7f9fc;border:1px solid var(--border);border-radius:9px;padding:12px}.record-modal-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#52637b}.table-wrap td:last-child{white-space:nowrap}
     .status-pill{display:inline-block;padding:5px 8px;border-radius:20px;background:#e8f7ef;color:#16865b;font-size:10px;font-weight:700;white-space:nowrap}
     .status-pill.status-nonaktif_sementara,.status-pill.status-nonaktif{background:#fff3e3;color:#a66a16}
     .status-pill.status-nonaktif_permanen{background:#fdebed;color:#bd3947}
@@ -1198,7 +1198,45 @@ body.record-modal-open { overflow: hidden; }
     }
 
     function recordMenu(item,label="data"){if(!item?.id)return "";const json=escapeHTML(JSON.stringify(item));return '<details class="record-menu"><summary aria-label="Aksi '+escapeHTML(label)+'"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div><button type="button" data-admin-action="copy-id" data-copy-value="'+escapeHTML(item.id)+'"><i class="fa-regular fa-copy"></i> Salin ID</button><button type="button" data-admin-action="detail" data-detail="'+json+'"><i class="fa-regular fa-eye"></i> Lihat detail</button></div></details>';}
-    async function copyAdminValue(value){if(!value){alert("ID data tidak tersedia.");return;}try{await navigator.clipboard.writeText(value);alert("ID berhasil disalin.");}catch(error){const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();alert(copied?"ID berhasil disalin.":"Tidak dapat menyalin ID pada perangkat ini.");}}
+function positionRecordMenu(menu) {
+      const panel = menu.querySelector(":scope > div");
+      const trigger = menu.querySelector("summary");
+      if (!panel || !trigger) return;
+      const anchor = trigger.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      const margin = 8;
+      const gap = 7;
+      const panelWidth = panelBox.width || 150;
+      const panelHeight = panelBox.height || 80;
+      const maxLeft = Math.max(margin, window.innerWidth - panelWidth - margin);
+      const left = Math.min(Math.max(margin, anchor.right - panelWidth), maxLeft);
+      let top = anchor.bottom + gap;
+      if (top + panelHeight > window.innerHeight - margin && anchor.top - panelHeight - gap >= margin) {
+        top = anchor.top - panelHeight - gap;
+      } else {
+        top = Math.min(top, Math.max(margin, window.innerHeight - panelHeight - margin));
+      }
+      panel.style.left = left + "px";
+      panel.style.top = top + "px";
+    }
+
+    document.addEventListener("click", event => {
+      const menu = event.target.closest("details.record-menu");
+      if (menu) requestAnimationFrame(() => {
+        if (menu.open) positionRecordMenu(menu);
+      });
+    }, true);
+
+    function closeOpenRecordMenus() {
+      document.querySelectorAll("details.record-menu[open]").forEach(menu => menu.open = false);
+    }
+    window.addEventListener("scroll", closeOpenRecordMenus, true);
+    window.addEventListener("resize", closeOpenRecordMenus);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeOpenRecordMenus();
+    });
+
+        async function copyAdminValue(value){if(!value){alert("ID data tidak tersedia.");return;}try{await navigator.clipboard.writeText(value);alert("ID berhasil disalin.");}catch(error){const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();alert(copied?"ID berhasil disalin.":"Tidak dapat menyalin ID pada perangkat ini.");}}
     function statusActionButton(item) {
       const role = roleOf(item);
       const manager = ["developer_admin","super_admin"].includes(roleOf(currentAdminProfile || {}));
