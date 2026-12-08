@@ -778,7 +778,7 @@
               </div>
               <h2 id="studentName">Memuat Nama...</h2>
               <p id="studentEmail">Memuat email...</p>
-              <div class="role-badge">
+              <div class="role-badge" id="roomRoleBadge">
                 <i class="fa-solid fa-circle-check"></i>
                 Siswa Aktif
               </div>
@@ -1892,7 +1892,7 @@
           &&activeRole==="siswa"
           &&previewMode==="super_admin"
           &&!!previewClassId;
-        const idKelasAkses=modePratinjauPengelola?previewClassId:idKelasAkses;
+        const idKelasAkses=modePratinjauPengelola?previewClassId:profil.idKelas;
 
         if (
           profil.statusAkun !== "aktif" ||
@@ -1915,6 +1915,7 @@
 
         // Akun siswa biasa wajib memiliki keanggotaan aktif.
         // Mode peninjauan hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
+        let anggota=null;
         if(!modePratinjauPengelola){
           const anggotaRef = doc(db,"anggotaKelas",user.uid);
           const anggotaSnap = await getDoc(anggotaRef);
@@ -1927,7 +1928,7 @@
             return;
           }
 
-          const anggota = anggotaSnap.data();
+          anggota = anggotaSnap.data();
           const anggotaValid =
             anggota.uid === user.uid &&
             anggota.idKelas === idKelasAkses &&
@@ -1976,12 +1977,12 @@
         const namaKelas =
           kelas.namaKelas ||
           profil.namaKelas ||
-          anggota.namaKelas ||
+          anggota?.namaKelas ||
           "Kelas Siswa";
 
         const nomor = modePratinjauPengelola
           ? "Mode peninjauan"
-          : (profil.nomorAbsen ?? anggota.nomorAbsen ?? "Belum tersedia");
+          : (profil.nomorAbsen ?? anggota?.nomorAbsen ?? "Belum tersedia");
 
         // Utamakan nama yang disimpan oleh fitur Penugasan Guru.
         // Abaikan nilai placeholder lama seperti "Belum ditentukan".
@@ -2050,6 +2051,10 @@
         isi("studentClass",namaKelas);
         isi("studentNumber",nomor);
         isi("membershipStatus",modePratinjauPengelola?"Mode Peninjauan":"Aktif");
+        const roleBadge=document.getElementById("roomRoleBadge");
+        if(roleBadge&&modePratinjauPengelola){
+          roleBadge.innerHTML='<i class="fa-solid fa-eye"></i> Mode Peninjauan Pengelola Utama';
+        }
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);
