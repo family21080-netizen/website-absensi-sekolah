@@ -483,6 +483,7 @@
       <a href="./absensi-guru.html" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
       <a href="./jadwal-guru.html" class="nav-link"><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
       <a href="./riwayat-guru.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
+      <a href="./tukar-peran.html" class="nav-link"><i class="fa-solid fa-repeat"></i><span>Tukar Peran</span></a>
       </nav><div class="nav-label">AKUN</div><nav class="nav-menu"><a href="./profil-guru.html" class="nav-link"><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav>
 
       <div class="sidebar-bottom">
@@ -723,10 +724,11 @@
     }
 
     function namaPeran(peran) {
-      if (peran.includes("developer_admin")) return "Pengembang";
-      if (peran.includes("super_admin")) return "Admin Utama";
-      if (peran.includes("admin")) return "Admin";
-      if (peran.includes("guru")) return "Guru";
+      const labels={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+      let active="";
+      try{active=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+      if(active&&peran.includes(active))return labels[active]||active;
+      for(const role of ["developer_admin","super_admin","admin","guru","siswa"]){if(peran.includes(role))return labels[role];}
       return "Pengguna";
     }
 
