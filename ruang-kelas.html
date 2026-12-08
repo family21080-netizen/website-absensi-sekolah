@@ -749,6 +749,18 @@
         <i class="fa-solid fa-chevron-right"></i>
         <span>Ruang Kelas</span>
       </div>
+      <section id="roomClassPicker" class="panel hidden" style="margin:0 0 22px;padding:22px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="width:42px;height:42px;border-radius:11px;background:#eaf2ff;color:#3977d5;display:grid;place-items:center"><i class="fa-solid fa-school"></i></div>
+          <div><h2 style="font-size:16px;margin-bottom:4px">Pilih Kelas untuk Ditinjau</h2><p style="font-size:11px;color:#8290a5;line-height:1.6">Mode peninjauan Siswa khusus Pengelola Utama. Pilihan ini tidak mengubah profil atau keanggotaan siswa.</p></div>
+        </div>
+        <label for="roomPreviewClass" style="display:block;font-size:11px;font-weight:700;margin:14px 0 7px">Kelas aktif</label>
+        <select id="roomPreviewClass" style="width:100%;padding:12px;border:1px solid #e8edf5;border-radius:9px;background:#fff;color:#24344d;font:inherit;font-size:12px">
+          <option value="">Memuat daftar kelas...</option>
+        </select>
+        <button id="roomEnterPreview" type="button" disabled style="margin-top:12px;border:0;border-radius:9px;background:#3977d5;color:white;padding:12px 16px;font-size:12px;font-weight:700;opacity:.55">Buka Ruang Kelas</button>
+        <p id="roomClassPickerMessage" role="status" style="font-size:11px;color:#8290a5;line-height:1.6;margin-top:10px">Memeriksa daftar kelas...</p>
+      </section>
 
       <section class="class-banner">
         <div>
@@ -1864,6 +1876,81 @@
 
 
     // ==========================================
+    // PEMILIH KELAS MODE PENINJAUAN PENGELOLA UTAMA
+    // ==========================================
+
+    async function tampilkanPemilihKelasPengelola(user) {
+      const panel = document.getElementById("roomClassPicker");
+      const select = document.getElementById("roomPreviewClass");
+      const enter = document.getElementById("roomEnterPreview");
+      const message = document.getElementById("roomClassPickerMessage");
+      document.querySelector(".class-banner")?.classList.add("hidden");
+      document.querySelector(".content-grid")?.classList.add("hidden");
+      panel.classList.remove("hidden");
+      enter.disabled = true;
+      enter.style.opacity = ".55";
+      message.textContent = "Mengambil daftar kelas aktif dari Firestore...";
+      select.innerHTML = '<option value="">Memuat kelas...</option>';
+
+      try {
+        const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
+        const classes = snapshot.docs
+          .map(item => ({ id: item.id, ...item.data() }))
+          .filter(item => String(item.statusKelas || "").trim().toLowerCase() === "aktif")
+          .sort((a, b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
+
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = classes.length ? "Pilih kelas..." : "Tidak ada kelas aktif";
+        select.appendChild(placeholder);
+
+        classes.forEach(item => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = item.namaKelas || "Kelas tanpa nama";
+          select.appendChild(option);
+        });
+
+        message.textContent = classes.length
+          ? classes.length + " kelas aktif tersedia untuk ditinjau."
+          : "Belum ada kelas aktif yang dapat ditinjau.";
+        select.onchange = () => {
+          enter.disabled = !select.value;
+          enter.style.opacity = select.value ? "1" : ".55";
+        };
+
+        enter.onclick = async () => {
+          const idKelas = select.value;
+          if (!idKelas) {
+            message.textContent = "Pilih kelas terlebih dahulu.";
+            return;
+          }
+          enter.disabled = true;
+          message.textContent = "Membuka kelas yang dipilih...";
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1", "siswa");
+            sessionStorage.setItem("absensi.previewClassId", idKelas);
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", user.uid);
+          } catch (_) {
+            enter.disabled = false;
+            message.textContent = "Penyimpanan sesi tidak tersedia di browser ini.";
+            return;
+          }
+          panel.classList.add("hidden");
+          document.querySelector(".class-banner")?.classList.remove("hidden");
+          document.querySelector(".content-grid")?.classList.remove("hidden");
+          await periksaRuangKelas(user);
+        };
+      } catch (error) {
+        console.error("Gagal memuat kelas untuk peninjauan:", error);
+        select.innerHTML = '<option value="">Gagal memuat daftar kelas</option>';
+        message.textContent = "Gagal membaca daftar kelas: " + (error.code || error.message || "kesalahan");
+      }
+    }
+
+    // ==========================================
     // PEMERIKSAAN AKUN DAN RUANG KELAS
     // ==========================================
 
@@ -1888,12 +1975,20 @@
           previewMode=sessionStorage.getItem("absensi.previewMode")||"";
           var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
-        const modePratinjauPengelola=profil.statusAkun==="aktif"
+        const sesiPengelolaModeSiswa=profil.statusAkun==="aktif"
           &&peran.includes("super_admin")
           &&activeRole==="siswa"
           &&previewMode==="super_admin"
-          &&previewUserUid===user.uid
-          &&!!previewClassId;
+          &&previewUserUid===user.uid;
+        const modePilihKelasPengelola=sesiPengelolaModeSiswa&&!previewClassId;
+        const modePratinjauPengelola=sesiPengelolaModeSiswa&&!!previewClassId;
+
+        if(modePilihKelasPengelola){
+          tampilkanHalaman();
+          await tampilkanPemilihKelasPengelola(user);
+          return;
+        }
+
         const idKelasAkses=modePratinjauPengelola?previewClassId:profil.idKelas;
 
         if (
@@ -1910,7 +2005,7 @@
         if (!idKelasAkses) {
           tampilkanError(
             "Kelas Belum Ditentukan",
-            "Pilih kelas melalui menu Tukar Peran terlebih dahulu."
+            "Pilih kelas melalui panel pemilihan kelas di Ruang Kelas terlebih dahulu."
           );
           return;
         }
