@@ -89,6 +89,7 @@ onAuthStateChanged(auth,async user=>{
       sessionStorage.setItem("absensi.activeRole.v1","siswa");
       sessionStorage.setItem("absensi.previewClassId",select.value);
       sessionStorage.setItem("absensi.previewMode","super_admin");
+      sessionStorage.setItem("absensi.previewUserUid",user.uid);
      }catch(_){message.textContent="Penyimpanan sesi tidak tersedia di browser ini.";return;}
      location.href=routes.siswa;
     };
