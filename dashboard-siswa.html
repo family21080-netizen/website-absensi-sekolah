@@ -1399,9 +1399,10 @@
           activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
+          var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
         const previewMode=adminUtama&&activeRole==="siswa"&&previewClassId
-          &&previewSessionMode==="super_admin";
+          &&previewSessionMode==="super_admin"&&previewUserUid===user.uid;
 
         if(previewMode){
           const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",previewClassId));
