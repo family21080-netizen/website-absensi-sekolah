@@ -61,6 +61,11 @@ function renderEditor(){
  const current=rolesOf(selected);
  const protectedDeveloper=current.includes("developer_admin");
  const protectedSuper=current.includes("super_admin");
+ if(protectedDeveloper&&!operatorRoles.includes("developer_admin")){
+  document.getElementById("targetTitle").textContent=selected.namaLengkap||selected.email||selected.uid;
+  editor.innerHTML='<div class="state">Akun Pengembang dilindungi. Admin Utama tidak dapat mengubah jabatan atau peran akun ini.</div>';
+  return;
+ }
  const canManageSuper=operatorRoles.includes("developer_admin");
  const options=["developer_admin","super_admin","admin","guru","siswa"];
  const html=options.map(role=>{
@@ -103,7 +108,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   me=user;const profile=await getProfilSesi(user,{force:true});
   operatorRoles=rolesOf(profile||{});
-  if(String(profile?.statusAkun||"").trim().toLowerCase()!=="aktif"||!operatorRoles.some(r=>["developer_admin","super_admin"].includes(r))){editor.textContent="Akses ditolak. Halaman ini hanya untuk Pengembang dan Admin Utama.";usersEl.textContent="Tidak memiliki izin.";return;}
+  if(String(profile?.statusAkun??profile?.["Status akun "]??"").trim().toLowerCase()!=="aktif"||!operatorRoles.some(r=>["developer_admin","super_admin"].includes(r))){editor.textContent="Akses ditolak. Halaman ini hanya untuk Pengembang dan Admin Utama.";usersEl.textContent="Tidak memiliki izin.";return;}
   const snap=await getDocs(collection(db,"sekolah","utama","pengguna"));
   records=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>String(a.namaLengkap||a.email||"").localeCompare(String(b.namaLengkap||b.email||""),"id"));
   renderUsers();
