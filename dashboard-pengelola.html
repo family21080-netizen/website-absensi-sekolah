@@ -524,7 +524,10 @@ onAuthStateChanged(auth,async user=>{
 
   document.getElementById("managerName").textContent=displayName;
   document.getElementById("welcomeTitle").textContent="Selamat Datang, "+displayName;
-  document.getElementById("roleLabel").textContent=developer?"Pengembang":"Admin Utama";
+  let activeRole="";
+  try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+  const roleNames={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+  document.getElementById("roleLabel").textContent=roleNames[activeRole]|| (developer?"Pengembang":"Pengelola Utama");
 
   isAuthorized=true;
   await loadDashboard();
