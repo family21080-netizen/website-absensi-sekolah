@@ -75,11 +75,52 @@ service cloud.firestore {
         && profilSaya().peran.hasAny(peran);
     }
 
+    function developerUtama() {
+      return punyaPeran(['developer_admin']);
+    }
+
     function pengelolaUtama() {
       return punyaPeran([
         'developer_admin',
         'super_admin'
       ]);
+    }
+
+    // Super Admin boleh mengelola peran operasional, tetapi tidak dapat
+    // mengangkat Developer/Admin Utama baru atau menghapus jabatan yang dilindungi.
+    function perubahanJabatanValid() {
+      return resource.data.peran is list
+        && request.resource.data.peran is list
+        && !resource.data.peran.hasAny(['developer_admin'])
+        && request.resource.data.peran.size() >= 1
+        && request.resource.data.peran.size() <= 4
+        && request.resource.data.peran.hasOnly([
+          'super_admin', 'admin', 'guru', 'siswa'
+        ])
+        && (
+          !resource.data.peran.hasAny(['super_admin'])
+          || request.resource.data.peran.hasAny(['super_admin'])
+        )
+        && (
+          resource.data.peran.hasAny(['super_admin'])
+          || !request.resource.data.peran.hasAny(['super_admin'])
+        )
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['peran', 'auditJabatanTerakhir', 'diperbaruiPada'])
+        && request.resource.data.diperbaruiPada == request.time;
+    }
+
+    function auditJabatanValid(uid) {
+      let auditPath =
+        /databases/$(database)/documents/riwayatJabatan/$(request.resource.data.auditJabatanTerakhir);
+      return request.resource.data.auditJabatanTerakhir is string
+        && !exists(auditPath)
+        && existsAfter(auditPath)
+        && getAfter(auditPath).data.pelakuUid == request.auth.uid
+        && getAfter(auditPath).data.targetUid == uid
+        && getAfter(auditPath).data.peranSebelumnya == resource.data.peran
+        && getAfter(auditPath).data.peranBaru == request.resource.data.peran
+        && getAfter(auditPath).data.dibuatPada == request.time;
     }
 
     // Persetujuan dan pemulihan data siswa hanya untuk pengelola.
@@ -170,8 +211,10 @@ service cloud.firestore {
     // Guru hanya boleh mengakses kelas yang
     // ditugaskan kepadanya atau dibuat olehnya.
     function guruUntukKelas(idKelas) {
-      return punyaPeran(['guru'])
-        && idKelas is string
+      return pengelolaUtama()
+        || (
+          punyaPeran(['guru'])
+          && idKelas is string
         && exists(kelasPath(idKelas))
         && (
           get(kelasPath(idKelas)).data.guruPengampu
@@ -179,6 +222,7 @@ service cloud.firestore {
           ||
           get(kelasPath(idKelas)).data.dibuatOleh
             == request.auth.uid
+          )
         );
     }
 
@@ -280,7 +324,13 @@ service cloud.firestore {
 
       allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
-      allow create: if pengelolaUtama()
+      allow create: if developerUtama()
+        || (
+          punyaPeran(['super_admin'])
+          && request.resource.data.peran is list
+          && request.resource.data.peran.size() >= 1
+          && request.resource.data.peran.hasOnly(['admin', 'guru', 'siswa'])
+        )
 
         || (
           sudahLogin()
@@ -332,7 +382,18 @@ service cloud.firestore {
 
       // Admin hanya dapat mengubah status akun siswa/guru dengan audit
       // dan sinkronisasi dokumen anggota siswa dalam transaksi yang sama.
-      allow update: if pengelolaUtama()
+      allow update: if developerUtama()
+        || (
+          punyaPeran(['super_admin'])
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['peran'])
+            || (
+              perubahanJabatanValid()
+              && auditJabatanValid(uid)
+            )
+          )
+        )
         || (
           punyaPeran(['admin'])
           && resource.data.peran is list
