@@ -1708,7 +1708,26 @@ service cloud.firestore {
     // ==========================================
 
     match /riwayatJabatan/{id} {
-      allow read, write: if pengelolaUtama();
+      // Riwayat jabatan hanya dapat dibaca Pengelola dan bersifat append-only.
+      allow read: if pengelolaUtama();
+
+      allow create: if pengelolaUtama()
+        && request.resource.data.keys().hasAll([
+          'pelakuUid', 'targetUid', 'peranSebelumnya',
+          'peranBaru', 'dibuatPada', 'jenisAktivitas'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'pelakuUid', 'targetUid', 'peranSebelumnya',
+          'peranBaru', 'dibuatPada', 'jenisAktivitas'
+        ])
+        && request.resource.data.pelakuUid == request.auth.uid
+        && request.resource.data.targetUid is string
+        && request.resource.data.peranSebelumnya is list
+        && request.resource.data.peranBaru is list
+        && request.resource.data.dibuatPada == request.time
+        && request.resource.data.jenisAktivitas == 'jabatan_diubah';
+
+      allow update, delete: if false;
     }
 
     // ==========================================
