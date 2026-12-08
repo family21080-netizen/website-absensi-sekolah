@@ -29,20 +29,12 @@ main{max-width:960px;margin:30px auto;padding:0 18px}
 <main>
 <section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
 <div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
-<div id="classPicker" class="notice" style="display:none;margin-top:16px">
- <strong>Pilih kelas untuk mode Siswa</strong>
- <p>Fitur ini khusus Pengelola Utama. Pilihan kelas hanya untuk meninjau tampilan dan data kelas; tidak membuat akun siswa atau mengubah keanggotaan.</p>
- <select id="previewClass" style="width:100%;padding:12px;border:1px solid #e5eaf1;border-radius:9px;background:white;color:#26364a;margin:8px 0 12px"><option value="">Memuat daftar kelas...</option></select>
- <button id="enterStudentPreview" type="button" disabled style="border:0;border-radius:9px;background:#3978c8;color:white;padding:12px 16px;font-weight:bold">Masuk sebagai Siswa</button>
- <div id="classPickerMessage" style="font-size:12px;margin-top:10px"></div>
-</div>
 <div class="notice"><strong>Catatan akses:</strong> Pilihan peran tidak menambah hak akses baru. Setiap operasi tetap diperiksa berdasarkan profil dan Firestore Rules. Untuk menambah atau mengubah jabatan, gunakan halaman Kelola Jabatan.</div>
 </main>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,getDocs} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const grid=document.getElementById("roleGrid");
 const routes={developer_admin:"./dashboard-pengelola.html",super_admin:"./dashboard-pengelola.html",admin:"./dashboard-admin.html",guru:"./dashboard-guru.html",siswa:"./dashboard-siswa.html"};
 const labels={developer_admin:["Pengembang","fa-code","Akses pemeliharaan sistem"],super_admin:["Pengelola Utama","fa-user-shield","Pengelolaan sekolah"],admin:["Admin","fa-user-gear","Administrasi sekolah"],guru:["Guru","fa-chalkboard-user","Ruang dan aktivitas kelas"],siswa:["Siswa","fa-user-graduate","Kelas dan pembelajaran"]};
@@ -63,38 +55,19 @@ onAuthStateChanged(auth,async user=>{
   grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
    const role=button.dataset.role;
    if(role==="siswa"&&isSuperAdmin){
-    await bukaPemilihKelas();
+    try{
+     sessionStorage.setItem("absensi.activeRole.v1","siswa");
+     sessionStorage.removeItem("absensi.previewClassId");
+     sessionStorage.setItem("absensi.previewMode","super_admin");
+     sessionStorage.setItem("absensi.previewUserUid",user.uid);
+    }catch(_){grid.innerHTML='<div class="state">Penyimpanan sesi tidak tersedia di browser ini.</div>';return;}
+    location.href="./ruang-kelas.html";
     return;
    }
    try{sessionStorage.setItem("absensi.activeRole.v1",role);sessionStorage.removeItem("absensi.previewClassId");sessionStorage.removeItem("absensi.previewMode");sessionStorage.removeItem("absensi.previewUserUid");}catch(_){}
    location.href=routes[role];
   }));
-  async function bukaPemilihKelas(){
-   const panel=document.getElementById("classPicker"),select=document.getElementById("previewClass"),message=document.getElementById("classPickerMessage"),enter=document.getElementById("enterStudentPreview");
-   panel.style.display="block";message.textContent="Mengambil daftar kelas terdaftar...";
-   select.innerHTML='<option value="">Memuat kelas...</option>';enter.disabled=true;
-   try{
-    const snap=await getDocs(collection(db,"sekolah","utama","kelas"));
-    const classes=snap.docs.map(item=>({id:item.id,...item.data()}))
-     .filter(item=>String(item.statusKelas||"").trim().toLowerCase()==="aktif")
-     .sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
-    if(!classes.length){select.innerHTML='<option value="">Tidak ada kelas aktif</option>';message.textContent="Belum ada kelas aktif yang dapat ditinjau.";return;}
-    select.innerHTML='<option value="">Pilih kelas...</option>'+classes.map(item=>'<option value="'+String(item.id).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'">'+String(item.namaKelas||"Kelas tanpa nama").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</option>').join("");
-    message.textContent=classes.length+" kelas aktif tersedia.";
-    select.addEventListener("change",()=>{enter.disabled=!select.value;},{once:false});
-    enter.disabled=!select.value;
-    enter.onclick=()=>{
-     if(!select.value){message.textContent="Pilih kelas terlebih dahulu.";return;}
-     try{
-      sessionStorage.setItem("absensi.activeRole.v1","siswa");
-      sessionStorage.setItem("absensi.previewClassId",select.value);
-      sessionStorage.setItem("absensi.previewMode","super_admin");
-      sessionStorage.setItem("absensi.previewUserUid",user.uid);
-     }catch(_){message.textContent="Penyimpanan sesi tidak tersedia di browser ini.";return;}
-     location.href=routes.siswa;
-    };
-   }catch(error){console.error(error);select.innerHTML='<option value="">Gagal memuat kelas</option>';message.textContent="Gagal membaca daftar kelas: "+(error.code||error.message||"kesalahan");}
-  }
+
  }catch(error){console.error(error);grid.innerHTML='<div class="state">Gagal memeriksa akses: '+String(error.code||error.message||"kesalahan")+'</div>';}
 });
 </script>
