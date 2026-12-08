@@ -188,12 +188,18 @@
 
         const peranBiasa = ["admin", "guru", "siswa"].filter(role => peran.includes(role));
 
-        // Tolak profil dengan beberapa peran biasa agar tidak salah diarahkan.
-        if (peranBiasa.length !== 1) {
-          status.textContent = peranBiasa.length === 0
-            ? "Peran akun tidak dikenali. Hubungi pengelola sekolah."
-            : "Akun memiliki lebih dari satu peran utama. Pengelola perlu memeriksa data akun.";
+        if (peranBiasa.length === 0) {
+          status.textContent = "Peran akun tidak dikenali. Hubungi pengelola sekolah.";
           tampilkanLogout();
+          return;
+        }
+
+        // Akun dengan beberapa peran diarahkan ke pemilih mode,
+        // tanpa mengubah daftar peran asli di Firestore.
+        if (peranBiasa.length > 1) {
+          status.textContent = "Akun memiliki beberapa peran. Silakan pilih mode akses.";
+          sedangMengalihkan = true;
+          window.location.replace("./tukar-peran.html");
           return;
         }
 
