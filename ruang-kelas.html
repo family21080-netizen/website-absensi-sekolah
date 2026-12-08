@@ -1886,11 +1886,13 @@
           activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
           previewMode=sessionStorage.getItem("absensi.previewMode")||"";
+          var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
         const modePratinjauPengelola=profil.statusAkun==="aktif"
           &&peran.includes("super_admin")
           &&activeRole==="siswa"
           &&previewMode==="super_admin"
+          &&previewUserUid===user.uid
           &&!!previewClassId;
         const idKelasAkses=modePratinjauPengelola?previewClassId:profil.idKelas;
 
