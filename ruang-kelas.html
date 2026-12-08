@@ -778,7 +778,7 @@
               </div>
               <h2 id="studentName">Memuat Nama...</h2>
               <p id="studentEmail">Memuat email...</p>
-              <div class="role-badge">
+              <div class="role-badge" id="roomRoleBadge">
                 <i class="fa-solid fa-circle-check"></i>
                 Siswa Aktif
               </div>
@@ -1881,56 +1881,73 @@
         }
 
         const peran = Array.isArray(profil.peran) ? profil.peran : [];
+        let activeRole="",previewClassId="",previewMode="";
+        try{
+          activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
+          previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
+          previewMode=sessionStorage.getItem("absensi.previewMode")||"";
+          var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+        }catch(_){}
+        const modePratinjauPengelola=profil.statusAkun==="aktif"
+          &&peran.includes("super_admin")
+          &&activeRole==="siswa"
+          &&previewMode==="super_admin"
+          &&previewUserUid===user.uid
+          &&!!previewClassId;
+        const idKelasAkses=modePratinjauPengelola?previewClassId:profil.idKelas;
 
         if (
           profil.statusAkun !== "aktif" ||
-          !peran.includes("siswa")
+          (!peran.includes("siswa")&&!modePratinjauPengelola)
         ) {
           tampilkanError(
             "Akses Tidak Diizinkan",
-            "Akun ini bukan akun siswa aktif."
+            "Akun ini bukan akun siswa aktif atau bukan mode peninjauan Pengelola Utama."
           );
           return;
         }
 
-        if (!profil.idKelas) {
+        if (!idKelasAkses) {
           tampilkanError(
             "Kelas Belum Ditentukan",
-            "Profil siswa belum memiliki ID kelas."
+            "Pilih kelas melalui menu Tukar Peran terlebih dahulu."
           );
           return;
         }
 
-        // Periksa keanggotaan internal.
-        const anggotaRef = doc(db,"anggotaKelas",user.uid);
-        const anggotaSnap = await getDoc(anggotaRef);
+        // Akun siswa biasa wajib memiliki keanggotaan aktif.
+        // Mode peninjauan hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
+        let anggota=null;
+        if(!modePratinjauPengelola){
+          const anggotaRef = doc(db,"anggotaKelas",user.uid);
+          const anggotaSnap = await getDoc(anggotaRef);
 
-        if (!anggotaSnap.exists()) {
-          tampilkanError(
-            "Keanggotaan Tidak Ditemukan",
-            "Data keanggotaan kelas belum ditemukan. Hubungi pengelola."
-          );
-          return;
+          if (!anggotaSnap.exists()) {
+            tampilkanError(
+              "Keanggotaan Tidak Ditemukan",
+              "Data keanggotaan kelas belum ditemukan. Hubungi pengelola."
+            );
+            return;
+          }
+
+          anggota = anggotaSnap.data();
+          const anggotaValid =
+            anggota.uid === user.uid &&
+            anggota.idKelas === idKelasAkses &&
+            anggota.statusKeanggotaan === "aktif";
+
+          if (!anggotaValid) {
+            tampilkanError(
+              "Keanggotaan Tidak Aktif",
+              "Data keanggotaan tidak cocok dengan profil siswa."
+            );
+            return;
+          }
         }
 
-        const anggota = anggotaSnap.data();
-
-        const anggotaValid =
-          anggota.uid === user.uid &&
-          anggota.idKelas === profil.idKelas &&
-          anggota.statusKeanggotaan === "aktif";
-
-        if (!anggotaValid) {
-          tampilkanError(
-            "Keanggotaan Tidak Aktif",
-            "Data keanggotaan tidak cocok dengan profil siswa."
-          );
-          return;
-        }
-
-        // Periksa dokumen kelas.
+        // Periksa dokumen kelas yang dipilih.
         const kelasRef = doc(
-          db,"sekolah","utama","kelas",profil.idKelas
+          db,"sekolah","utama","kelas",idKelasAkses
         );
 
         const kelasSnap = await getDoc(kelasRef);
@@ -1962,13 +1979,12 @@
         const namaKelas =
           kelas.namaKelas ||
           profil.namaKelas ||
-          anggota.namaKelas ||
+          anggota?.namaKelas ||
           "Kelas Siswa";
 
-        const nomor =
-          profil.nomorAbsen ??
-          anggota.nomorAbsen ??
-          "Belum tersedia";
+        const nomor = modePratinjauPengelola
+          ? "Mode peninjauan"
+          : (profil.nomorAbsen ?? anggota?.nomorAbsen ?? "Belum tersedia");
 
         // Utamakan nama yang disimpan oleh fitur Penugasan Guru.
         // Abaikan nilai placeholder lama seperti "Belum ditentukan".
@@ -2002,7 +2018,7 @@
 
         const materiKelasQuery = query(
           collection(db, "materi"),
-          where("idKelas", "==", profil.idKelas)
+          where("idKelas", "==", idKelasAkses)
         );
 
         hentikanPantauanMateri = onSnapshot(
@@ -2023,7 +2039,7 @@
         );
 
         dataRingkasan = {
-          idKelas:profil.idKelas,
+          idKelas:idKelasAkses,
           namaKelas,
           jumlahSiswa,
           namaGuru,
@@ -2036,7 +2052,11 @@
         isi("studentEmail",profil.email || user.email);
         isi("studentClass",namaKelas);
         isi("studentNumber",nomor);
-        isi("membershipStatus","Aktif");
+        isi("membershipStatus",modePratinjauPengelola?"Mode Peninjauan":"Aktif");
+        const roleBadge=document.getElementById("roomRoleBadge");
+        if(roleBadge&&modePratinjauPengelola){
+          roleBadge.innerHTML='<i class="fa-solid fa-eye"></i> Mode Peninjauan Pengelola Utama';
+        }
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);

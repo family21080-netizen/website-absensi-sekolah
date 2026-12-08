@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef4ff"><title>Kelola Jabatan | Absensi Sekolah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--blue:#3978c8;--navy:#17365d;--bg:#f3f6fb;--text:#26364a;--muted:#7d8da3;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{background:white;border-bottom:1px solid var(--line);padding:16px max(18px,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:var(--blue);text-decoration:none;font-size:12px}
+main{max-width:1050px;margin:26px auto;padding:0 18px}
+h1{font-size:22px;margin:0 0 7px}.sub{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.layout{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(300px,1.3fr);gap:16px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 5px 18px #19375a0b}
+.panel h2{font-size:14px;margin:0 0 14px}
+select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--text);font-size:13px}
+.userlist{margin-top:12px;max-height:60vh;overflow:auto}.user{padding:12px 8px;border-bottom:1px solid var(--line);cursor:pointer}.user.active{background:#edf4ff;border-radius:8px}.user strong{display:block;font-size:12px}.user small{color:var(--muted);font-size:10px}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
+.role{border:1px solid var(--line);border-radius:9px;padding:12px;display:flex;gap:9px;align-items:center;font-size:12px}
+.role input{width:16px;height:16px;accent-color:var(--blue)}
+.role.disabled{opacity:.55}
+button.save{border:0;border-radius:9px;background:var(--blue);color:white;padding:12px 16px;font-size:12px;font-weight:bold;width:100%}
+button:disabled{opacity:.55;cursor:not-allowed}
+.note{font-size:11px;line-height:1.6;color:var(--muted);margin-top:14px}
+.state{color:var(--muted);font-size:12px;line-height:1.6;padding:14px 0}
+#message{font-size:12px;margin-top:12px;line-height:1.5}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.userlist{max-height:35vh}.roles{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah · Kelola Jabatan</strong><a href="./dashboard-pengelola.html">Kembali ke Dashboard</a></header>
+<main>
+<h1>Kelola Jabatan dan Multi-Peran</h1>
+<p class="sub">Pilih pengguna untuk mengatur perannya. Perubahan dicatat pada riwayat jabatan. Admin Utama tidak dapat mengubah atau menghapus jabatan Pengembang, dan hanya Pengembang yang dapat mengangkat Admin Utama.</p>
+<div class="layout">
+<section class="panel"><h2>Daftar Pengguna</h2><select id="filter"><option value="semua">Semua pengguna</option><option value="pengelola">Pengelola</option><option value="admin">Memiliki peran Admin</option><option value="guru">Memiliki peran Guru</option><option value="siswa">Memiliki peran Siswa</option></select><div id="users" class="userlist"><div class="state">Memeriksa akun...</div></div></section>
+<section class="panel"><h2 id="targetTitle">Pilih pengguna</h2><div id="editor" class="state">Pilih pengguna dari daftar di sebelah kiri.</div></section>
+</div>
+</main>
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {getProfilSesi} from "./js/session-akun.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {collection,doc,getDocs,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const usersEl=document.getElementById("users"),editor=document.getElementById("editor"),filter=document.getElementById("filter");
+const labels={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+const editable=["admin","guru","siswa"];
+let me=null,operatorRoles=[],records=[],selected=null;
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function rolesOf(u){return Array.isArray(u.peran)?u.peran:(typeof u.peran==="string"?[u.peran]:[]);}
+function renderUsers(){
+ const q=filter.value;
+ const rows=records.filter(u=>q==="semua"||(q==="pengelola"&&rolesOf(u).some(r=>["developer_admin","super_admin"].includes(r)))||(editable.includes(q)&&rolesOf(u).includes(q)));
+ usersEl.innerHTML=rows.length?rows.map(u=>'<div class="user '+(selected?.uid===u.uid?'active':'')+'" data-uid="'+esc(u.uid)+'"><strong>'+esc(u.namaLengkap||u.email||u.uid)+'</strong><small>'+esc(u.email||u.uid)+' · '+esc(rolesOf(u).map(r=>labels[r]||r).join(", ")||"Tanpa peran")+'</small></div>').join(""):'<div class="state">Tidak ada pengguna pada filter ini.</div>';
+ usersEl.querySelectorAll("[data-uid]").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
+}
+function selectUser(uid){selected=records.find(u=>u.uid===uid);renderUsers();renderEditor();}
+function renderEditor(){
+ if(!selected){editor.textContent="Pilih pengguna dari daftar.";return;}
+ const current=rolesOf(selected);
+ const protectedDeveloper=current.includes("developer_admin");
+ const protectedSuper=current.includes("super_admin");
+ if(protectedDeveloper&&!operatorRoles.includes("developer_admin")){
+  document.getElementById("targetTitle").textContent=selected.namaLengkap||selected.email||selected.uid;
+  editor.innerHTML='<div class="state">Akun Pengembang dilindungi. Admin Utama tidak dapat mengubah jabatan atau peran akun ini.</div>';
+  return;
+ }
+ const canManageSuper=operatorRoles.includes("developer_admin");
+ const options=["developer_admin","super_admin","admin","guru","siswa"];
+ const html=options.map(role=>{
+  const protectedRole=(role==="developer_admin"&&protectedDeveloper)||(role==="super_admin"&&protectedSuper&&!canManageSuper);
+  const mayGrant=(role==="developer_admin"||role==="super_admin")?canManageSuper:true;
+  const disabled=protectedRole||!mayGrant;
+  return '<label class="role '+(disabled?'disabled':'')+'"><input type="checkbox" value="'+role+'" '+(current.includes(role)?'checked':'')+' '+(disabled?'disabled':'')+'><span>'+labels[role]+'</span></label>';
+ }).join("");
+ document.getElementById("targetTitle").textContent=selected.namaLengkap||selected.email||selected.uid;
+ editor.innerHTML='<div class="state">UID: '+esc(selected.uid)+'<br>Email: '+esc(selected.email||"-")+'<br>Status: '+esc(selected.statusAkun||"-")+'</div><div class="roles">'+html+'</div><button class="save" id="save">Simpan Perubahan Jabatan</button><div id="message"></div><p class="note">Jabatan Pengembang tidak dapat dihapus melalui halaman ini. Admin Utama tidak dapat mengangkat atau menghapus jabatan Pengelola Utama. Minimal satu peran harus tetap aktif. Setiap perubahan disimpan bersama catatan audit.</p>';
+ document.getElementById("save").addEventListener("click",saveRoles);
+}
+async function saveRoles(){
+ const btn=document.getElementById("save"),msg=document.getElementById("message");
+ const old=rolesOf(selected);
+ const checks=[...editor.querySelectorAll('input[type="checkbox"]')];
+ let next=checks.filter(c=>c.checked).map(c=>c.value);
+ for(const protectedRole of ["developer_admin"]){if(old.includes(protectedRole)&&!next.includes(protectedRole))next.push(protectedRole);}
+ if(old.includes("super_admin")&&!next.includes("super_admin"))next.push("super_admin");
+ if(!operatorRoles.includes("developer_admin"))next=next.filter(r=>r!=="developer_admin"&&(!(!old.includes("super_admin")&&r==="super_admin")));
+ if(!next.length){msg.textContent="Minimal satu peran harus dipertahankan.";return;}
+ if(JSON.stringify([...old].sort())===JSON.stringify([...next].sort())){msg.textContent="Tidak ada perubahan jabatan.";return;}
+ if(!confirm("Simpan perubahan jabatan pengguna ini?"))return;
+ btn.disabled=true;msg.textContent="Menyimpan perubahan dan riwayat...";
+ try{
+  const batch=writeBatch(db);
+  const profileRef=doc(db,"sekolah","utama","pengguna",selected.uid);
+  const auditRef=doc(collection(db,"riwayatJabatan"));
+  batch.update(profileRef,{peran:next,auditJabatanTerakhir:auditRef.id,diperbaruiPada:serverTimestamp()});
+  batch.set(auditRef,{pelakuUid:me.uid,targetUid:selected.uid,peranSebelumnya:old,peranBaru:next,dibuatPada:serverTimestamp(),jenisAktivitas:"jabatan_diubah"});
+  await batch.commit();
+  selected={...selected,peran:next};records=records.map(u=>u.uid===selected.uid?selected:u);renderUsers();renderEditor();
+  document.getElementById("message").textContent="Jabatan berhasil diperbarui dan dicatat.";
+ }catch(error){console.error(error);msg.textContent="Gagal menyimpan: "+(error.code||error.message||"kesalahan");}
+ finally{const b=document.getElementById("save");if(b)b.disabled=false;}
+}
+filter.addEventListener("change",renderUsers);
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./index.html");return;}
+ try{
+  me=user;const profile=await getProfilSesi(user,{force:true});
+  operatorRoles=rolesOf(profile||{});
+  if(String(profile?.statusAkun??profile?.["Status akun "]??"").trim().toLowerCase()!=="aktif"||!operatorRoles.some(r=>["developer_admin","super_admin"].includes(r))){editor.textContent="Akses ditolak. Halaman ini hanya untuk Pengembang dan Admin Utama.";usersEl.textContent="Tidak memiliki izin.";return;}
+  const snap=await getDocs(collection(db,"sekolah","utama","pengguna"));
+  records=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>String(a.namaLengkap||a.email||"").localeCompare(String(b.namaLengkap||b.email||""),"id"));
+  renderUsers();
+ }catch(error){console.error(error);usersEl.textContent="Gagal memuat pengguna: "+(error.code||error.message);}
+});
+</script>
+</body></html>

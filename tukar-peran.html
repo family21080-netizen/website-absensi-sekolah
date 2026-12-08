@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef4ff">
+<title>Tukar Peran | Absensi Sekolah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--navy:#17365d;--blue:#3978c8;--bg:#f3f6fb;--text:#26364a;--muted:#7d8da3;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{background:white;border-bottom:1px solid var(--line);padding:16px max(18px,calc((100% - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header strong{font-size:15px}header a{color:var(--blue);text-decoration:none;font-size:12px}
+main{max-width:960px;margin:30px auto;padding:0 18px}
+.intro{background:linear-gradient(120deg,#3978c8,#5c94d8);color:white;border-radius:15px;padding:24px;margin-bottom:20px}
+.intro h1{font-size:22px;margin:0 0 8px}.intro p{font-size:13px;line-height:1.6;margin:0;color:#eaf2ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.role{display:flex;align-items:center;gap:14px;text-align:left;background:white;border:1px solid var(--line);border-radius:13px;padding:18px;color:var(--text);cursor:pointer;min-height:92px;box-shadow:0 5px 18px #19375a0b}
+.role:hover{border-color:#8bb5e8;transform:translateY(-1px)}
+.role i{width:42px;height:42px;border-radius:11px;background:#e8f1ff;color:var(--blue);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.role strong{display:block;font-size:13px}.role small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.notice{margin-top:18px;background:white;border:1px solid var(--line);border-radius:11px;padding:14px;color:var(--muted);font-size:12px;line-height:1.6}
+.state{padding:22px;background:white;border-radius:12px;color:var(--muted);font-size:13px}
+@media(max-width:520px){header{padding:15px 17px}main{margin:20px auto}.intro{padding:20px}}
+</style>
+</head>
+<body>
+<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
+<main>
+<section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
+<div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
+<div id="classPicker" class="notice" style="display:none;margin-top:16px">
+ <strong>Pilih kelas untuk mode Siswa</strong>
+ <p>Fitur ini khusus Pengelola Utama. Pilihan kelas hanya untuk meninjau tampilan dan data kelas; tidak membuat akun siswa atau mengubah keanggotaan.</p>
+ <select id="previewClass" style="width:100%;padding:12px;border:1px solid #e5eaf1;border-radius:9px;background:white;color:#26364a;margin:8px 0 12px"><option value="">Memuat daftar kelas...</option></select>
+ <button id="enterStudentPreview" type="button" disabled style="border:0;border-radius:9px;background:#3978c8;color:white;padding:12px 16px;font-weight:bold">Masuk sebagai Siswa</button>
+ <div id="classPickerMessage" style="font-size:12px;margin-top:10px"></div>
+</div>
+<div class="notice"><strong>Catatan akses:</strong> Pilihan peran tidak menambah hak akses baru. Setiap operasi tetap diperiksa berdasarkan profil dan Firestore Rules. Untuk menambah atau mengubah jabatan, gunakan halaman Kelola Jabatan.</div>
+</main>
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {getProfilSesi} from "./js/session-akun.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {collection,getDocs} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const grid=document.getElementById("roleGrid");
+const routes={developer_admin:"./dashboard-pengelola.html",super_admin:"./dashboard-pengelola.html",admin:"./dashboard-admin.html",guru:"./dashboard-guru.html",siswa:"./dashboard-siswa.html"};
+const labels={developer_admin:["Pengembang","fa-code","Akses pemeliharaan sistem"],super_admin:["Pengelola Utama","fa-user-shield","Pengelolaan sekolah"],admin:["Admin","fa-user-gear","Administrasi sekolah"],guru:["Guru","fa-chalkboard-user","Ruang dan aktivitas kelas"],siswa:["Siswa","fa-user-graduate","Kelas dan pembelajaran"]};
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./index.html");return;}
+ try{
+  const profile=await getProfilSesi(user,{force:true});
+  const active=String(profile?.statusAkun??profile?.["Status akun "]??"").trim().toLowerCase()==="aktif";
+  const roles=Array.isArray(profile?.peran)?profile.peran:[];
+  if(!active||!roles.length){grid.innerHTML='<div class="state">Akun tidak memiliki akses aktif.</div>';return;}
+  const isSuperAdmin=roles.includes("super_admin");
+  // Hanya Pengelola Utama yang boleh memakai mode operasional sementara.
+  const choices=isSuperAdmin
+   ? ["super_admin","admin","guru","siswa"]
+   : roles.filter(role=>routes[role]&&labels[role]);
+  if(!choices.length){grid.innerHTML='<div class="state">Tidak ada mode yang tersedia untuk akun ini.</div>';return;}
+  grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isSuperAdmin&&["admin","guru","siswa"].includes(role)?"Mode peninjauan sementara":labels[role][2])+'</small></span></button>').join("");
+  grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
+   const role=button.dataset.role;
+   if(role==="siswa"&&isSuperAdmin){
+    await bukaPemilihKelas();
+    return;
+   }
+   try{sessionStorage.setItem("absensi.activeRole.v1",role);sessionStorage.removeItem("absensi.previewClassId");sessionStorage.removeItem("absensi.previewMode");sessionStorage.removeItem("absensi.previewUserUid");}catch(_){}
+   location.href=routes[role];
+  }));
+  async function bukaPemilihKelas(){
+   const panel=document.getElementById("classPicker"),select=document.getElementById("previewClass"),message=document.getElementById("classPickerMessage"),enter=document.getElementById("enterStudentPreview");
+   panel.style.display="block";message.textContent="Mengambil daftar kelas terdaftar...";
+   select.innerHTML='<option value="">Memuat kelas...</option>';enter.disabled=true;
+   try{
+    const snap=await getDocs(collection(db,"sekolah","utama","kelas"));
+    const classes=snap.docs.map(item=>({id:item.id,...item.data()}))
+     .filter(item=>String(item.statusKelas||"").trim().toLowerCase()==="aktif")
+     .sort((a,b)=>String(a.namaKelas||"").localeCompare(String(b.namaKelas||""),"id"));
+    if(!classes.length){select.innerHTML='<option value="">Tidak ada kelas aktif</option>';message.textContent="Belum ada kelas aktif yang dapat ditinjau.";return;}
+    select.innerHTML='<option value="">Pilih kelas...</option>'+classes.map(item=>'<option value="'+String(item.id).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'">'+String(item.namaKelas||"Kelas tanpa nama").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</option>').join("");
+    message.textContent=classes.length+" kelas aktif tersedia.";
+    select.addEventListener("change",()=>{enter.disabled=!select.value;},{once:false});
+    enter.disabled=!select.value;
+    enter.onclick=()=>{
+     if(!select.value){message.textContent="Pilih kelas terlebih dahulu.";return;}
+     try{
+      sessionStorage.setItem("absensi.activeRole.v1","siswa");
+      sessionStorage.setItem("absensi.previewClassId",select.value);
+      sessionStorage.setItem("absensi.previewMode","super_admin");
+      sessionStorage.setItem("absensi.previewUserUid",user.uid);
+     }catch(_){message.textContent="Penyimpanan sesi tidak tersedia di browser ini.";return;}
+     location.href=routes.siswa;
+    };
+   }catch(error){console.error(error);select.innerHTML='<option value="">Gagal memuat kelas</option>';message.textContent="Gagal membaca daftar kelas: "+(error.code||error.message||"kesalahan");}
+  }
+ }catch(error){console.error(error);grid.innerHTML='<div class="state">Gagal memeriksa akses: '+String(error.code||error.message||"kesalahan")+'</div>';}
+});
+</script>
+</body>
+</html>

@@ -136,6 +136,14 @@ td small{color:var(--muted);font-size:10px}
   <i class="fa-solid fa-gauge-high"></i> Dashboard
  </a>
 
+ <a href="./tukar-peran.html" class="nav-link">
+  <i class="fa-solid fa-repeat"></i> Tukar Peran
+ </a>
+
+ <a href="./kelola-jabatan.html" class="nav-link">
+  <i class="fa-solid fa-user-gear"></i> Kelola Jabatan
+ </a>
+
  <a href="./persetujuan-guru.html" class="nav-link">
   <i class="fa-solid fa-user-check"></i> Persetujuan Guru
  </a>
@@ -278,6 +286,16 @@ td small{color:var(--muted);font-size:10px}
      <a href="./buat-undangan.html" class="quick-link">
       <div class="quick-icon orange"><i class="fa-solid fa-ticket"></i></div>
       <div><strong>Buat Kode Undangan</strong><small>Buat undangan pendaftaran Guru</small></div>
+     </a>
+
+     <a href="./tukar-peran.html" class="quick-link">
+      <div class="quick-icon purple"><i class="fa-solid fa-repeat"></i></div>
+      <div><strong>Tukar Peran</strong><small>Buka tampilan Admin, Guru, atau Siswa sesuai jabatan akun</small></div>
+     </a>
+
+     <a href="./kelola-jabatan.html" class="quick-link">
+      <div class="quick-icon blue"><i class="fa-solid fa-user-gear"></i></div>
+      <div><strong>Kelola Jabatan</strong><small>Atur multi-peran dan jabatan pengguna</small></div>
      </a>
 
      <a href="./index.html" class="quick-link">
@@ -506,7 +524,10 @@ onAuthStateChanged(auth,async user=>{
 
   document.getElementById("managerName").textContent=displayName;
   document.getElementById("welcomeTitle").textContent="Selamat Datang, "+displayName;
-  document.getElementById("roleLabel").textContent=developer?"Pengembang":"Admin Utama";
+  let activeRole="";
+  try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+  const roleNames={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+  document.getElementById("roleLabel").textContent=roleNames[activeRole]|| (developer?"Pengembang":"Pengelola Utama");
 
   isAuthorized=true;
   await loadDashboard();

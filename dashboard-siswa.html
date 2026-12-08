@@ -642,6 +642,11 @@
           <span>Riwayat Kehadiran</span>
         </a>
 
+        <a href="./tukar-peran.html" class="nav-link">
+          <i class="fa-solid fa-repeat"></i>
+          <span>Tukar Peran</span>
+        </a>
+
       </nav>
 
       <div class="nav-label">AKUN</div>
@@ -1000,9 +1005,11 @@
     }
 
     function namaPeran(peran) {
-      if (peran.includes("developer_admin")) return "Pengembang";
-      if (peran.includes("super_admin")) return "Admin Utama";
-      if (peran.includes("siswa")) return "Siswa";
+      const labels={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+      let active="";
+      try{active=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+      if(active&&((peran.includes(active))||(peran.includes("super_admin")&&["admin","guru","siswa"].includes(active))))return labels[active]||active;
+      for(const role of ["developer_admin","super_admin","admin","guru","siswa"]){if(peran.includes(role))return labels[role];}
       return "Pengguna";
     }
 
@@ -1387,22 +1394,46 @@
           return;
         }
 
-        tampilkanProfil(data, user);
+        let activeRole="",previewClassId="",previewSessionMode="";
+        try{
+          activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
+          previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
+          previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
+          var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+        }catch(_){}
+        const previewMode=adminUtama&&activeRole==="siswa"&&previewClassId
+          &&previewSessionMode==="super_admin"&&previewUserUid===user.uid;
 
-        if (siswaBiasa) {
-          await periksaKeanggotaan(user, data);
-        } else {
-          document.getElementById("infoMembership").textContent =
-            "Bukan akun siswa";
-
-          aturAksesRuangKelas(false, "Menu khusus siswa");
+        if(previewMode){
+          const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",previewClassId));
+          if(!kelasSnap.exists()||String(kelasSnap.data().statusKelas||"").trim().toLowerCase()!=="aktif"){
+            tampilkanError("Kelas Tidak Tersedia","Kelas yang dipilih tidak ditemukan atau tidak aktif. Silakan pilih kelas kembali.");
+            return;
+          }
+          const kelas=kelasSnap.data();
+          const dataPreview={...data,idKelas:previewClassId,namaKelas:kelas.namaKelas||"Kelas",nomorAbsen:"—"};
+          tampilkanProfil(dataPreview,user);
+          document.getElementById("infoMembership").textContent="Mode peninjauan Pengelola Utama";
+          aturAksesRuangKelas(true,"Buka kelas yang dipilih");
           aturStatus(
-            "Akses Pengelola",
-            "Kamu masuk menggunakan akun pengelola. Data Ruang Kelas siswa tidak dibuka melalui akun ini.",
+            "Mode Peninjauan Siswa",
+            "Anda sedang meninjau kelas "+(kelas.namaKelas||"")+". Data keanggotaan dan profil siswa tidak diubah.",
             "active"
           );
+        }else{
+          tampilkanProfil(data, user);
+          if (siswaBiasa) {
+            await periksaKeanggotaan(user, data);
+          } else {
+            document.getElementById("infoMembership").textContent = "Bukan akun siswa";
+            aturAksesRuangKelas(false, "Menu khusus siswa");
+            aturStatus(
+              "Akses Pengelola",
+              "Pilih kelas terlebih dahulu melalui Tukar Peran untuk meninjau tampilan Siswa.",
+              "active"
+            );
+          }
         }
-
         tampilkanDashboard();
 
       } catch (error) {

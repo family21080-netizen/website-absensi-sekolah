@@ -909,6 +909,7 @@ body.record-modal-open { overflow: hidden; }
         <a href="./laporan-sekolah-admin.html" class="nav-link"><i class="fa-solid fa-chart-column"></i><span>Laporan Sekolah</span></a>
         <a href="./riwayat-aktivitas-admin.html" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat Aktivitas</span></a>
         <a href="./pengaturan-admin.html" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Pengaturan Sistem</span></a>
+        <a href="./tukar-peran.html" class="nav-link"><i class="fa-solid fa-repeat"></i><span>Tukar Peran</span></a>
       </nav>
       <div class="nav-label">AKUN</div>
       <nav class="nav-menu">
@@ -1155,9 +1156,11 @@ body.record-modal-open { overflow: hidden; }
     }
 
     function namaPeran(peran) {
-      if (peran.includes("developer_admin")) return "Pengembang";
-      if (peran.includes("super_admin")) return "Admin Utama";
-      if (peran.includes("admin")) return "Admin";
+      const labels={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+      let active="";
+      try{active=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+      if(active&&peran.includes(active))return labels[active]||active;
+      for(const role of ["developer_admin","super_admin","admin","guru","siswa"]){if(peran.includes(role))return labels[role];}
       return "Pengguna";
     }
 
