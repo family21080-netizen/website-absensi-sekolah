@@ -1394,14 +1394,14 @@
           return;
         }
 
-        let activeRole="";
-        let previewClassId="";
+        let activeRole="",previewClassId="",previewSessionMode="";
         try{
           activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
+          previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
         }catch(_){}
         const previewMode=adminUtama&&activeRole==="siswa"&&previewClassId
-          &&sessionStorage.getItem("absensi.previewMode")==="super_admin";
+          &&previewSessionMode==="super_admin";
 
         if(previewMode){
           const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",previewClassId));
