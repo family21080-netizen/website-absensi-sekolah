@@ -1092,7 +1092,7 @@ body.record-modal-open { overflow: hidden; }
         </article>
       </section>
 
-      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Pusat Administrasi Sekolah</strong> — Gunakan menu navigasi untuk membuka modul pengelolaan. Ringkasan dan aktivitas ditampilkan berdasarkan data yang berhasil dimuat dari sistem.</p></div>
+      <div class="notice"><i class="fa-solid fa-circle-info"></i><p><strong>Pusat Administrasi Sekolah</strong> — Gunakan menu navigasi untuk membuka modul pengelolaan. Tampilan dan tindakan mengikuti mode peran aktif. Admin hanya dapat menonaktifkan Guru sementara; Pengelola Utama mengelola kebijakan sekolah melalui Dashboard Pengelola.</p></div>
 
       <footer class="footer">
         Sistem Absensi Sekolah &copy; 2026
@@ -1139,6 +1139,7 @@ body.record-modal-open { overflow: hidden; }
     let sedangKeluar = false;
     let currentAdminProfile = null;
     let currentAdminUser = null;
+    let currentAdminModeRole = "";
 
     function tampilkanError(judul, pesan) {
       loadingScreen.classList.add("hidden");
@@ -1214,11 +1215,26 @@ body.record-modal-open { overflow: hidden; }
         const adminBiasa = peran.includes("admin");
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
+        let requestedRole = "";
+        try { requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || ""; } catch (_) {}
+        const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
+        const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
+        const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
+        currentAdminModeRole = peran.includes(requestedRole)
+          ? requestedRole
+          : (superAdminPreview && ["admin","guru","siswa"].includes(requestedRole) ? requestedRole
+          : (adminBiasa && !adminUtama && !pengembang ? "admin"
+          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : ""))));
 
-        const bolehMasuk =
-          akunAktif &&
-          (adminBiasa || pengembang || adminUtama);
+        const bolehMasuk = akunAktif && (
+          currentAdminModeRole === "admin"
+          || (currentAdminModeRole === "super_admin" && superAdminPreview && requestedRole === "admin")
+        );
 
+        if (akunAktif && (currentAdminModeRole === "super_admin" || currentAdminModeRole === "developer_admin")) {
+          window.location.replace("./dashboard-pengelola.html");
+          return;
+        }
         if (!bolehMasuk) {
           tampilkanError(
             "Akses Ditolak",
@@ -1228,6 +1244,15 @@ body.record-modal-open { overflow: hidden; }
         }
 
         tampilkanProfil(data, user);
+        const title = document.querySelector(".page-title");
+        const subtitle = document.querySelector(".page-subtitle");
+        if (title) title.textContent = "Dashboard Admin";
+        if (subtitle) subtitle.textContent = superAdminPreview
+          ? "Mode peninjauan Admin · Hak jabatan asli tetap Pengelola Utama"
+          : "Administrasi operasional sekolah";
+        document.querySelectorAll(".admin-module").forEach(module => module.dataset.activeRole = currentAdminModeRole);
+        const profileRole = document.querySelector("#adminProfil .profile-preview div:nth-child(2) strong");
+        if (profileRole) profileRole.textContent = "Admin" + (superAdminPreview ? " (mode peninjauan)" : "");
         tampilkanDashboard();
         await loadAdminData();
         await loadAdminSettings();
@@ -1261,7 +1286,8 @@ body.record-modal-open { overflow: hidden; }
     }
 
     function roleOf(profile) {
-      const roles = Array.isArray(profile.peran) ? profile.peran : [];
+      const roles = Array.isArray(profile?.peran) ? profile.peran : [];
+      if (profile === currentAdminProfile && currentAdminModeRole) return currentAdminModeRole;
       return roles.includes("developer_admin") ? "developer_admin"
         : roles.includes("super_admin") ? "super_admin"
         : roles.includes("admin") ? "admin"
@@ -1293,8 +1319,8 @@ body.record-modal-open { overflow: hidden; }
 
     function statusActionButton(item) {
       const role = roleOf(item);
-      const manager = ["developer_admin","super_admin"].includes(roleOf(currentAdminProfile || {}));
-      const actorRole = roleOf(currentAdminProfile || {});
+      const manager = ["developer_admin","super_admin"].includes(currentAdminModeRole);
+      const actorRole = currentAdminModeRole;
       if (!["siswa","guru","admin"].includes(role)) return "—";
       if (role === "admin" && !manager) return "—";
       if (["developer_admin","super_admin"].includes(role) || item.id === currentAdminUser?.uid) return "—";
@@ -1365,7 +1391,7 @@ function positionRecordMenu(menu) {
       const item=adminData.users.find(x=>x.id===targetId);
       if(!item || !currentAdminUser || !currentAdminProfile) return;
       const role=roleOf(item);
-      const manager=["developer_admin","super_admin"].includes(roleOf(currentAdminProfile));
+      const manager=["developer_admin","super_admin"].includes(currentAdminModeRole);
       const status=String(item.statusAkun||"aktif").trim().toLowerCase();
       let tindakan;
       let durasiHari=null;
@@ -1395,7 +1421,7 @@ function positionRecordMenu(menu) {
       if(!confirm("Lanjutkan perubahan status akun? Data riwayat dan absensi tidak akan dihapus."))return;
       try{
         const result=await ubahStatusAkunAdmin({
-          db,actor:currentAdminUser,actorProfile:currentAdminProfile,
+          db,actor:currentAdminUser,actorProfile:{...currentAdminProfile,peran:[currentAdminModeRole]},
           target:item,tindakan,alasan,durasiHari
         });
         item.statusAkun=result.status;
