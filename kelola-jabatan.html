@@ -31,8 +31,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <body>
 <header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah · Kelola Jabatan</strong><a href="./dashboard-pengelola.html">Kembali ke Dashboard</a></header>
 <main>
-<h1>Kelola Jabatan dan Multi-Peran</h1>
-<p class="sub">Pilih pengguna untuk mengatur perannya. Perubahan dicatat pada riwayat jabatan. Admin Utama tidak dapat mengubah atau menghapus jabatan Pengembang, dan hanya Pengembang yang dapat mengangkat Admin Utama.</p>
+<h1>Kelola Jabatan dan Peran</h1>
+<p class="sub">Multi-peran hanya dapat dimiliki Pengelola Utama atau Pengembang. Akun Admin, Guru, dan Siswa biasa dibatasi satu peran. Perubahan dicatat pada riwayat jabatan. Admin Utama tidak dapat mengubah atau menghapus jabatan Pengembang, dan hanya Pengembang yang dapat mengangkat Admin Utama.</p>
 <div class="layout">
 <section class="panel"><h2>Daftar Pengguna</h2><select id="filter"><option value="semua">Semua pengguna</option><option value="pengelola">Pengelola</option><option value="admin">Memiliki peran Admin</option><option value="guru">Memiliki peran Guru</option><option value="siswa">Memiliki peran Siswa</option></select><div id="users" class="userlist"><div class="state">Memeriksa akun...</div></div></section>
 <section class="panel"><h2 id="targetTitle">Pilih pengguna</h2><div id="editor" class="state">Pilih pengguna dari daftar di sebelah kiri.</div></section>
@@ -87,6 +87,8 @@ async function saveRoles(){
  if(old.includes("super_admin")&&!next.includes("super_admin"))next.push("super_admin");
  if(!operatorRoles.includes("developer_admin"))next=next.filter(r=>r!=="developer_admin"&&(!(!old.includes("super_admin")&&r==="super_admin")));
  if(!next.length){msg.textContent="Minimal satu peran harus dipertahankan.";return;}
+ const elevatedTarget=next.includes("super_admin")||next.includes("developer_admin");
+ if(!elevatedTarget&&next.length!==1){msg.textContent="Akun Admin, Guru, dan Siswa biasa hanya boleh memiliki satu peran. Multi-peran hanya untuk Pengelola Utama atau Pengembang.";return;}
  if(JSON.stringify([...old].sort())===JSON.stringify([...next].sort())){msg.textContent="Tidak ada perubahan jabatan.";return;}
  if(!confirm("Simpan perubahan jabatan pengguna ini?"))return;
  btn.disabled=true;msg.textContent="Menyimpan perubahan dan riwayat...";

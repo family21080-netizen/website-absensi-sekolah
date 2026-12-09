@@ -281,10 +281,16 @@ onAuthStateChanged(auth,async user=>{
  try{
   profil=await getProfilSesi(user);
   if(!profil)throw new Error("Profil akun tidak ditemukan.");
-  roles=Array.isArray(profil.peran)?profil.peran:[];
+  const storedRoles=Array.isArray(profil.peran)?profil.peran:[];
   const status=String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase();
+  let activeRole="";try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+  if(!activeRole&&storedRoles.length===1)activeRole=storedRoles[0];
+  const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
+  const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
+  const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
   if(status!=="aktif")throw new Error("Akun belum aktif.");
-  if(!roles.some(r=>["guru","admin","super_admin","developer_admin"].includes(r)))throw new Error("Akun tidak memiliki izin mengelola materi.");
+  if(activeRole!=="guru"||(!storedRoles.includes("guru")&&!superAdminGuruPreview))throw new Error("Halaman ini hanya tersedia saat mode Guru aktif.");
+  roles=["guru"];
   $("accountInfo").textContent=profil.namaLengkap||profil["Nama lengkap "]||user.email||"Pengguna";
   await loadClasses();await loadMaterials();
  }catch(e){console.error(e);message("Akses tidak dapat dimuat: "+(e.code||e.message));$("kelas").innerHTML='<option value="">Akses tidak tersedia</option>';}

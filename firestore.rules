@@ -86,6 +86,33 @@ service cloud.firestore {
       ]);
     }
 
+    // Validasi jumlah peran: akun biasa tepat satu; hanya Pengembang/Pengelola
+    // yang boleh menyimpan beberapa peran.
+    function susunanPeranValid(peran) {
+      return peran is list
+        && peran.size() >= 1
+        && peran.size() <= 4
+        && peran.hasOnly([
+          'developer_admin', 'super_admin', 'admin', 'guru', 'siswa'
+        ])
+        && (
+          peran.hasAny(['developer_admin', 'super_admin'])
+          || peran.size() == 1
+        );
+    }
+
+    // Izin Guru untuk menerbitkan tugas hanya pada kelas yang benar-benar
+    // ditugaskan atau dibuat oleh UID Guru tersebut.
+    function guruDitugaskanUntukKelas(idKelas) {
+      return punyaPeran(['guru'])
+        && idKelas is string
+        && exists(kelasPath(idKelas))
+        && (
+          get(kelasPath(idKelas)).data.guruPengampu == request.auth.uid
+          || get(kelasPath(idKelas)).data.dibuatOleh == request.auth.uid
+        );
+    }
+
     // Super Admin boleh mengelola peran operasional, tetapi tidak dapat
     // mengangkat Developer/Admin Utama baru atau menghapus jabatan yang dilindungi.
     function perubahanJabatanValid() {
@@ -97,6 +124,10 @@ service cloud.firestore {
         && request.resource.data.peran.hasOnly([
           'super_admin', 'admin', 'guru', 'siswa'
         ])
+        && (
+          request.resource.data.peran.hasAny(['super_admin'])
+          || request.resource.data.peran.size() == 1
+        )
         && (
           !resource.data.peran.hasAny(['super_admin'])
           || request.resource.data.peran.hasAny(['super_admin'])
@@ -324,11 +355,14 @@ service cloud.firestore {
 
       allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
-      allow create: if developerUtama()
+      allow create: if (
+          developerUtama()
+          && susunanPeranValid(request.resource.data.peran)
+        )
         || (
           punyaPeran(['super_admin'])
           && request.resource.data.peran is list
-          && request.resource.data.peran.size() >= 1
+          && request.resource.data.peran.size() == 1
           && request.resource.data.peran.hasOnly(['admin', 'guru', 'siswa'])
         )
 
@@ -382,7 +416,10 @@ service cloud.firestore {
 
       // Admin hanya dapat mengubah status akun siswa/guru dengan audit
       // dan sinkronisasi dokumen anggota siswa dalam transaksi yang sama.
-      allow update: if developerUtama()
+      allow update: if (
+          developerUtama()
+          && susunanPeranValid(request.resource.data.peran)
+        )
         || (
           punyaPeran(['super_admin'])
           && (
@@ -1300,8 +1337,7 @@ service cloud.firestore {
         || siswaAktifUntukKelas(resource.data.idKelas);
 
       // Guru hanya dapat membuat tugas di kelas yang ditugaskan.
-      allow create: if pengelolaUtama()
-        || guruUntukKelas(request.resource.data.idKelas);
+      allow create: if guruDitugaskanUntukKelas(request.resource.data.idKelas);
 
       // Guru hanya dapat mengubah tugas di kelas yang sama.
       allow update: if pengelolaUtama()
@@ -1325,8 +1361,7 @@ service cloud.firestore {
         || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
-      allow create: if pengelolaUtama()
-        || guruUntukKelas(request.resource.data.idKelas);
+      allow create: if guruDitugaskanUntukKelas(request.resource.data.idKelas);
 
       allow update: if pengelolaUtama()
         || (
