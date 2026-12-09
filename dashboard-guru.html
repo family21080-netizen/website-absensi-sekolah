@@ -983,16 +983,26 @@
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
         const admin = peran.includes("admin");
+        let requestedRole = "";
+        try { requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || ""; } catch (_) {}
+        const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
+        const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
+        const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
+        const activeRole = peran.includes(requestedRole)
+          ? requestedRole
+          : (superAdminPreview && ["admin","guru","siswa"].includes(requestedRole) ? requestedRole
+          : (guruBiasa && !admin && !adminUtama && !pengembang ? "guru"
+          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : (admin ? "admin" : "")))));
 
-        // Admin biasa selalu diarahkan ke dashboard Admin, bukan dashboard Guru.
-        if (akunAktif && admin && !pengembang && !adminUtama) {
-          window.location.replace("./dashboard-admin.html");
+        if (akunAktif && ["admin","super_admin","developer_admin"].includes(activeRole)) {
+          window.location.replace(activeRole === "admin" ? "./dashboard-admin.html" : "./dashboard-pengelola.html");
           return;
         }
-
-        const bolehMasuk =
-          akunAktif &&
-          (guruBiasa || pengembang || adminUtama || admin);
+        if (akunAktif && activeRole === "siswa") {
+          window.location.replace("./dashboard-siswa.html");
+          return;
+        }
+        const bolehMasuk = akunAktif && (activeRole === "guru" || (superAdminPreview && activeRole === "guru"));
 
         if (!bolehMasuk) {
           tampilkanError(
