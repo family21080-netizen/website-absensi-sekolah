@@ -404,6 +404,15 @@
       background:#f8fbff;
       transform:translateY(-2px);
     }
+    .quick-link-main {display:block;color:inherit;text-decoration:none}
+    .quick-link-main.disabled {opacity:.55;cursor:not-allowed;pointer-events:none}
+    .room-preview-controls {border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
+    .room-preview-controls label {display:block;font-size:10px;font-weight:700;color:var(--text);margin-bottom:7px}
+    .room-preview-controls select {width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:10px}
+    .room-preview-controls button {width:100%;margin-top:8px;border:0;border-radius:8px;background:var(--primary);color:#fff;padding:10px;font-size:10px;font-weight:700}
+    .room-preview-controls button:disabled {opacity:.45;cursor:not-allowed}
+    .room-preview-controls small {display:block;color:var(--muted);font-size:9px;line-height:1.5;margin-top:7px}
+    .room-preview-controls.hidden {display:none!important}
 
     .quick-link i {
       color:var(--primary);
@@ -850,15 +859,19 @@
 
           <div class="quick-links">
 
-            <a href="./ruang-kelas.html"
-               class="quick-link disabled"
-               data-room-link>
-              <i class="fa-solid fa-door-open"></i>
-              <strong>Ruang Kelas</strong>
-              <span id="roomQuickDescription">
-                Menunggu pemeriksaan keanggotaan kelas
-              </span>
-            </a>
+            <div class="quick-link" id="roomQuickCard">
+              <a href="./ruang-kelas.html" class="quick-link-main disabled" id="roomQuickLink" aria-disabled="true">
+                <i class="fa-solid fa-door-open"></i>
+                <strong>Ruang Kelas</strong>
+                <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
+              </a>
+              <div id="roomPreviewControls" class="room-preview-controls hidden">
+                <label for="roomPreviewClassSelect">Pilih kelas aktif</label>
+                <select id="roomPreviewClassSelect"><option value="">Memuat daftar kelas...</option></select>
+                <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
+                <small id="roomPreviewMessage" role="status">Mengambil daftar kelas dari Firestore...</small>
+              </div>
+            </div>
 
             <a href="./absensi-saya.html" class="quick-link">
               <i class="fa-solid fa-calendar-check"></i>
@@ -988,20 +1001,76 @@
           link.classList.remove("disabled");
           link.removeAttribute("aria-disabled");
           const tabTujuan = link.dataset.roomTab;
-          link.href = tabTujuan
-            ? "./ruang-kelas.html?tab=" + encodeURIComponent(tabTujuan)
-            : "./ruang-kelas.html";
+          link.href = tabTujuan ? "./ruang-kelas.html?tab=" + encodeURIComponent(tabTujuan) : "./ruang-kelas.html";
         } else {
           link.classList.add("disabled");
           link.setAttribute("aria-disabled", "true");
           link.href = "#";
         }
       });
+      const quickLink = document.getElementById("roomQuickLink");
+      if (quickLink) {
+        quickLink.classList.toggle("disabled", !bolehMasuk);
+        quickLink.setAttribute("aria-disabled", bolehMasuk ? "false" : "true");
+        quickLink.href = bolehMasuk ? "./ruang-kelas.html" : "#";
+      }
+      const description = document.getElementById("roomQuickDescription");
+      if (description) description.textContent = bolehMasuk ? "Masuk ke kelas pembelajaran" : (pesan || "Keanggotaan kelas belum aktif");
+    }
 
-      document.getElementById("roomQuickDescription").textContent =
-        bolehMasuk
-          ? "Masuk ke kelas pembelajaran"
-          : (pesan || "Keanggotaan kelas belum aktif");
+    async function tampilkanPemilihKelasPengelola() {
+      const controls = document.getElementById("roomPreviewControls");
+      const select = document.getElementById("roomPreviewClassSelect");
+      const openButton = document.getElementById("roomPreviewOpen");
+      const message = document.getElementById("roomPreviewMessage");
+      const quickLink = document.getElementById("roomQuickLink");
+      controls.classList.remove("hidden");
+      quickLink.classList.add("disabled");
+      quickLink.setAttribute("aria-disabled", "true");
+      quickLink.href = "#";
+      document.getElementById("roomQuickDescription").textContent = "Mode peninjauan Pengelola Utama";
+      select.innerHTML = '<option value="">Memuat kelas aktif...</option>';
+      openButton.disabled = true;
+      message.textContent = "Mengambil daftar kelas aktif dari Firestore...";
+      try {
+        const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
+        const classes = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
+          .filter(item => String(item.statusKelas || "").trim().toLowerCase() === "aktif")
+          .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = classes.length ? "Pilih kelas..." : "Tidak ada kelas aktif";
+        select.appendChild(placeholder);
+        classes.forEach(item => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = item.namaKelas || "Kelas tanpa nama";
+          select.appendChild(option);
+        });
+        message.textContent = classes.length ? classes.length + " kelas aktif dimuat dari Firestore." : "Belum ada kelas aktif yang dapat dipilih.";
+        select.onchange = () => { openButton.disabled = !select.value; };
+        openButton.onclick = () => {
+          const idKelas = select.value;
+          if (!idKelas || !penggunaAktif?.uid) return;
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1", "siswa");
+            sessionStorage.setItem("absensi.previewClassId", idKelas);
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", penggunaAktif.uid);
+          } catch (_) {
+            message.textContent = "Penyimpanan sesi tidak tersedia. Coba muat ulang halaman.";
+            return;
+          }
+          openButton.disabled = true;
+          message.textContent = "Membuka kelas yang dipilih...";
+          location.href = "./ruang-kelas.html";
+        };
+      } catch (error) {
+        console.error("Gagal memuat kelas untuk Pengelola Utama:", error);
+        select.innerHTML = '<option value="">Gagal memuat kelas</option>';
+        message.textContent = "Firestore menolak pembacaan kelas atau koneksi bermasalah: " + (error.code || "kesalahan");
+      }
     }
 
     function namaPeran(peran) {
@@ -1367,7 +1436,7 @@
 
     async function periksaAkses(user) {
       try {
-        const data = await getProfilSesi(user);
+        const data = await getProfilSesi(user, { force: true });
 
         if (!data) {
           await periksaPengajuan(user);
@@ -1410,9 +1479,25 @@
           &&previewUserUid===user.uid;
 
         if(sesiPeninjauanPengelola){
-          // Termasuk saat belum memilih kelas: Ruang Kelas akan menampilkan
-          // pemilih kelas. Jika kelas sudah dipilih, Ruang Kelas memuat preview.
-          location.replace("./ruang-kelas.html");
+          tampilkanProfil(data, user);
+          const pageTitle = document.querySelector(".page-title");
+          const pageSubtitle = document.querySelector(".page-subtitle");
+          if (pageTitle) pageTitle.textContent = "Dashboard Peninjauan Siswa";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode khusus Pengelola Utama · Data kelas dari Firestore";
+          document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
+          document.getElementById("statClass").textContent = "Belum dipilih";
+          document.getElementById("infoMembership").textContent = "Mode peninjauan Pengelola Utama";
+          document.getElementById("infoNumber").textContent = "—";
+          document.getElementById("statNumber").textContent = "—";
+          document.getElementById("statAttendance").textContent = "—";
+          document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
+          aturStatus(
+            "Mode Peninjauan Siswa",
+            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Pilihan ini hanya untuk peninjauan dan tidak mengubah profil atau keanggotaan siswa.",
+            "active"
+          );
+          tampilkanDashboard();
+          await tampilkanPemilihKelasPengelola();
           return;
         }
 
