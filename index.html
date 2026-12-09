@@ -178,8 +178,48 @@
           return;
         }
 
-        // Peran pengelola memiliki prioritas tertinggi.
+        let requestedRole = "";
+        let previewMode = "";
+        let previewUid = "";
+        try {
+          requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || "";
+          previewMode = sessionStorage.getItem("absensi.previewMode") || "";
+          previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
+        } catch (_) {}
+
+        const previewValid = peran.includes("super_admin")
+          && previewMode === "super_admin"
+          && previewUid === user.uid
+          && ["guru", "siswa"].includes(requestedRole);
+
+        // Buang konteks peninjauan yang berasal dari akun/sesi berbeda.
+        if (!previewValid && (previewMode || previewUid)) {
+          try {
+            sessionStorage.removeItem("absensi.previewMode");
+            sessionStorage.removeItem("absensi.previewUserUid");
+            sessionStorage.removeItem("absensi.previewClassId");
+          } catch (_) {}
+        }
+        if (requestedRole && !peran.includes(requestedRole) && !previewValid) {
+          try { sessionStorage.removeItem("absensi.activeRole.v1"); } catch (_) {}
+          requestedRole = "";
+        }
+
+        // Mode operasional yang sah langsung menuju dashboard tujuan tanpa
+        // melewati dashboard Pengelola sebagai halaman perantara.
         if (peran.includes("developer_admin") || peran.includes("super_admin")) {
+          if (["guru", "siswa"].includes(requestedRole)
+              && (peran.includes(requestedRole) || previewValid)) {
+            status.textContent = "Mode " + requestedRole + " terverifikasi. Membuka dashboard...";
+            sedangMengalihkan = true;
+            window.location.replace(requestedRole === "guru" ? "./dashboard-guru.html" : "./dashboard-siswa.html");
+            return;
+          }
+
+          // Mode Admin tidak lagi menjadi pilihan sementara dari Pengelola.
+          if (requestedRole === "admin") {
+            try { sessionStorage.removeItem("absensi.activeRole.v1"); } catch (_) {}
+          }
           status.textContent = "Akses pengelola terverifikasi. Membuka dashboard Pengelola...";
           sedangMengalihkan = true;
           window.location.replace("./dashboard-pengelola.html");
