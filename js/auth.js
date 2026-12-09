@@ -14,8 +14,20 @@ googleProvider.setCustomParameters({
   prompt: "select_account"
 });
 
+function hapusKonteksPeran() {
+  try {
+    [
+      "absensi.activeRole.v1",
+      "absensi.previewMode",
+      "absensi.previewUserUid",
+      "absensi.previewClassId"
+    ].forEach(key => sessionStorage.removeItem(key));
+  } catch (_) {}
+}
+
 export async function loginGoogle() {
   hapusSesiAkun();
+  hapusKonteksPeran();
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
@@ -31,6 +43,7 @@ export function pantauLogin(callback) {
 
 export async function logout() {
   hapusSesiAkun();
+  hapusKonteksPeran();
   try {
     await signOut(auth);
   } catch (error) {
@@ -42,5 +55,6 @@ export async function logout() {
 // Login berbasis redirect menghindari jendela popup putih pada browser HP.
 export async function loginGoogleRedirect() {
   hapusSesiAkun();
+  hapusKonteksPeran();
   await signInWithRedirect(auth, googleProvider);
 }
