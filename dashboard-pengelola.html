@@ -487,13 +487,14 @@ onAuthStateChanged(auth,async user=>{
     sessionStorage.removeItem("absensi.previewUserUid");
     sessionStorage.removeItem("absensi.previewClassId");
    }catch(_){}
-   if(["guru","siswa"].includes(requestedRole)&&!roles.includes(requestedRole)){
-    try{sessionStorage.removeItem("absensi.activeRole.v1");}catch(_){}
-    requestedRole="";
-   }
   }
-  if(active&&["guru","siswa"].includes(requestedRole)
-     &&(roles.includes(requestedRole)||(previewValid&&["guru","siswa"].includes(requestedRole)))){
+  const operationalModeValid=["guru","siswa"].includes(requestedRole)
+   &&(previewValid||(!superAdmin&&roles.includes(requestedRole)));
+  if(superAdmin&&["guru","siswa"].includes(requestedRole)&&!previewValid){
+   try{sessionStorage.removeItem("absensi.activeRole.v1");}catch(_){}
+   requestedRole="";
+  }
+  if(active&&operationalModeValid){
    window.location.replace(requestedRole==="guru"?"./dashboard-guru.html":"./dashboard-siswa.html");
    return;
   }
