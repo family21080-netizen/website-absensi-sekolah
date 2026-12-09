@@ -203,7 +203,8 @@ if (sidebar) {
       && previewUid === user.uid
       && ["guru", "siswa"].includes(requestedRole);
     const selectedRoleAllowed = roleValues.includes(requestedRole)
-      && !(requestedRole === "admin" && (roleValues.includes("developer_admin") || roleValues.includes("super_admin")));
+      && !(requestedRole === "admin" && (roleValues.includes("developer_admin") || roleValues.includes("super_admin")))
+      && !(roleValues.includes("super_admin") && ["guru", "siswa"].includes(requestedRole) && !validPreview);
     const activeRole = selectedRoleAllowed || validPreview
       ? requestedRole
       : (roleValues.includes("developer_admin") ? "developer_admin"
