@@ -474,10 +474,29 @@ onAuthStateChanged(auth,async user=>{
 
   const developer=roles.includes("developer_admin");
   const superAdmin=roles.includes("super_admin");
-  let requestedRole="";
-  try{requestedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
-  if(active && requestedRole==="guru" && (superAdmin || roles.includes("guru"))){window.location.replace("./dashboard-guru.html");return;}
-  if(active && requestedRole==="siswa" && (superAdmin || roles.includes("siswa"))){window.location.replace("./dashboard-siswa.html");return;}
+  let requestedRole="",previewMode="",previewUid="";
+  try{
+   requestedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
+   previewMode=sessionStorage.getItem("absensi.previewMode")||"";
+   previewUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+  }catch(_){}
+  const previewValid=superAdmin&&previewMode==="super_admin"&&previewUid===user.uid;
+  if(!previewValid&&(previewMode||previewUid)){
+   try{
+    sessionStorage.removeItem("absensi.previewMode");
+    sessionStorage.removeItem("absensi.previewUserUid");
+    sessionStorage.removeItem("absensi.previewClassId");
+   }catch(_){}
+   if(["guru","siswa"].includes(requestedRole)&&!roles.includes(requestedRole)){
+    try{sessionStorage.removeItem("absensi.activeRole.v1");}catch(_){}
+    requestedRole="";
+   }
+  }
+  if(active&&["guru","siswa"].includes(requestedRole)
+     &&(roles.includes(requestedRole)||(previewValid&&["guru","siswa"].includes(requestedRole)))){
+   window.location.replace(requestedRole==="guru"?"./dashboard-guru.html":"./dashboard-siswa.html");
+   return;
+  }
 
   if(!active||(!developer&&!superAdmin)){
    alert("Akses ditolak. Halaman ini hanya untuk Pengembang dan Admin Utama.");
@@ -489,10 +508,10 @@ onAuthStateChanged(auth,async user=>{
 
   document.getElementById("managerName").textContent=displayName;
   document.getElementById("welcomeTitle").textContent="Selamat Datang, "+displayName;
-  let activeRole="";
-  try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
-  const roleNames={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
-  document.getElementById("roleLabel").textContent=roleNames[activeRole]|| (developer?"Pengembang":"Pengelola Utama");
+  const managerModeRole=["developer_admin","super_admin"].includes(requestedRole)&&roles.includes(requestedRole)
+   ?requestedRole:(developer?"developer_admin":"super_admin");
+  const roleNames={developer_admin:"Pengembang",super_admin:"Pengelola Utama"};
+  document.getElementById("roleLabel").textContent=roleNames[managerModeRole];
 
   isAuthorized=true;
   await loadDashboard();
