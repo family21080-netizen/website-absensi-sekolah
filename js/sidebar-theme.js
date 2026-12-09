@@ -228,7 +228,7 @@ if (sidebar) {
     const manager = activeRole === "developer_admin" || activeRole === "super_admin";
     let groups = [];
     if (manager) groups = [
-      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => item[1] !== "persetujuan-siswa.html")],
+      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html"].includes(item[1]))],
       ["AKSES PENGUJIAN",[["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]]]
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
