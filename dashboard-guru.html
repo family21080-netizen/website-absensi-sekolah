@@ -1014,7 +1014,7 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
-        const kelasGuru = await muatKelasGuru(user.uid, peran);
+        const kelasGuru = await muatKelasGuru(user.uid, ["guru"]);
         await muatAktivitasGuru(kelasGuru);
         pantauSinkronisasiDrive(user, kelasGuru);
 
