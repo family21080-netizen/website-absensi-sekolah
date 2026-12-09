@@ -248,7 +248,16 @@ if (sidebar) {
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
     else if (activeRole === "guru") groups = [["MENU GURU",menuGuru]];
-    else if (activeRole === "siswa") groups = [["MENU SISWA",menuSiswa]];
+    else if (activeRole === "siswa") {
+      groups = [["MENU SISWA",menuSiswa]];
+      if (validPreview) {
+        groups.push(["PENGELOLA", [[
+          "Kembali ke Dashboard Pengelola",
+          "dashboard-pengelola.html",
+          "fa-arrow-left"
+        ]]]);
+      }
+    }
     const currentFile = (location.pathname.split("/").pop() || "index.html").toLowerCase();
     const makeLink = ([label,file,icon]) => {
       const [targetFile,targetHash] = file.toLowerCase().split("#");
@@ -281,6 +290,22 @@ if (sidebar) {
         profileTarget.replaceWith(preservedProfileLink);
       }
     }
+    const hapusModeSiswaPengelola = () => {
+      try {
+        [
+          "absensi.activeRole.v1",
+          "absensi.previewMode",
+          "absensi.previewUserUid",
+          "absensi.previewClassId"
+        ].forEach(key => sessionStorage.removeItem(key));
+      } catch (_) {}
+    };
+    if (validPreview) {
+      navigation.querySelectorAll('a[href="./dashboard-pengelola.html"]').forEach(link => {
+        link.addEventListener("click", hapusModeSiswaPengelola);
+      });
+    }
+
     const brand = sidebar.querySelector(".brand");
     if (brand) brand.insertAdjacentElement("afterend",navigation);
     else sidebar.insertBefore(navigation,sidebar.firstChild);
@@ -317,6 +342,64 @@ if (sidebar) {
           '</a>'
         ).join("")
       ).join("");
+    }
+
+    // Akses Cepat Dashboard Siswa untuk mode sementara Pengelola memakai
+    // daftar groups yang sama dengan navigasi, termasuk tautan untuk kembali.
+    const studentQuickAccess = document.getElementById("studentQuickAccess");
+    if (validPreview && activeRole === "siswa" && studentQuickAccess) {
+      const roomCard = document.getElementById("roomQuickCard");
+      const quickDescriptions = {
+        "dashboard-siswa.html":"Ringkasan informasi siswa dan kelas",
+        "ruang-kelas.html":"Pilih kelas aktif dan buka aktivitas kelas",
+        "absensi-saya.html":"Lihat catatan kehadiran",
+        "jadwal-pelajaran.html":"Lihat jadwal pelajaran",
+        "materi-pelajaran.html":"Akses materi pembelajaran",
+        "tugas-saya.html":"Lihat tugas yang diberikan",
+        "pengumpulan-tugas.html":"Lihat pengumpulan tugas",
+        "pengumuman-siswa.html":"Baca pengumuman kelas",
+        "anggota-kelas.html":"Lihat anggota kelas",
+        "riwayat-kehadiran.html":"Lihat riwayat kehadiran",
+        "dashboard-pengelola.html":"Kembali ke pengelolaan utama sekolah"
+      };
+      const quickGroups = groups.concat([
+        ["AKUN", [["Profil Saya", profilePage, "fa-user"]]]
+      ]);
+      studentQuickAccess.replaceChildren();
+
+      quickGroups.forEach(([heading, items]) => {
+        const headingElement = document.createElement("div");
+        headingElement.className = "quick-group-title";
+        headingElement.textContent = heading;
+        studentQuickAccess.appendChild(headingElement);
+
+        items.forEach(([label, file, icon]) => {
+          if (file === "ruang-kelas.html" && roomCard) {
+            studentQuickAccess.appendChild(roomCard);
+            return;
+          }
+
+          const link = document.createElement("a");
+          link.href = "./" + file;
+          link.className = "quick-link";
+
+          const iconElement = document.createElement("i");
+          iconElement.className = "fa-solid " + icon;
+          iconElement.setAttribute("aria-hidden", "true");
+
+          const titleElement = document.createElement("strong");
+          titleElement.textContent = label;
+
+          const descriptionElement = document.createElement("span");
+          descriptionElement.textContent = quickDescriptions[file.split("#")[0]] || ("Buka halaman " + label);
+
+          link.append(iconElement, titleElement, descriptionElement);
+          if (file === "dashboard-pengelola.html") {
+            link.addEventListener("click", hapusModeSiswaPengelola);
+          }
+          studentQuickAccess.appendChild(link);
+        });
+      });
     }
 
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
