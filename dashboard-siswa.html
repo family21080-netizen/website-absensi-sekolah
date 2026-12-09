@@ -1457,11 +1457,11 @@
         const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
         const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
-        const activeRole = peran.includes(requestedRole)
-          ? requestedRole
-          : (superAdminPreview && ["admin","guru","siswa"].includes(requestedRole) ? requestedRole
-          : (siswaBiasa && !adminUtama && !pengembang ? "siswa"
-          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : ""))));
+        const activeRole = adminUtama
+          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
+          : (peran.includes(requestedRole)
+            ? requestedRole
+            : (siswaBiasa && !pengembang ? "siswa" : (pengembang ? "developer_admin" : "")));
 
         if (akunAktif && ["admin","super_admin","developer_admin"].includes(activeRole)) {
           window.location.replace(activeRole === "admin" ? "./dashboard-admin.html" : "./dashboard-pengelola.html");
