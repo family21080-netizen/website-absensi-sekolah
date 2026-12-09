@@ -391,6 +391,15 @@
       gap:10px;
     }
 
+    .quick-group-title {
+      grid-column:1 / -1;
+      margin:10px 2px 0;
+      color:#8190a5;
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:1px;
+    }
+
     .quick-link {
       border:1px solid var(--border);
       border-radius:11px;
@@ -857,7 +866,7 @@
             <span>Navigasi</span>
           </div>
 
-          <div class="quick-links">
+          <div class="quick-links" id="studentQuickAccess">
 
             <div class="quick-link" id="roomQuickCard">
               <a href="./ruang-kelas.html" class="quick-link-main disabled" id="roomQuickLink" aria-disabled="true">
@@ -1028,7 +1037,7 @@
       quickLink.classList.add("disabled");
       quickLink.setAttribute("aria-disabled", "true");
       quickLink.href = "#";
-      document.getElementById("roomQuickDescription").textContent = "Mode peninjauan Pengelola Utama";
+      document.getElementById("roomQuickDescription").textContent = "Pilih kelas aktif untuk membuka Ruang Kelas";
       select.innerHTML = '<option value="">Memuat kelas aktif...</option>';
       openButton.disabled = true;
       message.textContent = "Mengambil daftar kelas aktif dari Firestore...";
@@ -1488,29 +1497,29 @@
           previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
         // Mode Siswa sementara hanya milik Pengelola Utama.
-        // Semua alur pemilihan kelas dan peninjauan dipusatkan di Ruang Kelas.
+        // Alur pemilihan kelas dipusatkan di Ruang Kelas.
         // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
-        const sesiPeninjauanPengelola=superAdminPreview
+        const sesiSiswaPengelola=superAdminPreview
           &&requestedRole==="siswa"
           &&previewSessionMode==="super_admin"
           &&previewUserUid===user.uid;
 
-        if(sesiPeninjauanPengelola){
+        if(sesiSiswaPengelola){
           tampilkanProfil(data, user);
           const pageTitle = document.querySelector(".page-title");
           const pageSubtitle = document.querySelector(".page-subtitle");
-          if (pageTitle) pageTitle.textContent = "Dashboard Peninjauan Siswa";
-          if (pageSubtitle) pageSubtitle.textContent = "Mode khusus Pengelola Utama · Data kelas dari Firestore";
+          if (pageTitle) pageTitle.textContent = "Dashboard Siswa";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Data kelas dari Firestore";
           document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
           document.getElementById("statClass").textContent = "Belum dipilih";
-          document.getElementById("infoMembership").textContent = "Mode peninjauan Pengelola Utama";
+          document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola Utama";
           document.getElementById("infoNumber").textContent = "—";
           document.getElementById("statNumber").textContent = "—";
           document.getElementById("statAttendance").textContent = "—";
           document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
           aturStatus(
-            "Mode Peninjauan Siswa",
-            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Pilihan ini hanya untuk peninjauan dan tidak mengubah profil atau keanggotaan siswa.",
+            "Mode Siswa Pengelola Utama",
+            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Mode ini hanya tersedia untuk Pengelola Utama dan tidak mengubah profil atau keanggotaan siswa.",
             "active"
           );
           tampilkanDashboard();
@@ -1518,8 +1527,8 @@
           return;
         }
 
-        // Dashboard siswa hanya memproses akun siswa biasa.
-        // Sesi peninjauan Pengelola Utama sudah dialihkan ke Ruang Kelas di atas.
+        // Dashboard siswa memproses akun siswa biasa.
+        // Mode Siswa Pengelola Utama sudah dialihkan ke alur Ruang Kelas di atas.
         tampilkanProfil(data, user);
         if (siswaBiasa) {
           await periksaKeanggotaan(user, data);
@@ -1528,7 +1537,7 @@
           aturAksesRuangKelas(false, "Menu khusus siswa");
           aturStatus(
             "Akses Pengelola",
-            "Gunakan Tukar Peran untuk membuka mode peninjauan Siswa di Ruang Kelas.",
+            "Pengelola Utama dapat memilih mode Siswa melalui Tukar Peran untuk membuka Ruang Kelas.",
             "active"
           );
         }
