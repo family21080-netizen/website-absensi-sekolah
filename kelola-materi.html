@@ -284,6 +284,7 @@ onAuthStateChanged(auth,async user=>{
   const storedRoles=Array.isArray(profil.peran)?profil.peran:[];
   const status=String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase();
   let activeRole="";try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+  if(!activeRole&&storedRoles.length===1)activeRole=storedRoles[0];
   const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
   const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
