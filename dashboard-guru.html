@@ -965,7 +965,7 @@
 
     async function periksaAkses(user) {
       try {
-        const data = await getProfilSesi(user, { force: true });
+        const data = await getProfilSesi(user);
 
         if (!data) {
           tampilkanError(
