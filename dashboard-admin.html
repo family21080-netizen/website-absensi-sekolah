@@ -1237,12 +1237,10 @@ body.record-modal-open { overflow: hidden; }
         const title = document.querySelector(".page-title");
         const subtitle = document.querySelector(".page-subtitle");
         if (title) title.textContent = "Dashboard Admin";
-        if (subtitle) subtitle.textContent = superAdminPreview
-          ? "Mode peninjauan Admin · Hak jabatan asli tetap Pengelola Utama"
-          : "Administrasi operasional sekolah";
+        if (subtitle) subtitle.textContent = "Administrasi operasional sekolah";
         document.querySelectorAll(".admin-module").forEach(module => module.dataset.activeRole = currentAdminModeRole);
         const profileRole = document.querySelector("#adminProfil .profile-preview div:nth-child(2) strong");
-        if (profileRole) profileRole.textContent = "Admin" + (superAdminPreview ? " (mode peninjauan)" : "");
+        if (profileRole) profileRole.textContent = "Admin";
         tampilkanDashboard();
         await loadAdminData();
         await loadAdminSettings();
