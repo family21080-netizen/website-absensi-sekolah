@@ -1401,8 +1401,22 @@
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
           var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
-        const previewMode=adminUtama&&activeRole==="siswa"&&previewClassId
-          &&previewSessionMode==="super_admin"&&previewUserUid===user.uid;
+        // Mode Siswa sementara hanya milik Pengelola Utama.
+        // Semua alur pemilihan kelas dan peninjauan dipusatkan di Ruang Kelas.
+        // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
+        const sesiPeninjauanPengelola=adminUtama
+          &&activeRole==="siswa"
+          &&previewSessionMode==="super_admin"
+          &&previewUserUid===user.uid;
+
+        if(sesiPeninjauanPengelola){
+          // Termasuk saat belum memilih kelas: Ruang Kelas akan menampilkan
+          // pemilih kelas. Jika kelas sudah dipilih, Ruang Kelas memuat preview.
+          location.replace("./ruang-kelas.html");
+          return;
+        }
+
+        const previewMode=false;
 
         if(previewMode){
           const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",previewClassId));
