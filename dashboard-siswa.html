@@ -1457,11 +1457,11 @@
         const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
         const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
-        const activeRole = peran.includes(requestedRole)
-          ? requestedRole
-          : (superAdminPreview && ["admin","guru","siswa"].includes(requestedRole) ? requestedRole
-          : (siswaBiasa && !adminUtama && !pengembang ? "siswa"
-          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : ""))));
+        const activeRole = adminUtama
+          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
+          : (peran.includes(requestedRole)
+            ? requestedRole
+            : (siswaBiasa && !pengembang ? "siswa" : (pengembang ? "developer_admin" : "")));
 
         if (akunAktif && ["admin","super_admin","developer_admin"].includes(activeRole)) {
           window.location.replace(activeRole === "admin" ? "./dashboard-admin.html" : "./dashboard-pengelola.html");
@@ -1481,18 +1481,17 @@
           return;
         }
 
-        let activeRole="",previewClassId="",previewSessionMode="";
+        let previewClassId="",previewSessionMode="",previewUserUid="";
         try{
-          activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
-          var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+          previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
         // Mode Siswa sementara hanya milik Pengelola Utama.
         // Semua alur pemilihan kelas dan peninjauan dipusatkan di Ruang Kelas.
         // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
         const sesiPeninjauanPengelola=superAdminPreview
-          &&activeRole==="siswa"
+          &&requestedRole==="siswa"
           &&previewSessionMode==="super_admin"
           &&previewUserUid===user.uid;
 

@@ -200,7 +200,11 @@
             sessionStorage.removeItem("absensi.previewClassId");
           } catch (_) {}
         }
-        if (requestedRole && !peran.includes(requestedRole) && !previewValid) {
+        const perluPreviewPengelola = peran.includes("super_admin")
+          && ["guru", "siswa"].includes(requestedRole);
+        if (requestedRole
+            && ((!peran.includes(requestedRole) && !previewValid)
+              || (perluPreviewPengelola && !previewValid))) {
           try { sessionStorage.removeItem("absensi.activeRole.v1"); } catch (_) {}
           requestedRole = "";
         }
@@ -209,7 +213,7 @@
         // melewati dashboard Pengelola sebagai halaman perantara.
         if (peran.includes("developer_admin") || peran.includes("super_admin")) {
           if (["guru", "siswa"].includes(requestedRole)
-              && (peran.includes(requestedRole) || previewValid)) {
+              && (previewValid || (!peran.includes("super_admin") && peran.includes(requestedRole)))) {
             status.textContent = "Mode " + requestedRole + " terverifikasi. Membuka dashboard...";
             sedangMengalihkan = true;
             window.location.replace(requestedRole === "guru" ? "./dashboard-guru.html" : "./dashboard-siswa.html");
