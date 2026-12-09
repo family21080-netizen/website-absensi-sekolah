@@ -271,6 +271,39 @@ if (sidebar) {
     else sidebar.insertBefore(navigation,sidebar.firstChild);
     sidebar.dataset.activeRole = activeRole || "unknown";
 
+    // Akses Cepat menggunakan sumber data groups yang sama dengan navigasi sidebar.
+    // Dengan demikian tautan, label, ikon, dan hak tampil tidak berbeda antarbagian.
+    const quickAccess = document.getElementById("managerQuickAccess");
+    if (quickAccess) {
+      const quickDescriptions = {
+        "dashboard-pengelola.html":"Ringkasan utama pengelolaan sekolah",
+        "tukar-peran.html":"Beralih ke tampilan Guru atau Siswa sesuai hak akun",
+        "kelola-jabatan.html":"Atur jabatan dan hak peran pengguna",
+        "persetujuan-guru.html":"Periksa pengajuan akun Guru",
+        "penugasan-guru.html":"Tentukan Guru pengampu setiap kelas",
+        "persetujuan-siswa.html":"Periksa dan setujui pengajuan Siswa",
+        "sinkronisasi-anggota.html":"Periksa dan pulihkan sinkronisasi anggota",
+        "buat-undangan.html":"Buat undangan pendaftaran Guru",
+        "dashboard-guru.html":"Pratinjau tampilan Dashboard Guru",
+        "dashboard-siswa.html":"Pratinjau tampilan Dashboard Siswa",
+        "profil-admin.html":"Lihat profil akun pengelola"
+      };
+      const quickGroups = groups.concat(activeRole
+        ? [["AKUN", [["Profil Saya", profilePage, "fa-user"]]]]
+        : []);
+      quickAccess.innerHTML = quickGroups.map(([heading, items]) =>
+        '<div class="quick-group-title">' + heading + '</div>' +
+        items.map(([label, file, icon]) =>
+          '<a href="./' + file + '" class="quick-link">' +
+            '<div class="quick-icon"><i class="fa-solid ' + icon + '"></i></div>' +
+            '<div><strong>' + label + '</strong><small>' +
+              (quickDescriptions[file.split("#")[0]] || "Buka halaman " + label) +
+            '</small></div>' +
+          '</a>'
+        ).join("")
+      ).join("");
+    }
+
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
     const roles = normalisasiPeran(profile.peran);
     const roleLabels = {developer_admin:"Pengembang",super_admin:"Admin Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
