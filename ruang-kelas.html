@@ -1981,7 +1981,7 @@
           &&previewMode==="super_admin"
           &&previewUserUid===user.uid;
         const modePilihKelasPengelola=sesiPengelolaModeSiswa&&!previewClassId;
-        const modePratinjauPengelola=sesiPengelolaModeSiswa&&!!previewClassId;
+        const modeSiswaPengelola=sesiPengelolaModeSiswa&&!!previewClassId;
 
         if(modePilihKelasPengelola){
           tampilkanHalaman();
@@ -1989,11 +1989,11 @@
           return;
         }
 
-        const idKelasAkses=modePratinjauPengelola?previewClassId:profil.idKelas;
+        const idKelasAkses=modeSiswaPengelola?previewClassId:profil.idKelas;
 
         if (
           profil.statusAkun !== "aktif" ||
-          (!peran.includes("siswa")&&!modePratinjauPengelola)
+          (!peran.includes("siswa")&&!modeSiswaPengelola)
         ) {
           tampilkanError(
             "Akses Tidak Diizinkan",
@@ -2013,7 +2013,7 @@
         // Akun siswa biasa wajib memiliki keanggotaan aktif.
         // Mode Siswa sementara hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
         let anggota=null;
-        if(!modePratinjauPengelola){
+        if(!modeSiswaPengelola){
           const anggotaRef = doc(db,"anggotaKelas",user.uid);
           const anggotaSnap = await getDoc(anggotaRef);
 
@@ -2077,7 +2077,7 @@
           anggota?.namaKelas ||
           "Kelas Siswa";
 
-        const nomor = modePratinjauPengelola
+        const nomor = modeSiswaPengelola
           ? "—"
           : (profil.nomorAbsen ?? anggota?.nomorAbsen ?? "Belum tersedia");
 
@@ -2147,10 +2147,10 @@
         isi("studentEmail",profil.email || user.email);
         isi("studentClass",namaKelas);
         isi("studentNumber",nomor);
-        isi("membershipStatus",modePratinjauPengelola?"Mode Peninjauan":"Aktif");
+        isi("membershipStatus",modeSiswaPengelola?"Mode Siswa":"Aktif");
         const roleBadge=document.getElementById("roomRoleBadge");
-        if(roleBadge&&modePratinjauPengelola){
-          roleBadge.innerHTML='<i class="fa-solid fa-eye"></i> Mode Peninjauan Pengelola Utama';
+        if(roleBadge&&modeSiswaPengelola){
+          roleBadge.innerHTML='<i class="fa-solid fa-user-shield"></i> Mode Siswa Pengelola Utama';
         }
 
         isi("classTitle",namaKelas);
