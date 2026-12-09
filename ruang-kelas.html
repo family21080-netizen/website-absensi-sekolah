@@ -752,7 +752,7 @@
       <section id="roomClassPicker" class="panel hidden" style="margin:0 0 22px;padding:22px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <div style="width:42px;height:42px;border-radius:11px;background:#eaf2ff;color:#3977d5;display:grid;place-items:center"><i class="fa-solid fa-school"></i></div>
-          <div><h2 style="font-size:16px;margin-bottom:4px">Pilih Kelas untuk Ditinjau</h2><p style="font-size:11px;color:#8290a5;line-height:1.6">Mode peninjauan Siswa khusus Pengelola Utama. Pilihan ini tidak mengubah profil atau keanggotaan siswa.</p></div>
+          <div><h2 style="font-size:16px;margin-bottom:4px">Pilih Kelas</h2><p style="font-size:11px;color:#8290a5;line-height:1.6">Mode Siswa khusus Pengelola Utama. Pilihan ini tidak mengubah profil atau keanggotaan siswa.</p></div>
         </div>
         <label for="roomPreviewClass" style="display:block;font-size:11px;font-weight:700;margin:14px 0 7px">Kelas aktif</label>
         <select id="roomPreviewClass" style="width:100%;padding:12px;border:1px solid #e8edf5;border-radius:9px;background:#fff;color:#24344d;font:inherit;font-size:12px">
@@ -1876,7 +1876,7 @@
 
 
     // ==========================================
-    // PEMILIH KELAS MODE PENINJAUAN PENGELOLA UTAMA
+    // PEMILIH KELAS MODE SISWA PENGELOLA UTAMA
     // ==========================================
 
     async function tampilkanPemilihKelasPengelola(user) {
@@ -1913,8 +1913,8 @@
         });
 
         message.textContent = classes.length
-          ? classes.length + " kelas aktif tersedia untuk ditinjau."
-          : "Belum ada kelas aktif yang dapat ditinjau.";
+          ? classes.length + " kelas aktif tersedia."
+          : "Belum ada kelas aktif.";
         select.onchange = () => {
           enter.disabled = !select.value;
           enter.style.opacity = select.value ? "1" : ".55";
@@ -1944,7 +1944,7 @@
           await periksaRuangKelas(user);
         };
       } catch (error) {
-        console.error("Gagal memuat kelas untuk peninjauan:", error);
+        console.error("Gagal memuat kelas untuk Pengelola Utama:", error);
         select.innerHTML = '<option value="">Gagal memuat daftar kelas</option>';
         message.textContent = "Gagal membaca daftar kelas: " + (error.code || error.message || "kesalahan");
       }
@@ -1997,7 +1997,7 @@
         ) {
           tampilkanError(
             "Akses Tidak Diizinkan",
-            "Akun ini bukan akun siswa aktif atau bukan mode peninjauan Pengelola Utama."
+            "Akun ini bukan akun siswa aktif atau sesi Siswa Pengelola Utama yang valid."
           );
           return;
         }
@@ -2011,7 +2011,7 @@
         }
 
         // Akun siswa biasa wajib memiliki keanggotaan aktif.
-        // Mode peninjauan hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
+        // Mode Siswa sementara hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
         let anggota=null;
         if(!modePratinjauPengelola){
           const anggotaRef = doc(db,"anggotaKelas",user.uid);
@@ -2078,7 +2078,7 @@
           "Kelas Siswa";
 
         const nomor = modePratinjauPengelola
-          ? "Mode peninjauan"
+          ? "—"
           : (profil.nomorAbsen ?? anggota?.nomorAbsen ?? "Belum tersedia");
 
         // Utamakan nama yang disimpan oleh fitur Penugasan Guru.
