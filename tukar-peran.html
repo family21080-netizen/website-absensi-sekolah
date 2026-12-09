@@ -61,7 +61,7 @@ onAuthStateChanged(auth,async user=>{
      sessionStorage.setItem("absensi.previewMode","super_admin");
      sessionStorage.setItem("absensi.previewUserUid",user.uid);
     }catch(_){grid.innerHTML='<div class="state">Penyimpanan sesi tidak tersedia di browser ini.</div>';return;}
-    location.href="./ruang-kelas.html";
+    location.href="./dashboard-siswa.html";
     return;
    }
    try{sessionStorage.setItem("absensi.activeRole.v1",role);sessionStorage.removeItem("absensi.previewClassId");sessionStorage.removeItem("absensi.previewMode");sessionStorage.removeItem("absensi.previewUserUid");}catch(_){}
