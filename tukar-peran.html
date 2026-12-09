@@ -55,17 +55,22 @@ onAuthStateChanged(auth,async user=>{
   grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isSuperAdmin&&["admin","guru","siswa"].includes(role)?"Mode peninjauan sementara":labels[role][2])+'</small></span></button>').join("");
   grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
    const role=button.dataset.role;
-   if(role==="siswa"&&isSuperAdmin){
+   if(isSuperAdmin&&["admin","guru","siswa"].includes(role)){
     try{
-     sessionStorage.setItem("absensi.activeRole.v1","siswa");
+     sessionStorage.setItem("absensi.activeRole.v1",role);
      sessionStorage.removeItem("absensi.previewClassId");
      sessionStorage.setItem("absensi.previewMode","super_admin");
      sessionStorage.setItem("absensi.previewUserUid",user.uid);
     }catch(_){grid.innerHTML='<div class="state">Penyimpanan sesi tidak tersedia di browser ini.</div>';return;}
-    location.href="./dashboard-siswa.html";
+    location.href=routes[role];
     return;
    }
-   try{sessionStorage.setItem("absensi.activeRole.v1",role);sessionStorage.removeItem("absensi.previewClassId");sessionStorage.removeItem("absensi.previewMode");sessionStorage.removeItem("absensi.previewUserUid");}catch(_){}
+   try{
+    sessionStorage.setItem("absensi.activeRole.v1",role);
+    sessionStorage.removeItem("absensi.previewClassId");
+    sessionStorage.removeItem("absensi.previewMode");
+    sessionStorage.removeItem("absensi.previewUserUid");
+   }catch(_){}
    location.href=routes[role];
   }));
 
