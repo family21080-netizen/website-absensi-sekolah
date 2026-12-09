@@ -60,7 +60,7 @@ onAuthStateChanged(auth,async user=>{
   grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isSuperAdmin&&["admin","guru","siswa"].includes(role)?"Mode peninjauan sementara":labels[role][2])+'</small></span></button>').join("");
   grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
    const role=button.dataset.role;
-   if(isSuperAdmin&&["admin","guru","siswa"].includes(role)){
+   if(isSuperAdmin&&["guru","siswa"].includes(role)){
     try{
      sessionStorage.setItem("absensi.activeRole.v1",role);
      sessionStorage.removeItem("absensi.previewClassId");
