@@ -192,9 +192,23 @@ if (sidebar) {
     const normalisasiPeran = value => (Array.isArray(value) ? value : (typeof value === "string" ? [value] : []))
       .filter(item => typeof item === "string").map(item => item.trim().toLowerCase()).filter(Boolean);
     const roleValues = normalisasiPeran(profile.peran);
-    const activeRole = roleValues.includes("developer_admin") ? "developer_admin"
-      : roleValues.includes("super_admin") ? "super_admin" : roleValues.includes("admin") ? "admin"
-      : roleValues.includes("guru") ? "guru" : roleValues.includes("siswa") ? "siswa" : "";
+    let requestedRole = "", previewMode = "", previewUid = "";
+    try {
+      requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || "";
+      previewMode = sessionStorage.getItem("absensi.previewMode") || "";
+      previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
+    } catch (_) {}
+    const validPreview = roleValues.includes("super_admin")
+      && previewMode === "super_admin"
+      && previewUid === user.uid
+      && ["guru", "siswa"].includes(requestedRole);
+    const selectedRoleAllowed = roleValues.includes(requestedRole)
+      && !(requestedRole === "admin" && (roleValues.includes("developer_admin") || roleValues.includes("super_admin")));
+    const activeRole = selectedRoleAllowed || validPreview
+      ? requestedRole
+      : (roleValues.includes("developer_admin") ? "developer_admin"
+        : roleValues.includes("super_admin") ? "super_admin" : roleValues.includes("admin") ? "admin"
+        : roleValues.includes("guru") ? "guru" : roleValues.includes("siswa") ? "siswa" : "");
     const menuAdmin = [
       ["Dashboard","dashboard-admin.html","fa-house"],["Persetujuan Siswa","persetujuan-siswa.html","fa-user-check"],
       ["Kelola Pengguna","admin-pengguna.html","fa-users-gear"],["Kelola Kelas","kelola-kelas.html","fa-door-open"],
