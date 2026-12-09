@@ -1,27 +1,33 @@
 import { db } from "./firebase.js";
 import {
   doc,
-  getDoc,
   getDocFromServer,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const KEY = "absensi.account.session.v1";
+const MAX_CACHE_AGE_MS = 60_000;
 let memory = null;
 let pending = null;
+
+function cacheMasihSegar(savedAt) {
+  const age = Date.now() - Number(savedAt || 0);
+  return Number.isFinite(age) && age >= 0 && age <= MAX_CACHE_AGE_MS;
+}
 
 function emailNormal(email) {
   return String(email || "").trim().toLowerCase();
 }
 
 function simpanCache(uid, profile) {
-  memory = { uid, profile };
+  const savedAt = Date.now();
+  memory = { uid, profile, savedAt };
   try {
     sessionStorage.setItem(KEY, JSON.stringify({
       uid,
       exists: !!profile,
       profile: profile || null,
-      savedAt: Date.now()
+      savedAt
     }));
   } catch (_) {}
 }
@@ -63,7 +69,7 @@ export async function getProfilSesi(user, options = {}) {
   const force = options.force === true;
   const syncEmail = options.syncGoogleEmail === true;
 
-  if (!force && memory?.uid === user.uid) {
+  if (!force && memory?.uid === user.uid && cacheMasihSegar(memory.savedAt)) {
     return syncEmail
       ? sinkronkanEmailGoogle(user, memory.profile)
       : memory.profile;
@@ -72,15 +78,17 @@ export async function getProfilSesi(user, options = {}) {
   if (!force) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-      if (saved?.uid === user.uid && saved?.exists === true && saved.profile) {
-        memory = { uid: user.uid, profile: saved.profile };
-        return syncEmail
-          ? sinkronkanEmailGoogle(user, saved.profile)
-          : saved.profile;
-      }
-      if (saved?.uid === user.uid && saved?.exists === false) {
-        memory = { uid: user.uid, profile: null };
-        return null;
+      if (saved?.uid === user.uid && cacheMasihSegar(saved.savedAt)) {
+        if (saved.exists === true && saved.profile) {
+          memory = { uid: user.uid, profile: saved.profile, savedAt: saved.savedAt };
+          return syncEmail
+            ? sinkronkanEmailGoogle(user, saved.profile)
+            : saved.profile;
+        }
+        if (saved.exists === false) {
+          memory = { uid: user.uid, profile: null, savedAt: saved.savedAt };
+          return null;
+        }
       }
     } catch (_) {}
   }
@@ -94,10 +102,9 @@ export async function getProfilSesi(user, options = {}) {
 
   const promise = (async () => {
     const reference = doc(db, "sekolah", "utama", "pengguna", user.uid);
-    // Pemeriksaan paksa untuk otorisasi harus membaca server, bukan cache lokal.
-    const snap = force
-      ? await getDocFromServer(reference)
-      : await getDoc(reference);
+    // Cache yang belum kedaluwarsa digunakan untuk perpindahan halaman.
+    // Jika cache tidak tersedia/kedaluwarsa, profil diperiksa langsung dari server.
+    const snap = await getDocFromServer(reference);
     let profile = snap.exists() ? snap.data() : null;
 
     if (syncEmail && profile) {

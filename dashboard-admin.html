@@ -1196,7 +1196,7 @@ body.record-modal-open { overflow: hidden; }
 
     async function periksaAkses(user) {
       try {
-        const data = await getProfilSesi(user, { force: true });
+        const data = await getProfilSesi(user);
         currentAdminProfile = data;
         currentAdminUser = user;
 
@@ -1215,21 +1215,11 @@ body.record-modal-open { overflow: hidden; }
         const adminBiasa = peran.includes("admin");
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
-        let requestedRole = "";
-        try { requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || ""; } catch (_) {}
-        const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
-        const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
-        const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
-        currentAdminModeRole = peran.includes(requestedRole)
-          ? requestedRole
-          : (superAdminPreview && ["admin","guru","siswa"].includes(requestedRole) ? requestedRole
-          : (adminBiasa && !adminUtama && !pengembang ? "admin"
-          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : ""))));
+        currentAdminModeRole = adminUtama
+          ? "super_admin"
+          : (pengembang ? "developer_admin" : (adminBiasa ? "admin" : ""));
 
-        const bolehMasuk = akunAktif && (
-          currentAdminModeRole === "admin"
-          || (currentAdminModeRole === "super_admin" && superAdminPreview && requestedRole === "admin")
-        );
+        const bolehMasuk = akunAktif && currentAdminModeRole === "admin";
 
         if (akunAktif && (currentAdminModeRole === "super_admin" || currentAdminModeRole === "developer_admin")) {
           window.location.replace("./dashboard-pengelola.html");
@@ -1247,12 +1237,10 @@ body.record-modal-open { overflow: hidden; }
         const title = document.querySelector(".page-title");
         const subtitle = document.querySelector(".page-subtitle");
         if (title) title.textContent = "Dashboard Admin";
-        if (subtitle) subtitle.textContent = superAdminPreview
-          ? "Mode peninjauan Admin · Hak jabatan asli tetap Pengelola Utama"
-          : "Administrasi operasional sekolah";
+        if (subtitle) subtitle.textContent = "Administrasi operasional sekolah";
         document.querySelectorAll(".admin-module").forEach(module => module.dataset.activeRole = currentAdminModeRole);
         const profileRole = document.querySelector("#adminProfil .profile-preview div:nth-child(2) strong");
-        if (profileRole) profileRole.textContent = "Admin" + (superAdminPreview ? " (mode peninjauan)" : "");
+        if (profileRole) profileRole.textContent = "Admin";
         tampilkanDashboard();
         await loadAdminData();
         await loadAdminSettings();
