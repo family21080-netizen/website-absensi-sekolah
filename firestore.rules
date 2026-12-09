@@ -98,6 +98,10 @@ service cloud.firestore {
           'super_admin', 'admin', 'guru', 'siswa'
         ])
         && (
+          request.resource.data.peran.hasAny(['super_admin'])
+          || request.resource.data.peran.size() == 1
+        )
+        && (
           !resource.data.peran.hasAny(['super_admin'])
           || request.resource.data.peran.hasAny(['super_admin'])
         )
@@ -330,6 +334,7 @@ service cloud.firestore {
           && request.resource.data.peran is list
           && request.resource.data.peran.size() >= 1
           && request.resource.data.peran.hasOnly(['admin', 'guru', 'siswa'])
+          && request.resource.data.peran.size() == 1
         )
 
         || (
