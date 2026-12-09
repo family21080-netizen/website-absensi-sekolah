@@ -242,9 +242,13 @@ if (sidebar) {
     const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "dashboard-siswa.html#profilePanel" : "profil-admin.html";
     const manager = activeRole === "developer_admin" || activeRole === "super_admin";
     let groups = [];
+    const managerTestLinks = [
+      ["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],
+      ["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]
+    ].filter(([,file]) => activeRole === "super_admin" || roleValues.includes(file === "dashboard-guru.html" ? "guru" : "siswa"));
     if (manager) groups = [
       ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html"].includes(item[1]))],
-      ["AKSES PENGUJIAN",[["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]]]
+      ...(managerTestLinks.length ? [["AKSES PENGUJIAN",managerTestLinks]] : [])
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
     else if (activeRole === "guru") groups = [["MENU GURU",menuGuru]];
@@ -259,6 +263,28 @@ if (sidebar) {
       }
     }
     const currentFile = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const siapkanModeOperasional = link => {
+      const target = link.getAttribute("href") || "";
+      const role = target.endsWith("dashboard-guru.html") ? "guru"
+        : target.endsWith("dashboard-siswa.html") ? "siswa" : "";
+      if (!role || !manager) return;
+      link.addEventListener("click", event => {
+        try {
+          sessionStorage.setItem("absensi.activeRole.v1", role);
+          sessionStorage.removeItem("absensi.previewClassId");
+          if (activeRole === "super_admin") {
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", user.uid);
+          } else {
+            sessionStorage.removeItem("absensi.previewMode");
+            sessionStorage.removeItem("absensi.previewUserUid");
+          }
+        } catch (error) {
+          event.preventDefault();
+          console.error("Gagal menyiapkan mode dashboard:", error);
+        }
+      });
+    };
     const makeLink = ([label,file,icon]) => {
       const [targetFile,targetHash] = file.toLowerCase().split("#");
       const active = currentFile === targetFile && (!targetHash || location.hash.toLowerCase() === "#" + targetHash);
@@ -278,6 +304,9 @@ if (sidebar) {
     ).join("") + (activeRole
       ? '<div class="nav-label">AKUN</div><nav class="nav-menu">' + makeLink(["Profil Saya",profilePage,"fa-user"]) + '</nav>'
       : '<div class="nav-label">AKUN</div><p class="nav-link">Peran akun belum dikenali.</p>');
+    if (manager) {
+      navigation.querySelectorAll('a[href="./dashboard-guru.html"],a[href="./dashboard-siswa.html"]').forEach(siapkanModeOperasional);
+    }
     if (activeRole === "siswa") {
       const roomTarget = navigation.querySelector('a[href="./ruang-kelas.html"]');
       if (roomTarget && preservedRoomLink) {
@@ -342,6 +371,9 @@ if (sidebar) {
           '</a>'
         ).join("")
       ).join("");
+      if (manager) {
+        quickAccess.querySelectorAll('a[href="./dashboard-guru.html"],a[href="./dashboard-siswa.html"]').forEach(siapkanModeOperasional);
+      }
     }
 
     // Akses Cepat Dashboard Siswa untuk mode sementara Pengelola memakai
