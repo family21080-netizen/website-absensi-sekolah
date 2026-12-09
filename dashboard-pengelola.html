@@ -515,7 +515,6 @@ onAuthStateChanged(auth,async user=>{
   const superAdmin=roles.includes("super_admin");
   let requestedRole="";
   try{requestedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
-  if(active && requestedRole==="admin" && (superAdmin || roles.includes("admin"))){window.location.replace("./dashboard-admin.html");return;}
   if(active && requestedRole==="guru" && (superAdmin || roles.includes("guru"))){window.location.replace("./dashboard-guru.html");return;}
   if(active && requestedRole==="siswa" && (superAdmin || roles.includes("siswa"))){window.location.replace("./dashboard-siswa.html");return;}
 
