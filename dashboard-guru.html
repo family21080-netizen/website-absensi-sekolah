@@ -1014,7 +1014,9 @@
 
         tampilkanProfil(data, user);
         tampilkanDashboard();
-        const kelasGuru = await muatKelasGuru(user.uid, ["guru"]);
+        // Dalam mode sementara Pengelola Utama, baca daftar kelas sebagai super_admin.
+        // Akun Guru biasa tetap dibatasi pada kelas yang ditugaskan kepadanya.
+        const kelasGuru = await muatKelasGuru(user.uid, superAdminPreview ? ["super_admin"] : ["guru"]);
         await muatAktivitasGuru(kelasGuru);
         pantauSinkronisasiDrive(user, kelasGuru);
 
