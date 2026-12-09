@@ -345,11 +345,25 @@ function renderProfile(){
 }
 async function init(user){
   state.user=user;
-  state.profile=await getProfilSesi(user);
+  state.profile=await getProfilSesi(user,{force:true});
   if(!state.profile) throw new Error("Profil pengguna tidak ditemukan.");
-  state.roles=Array.isArray(state.profile.peran)?state.profile.peran:[];
+  const storedRoles=Array.isArray(state.profile.peran)?state.profile.peran:[];
   if(String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase()!=="aktif") throw new Error("Akun belum aktif.");
-  if(!state.roles.some(r=>["guru","admin","super_admin","developer_admin"].includes(r))) throw new Error("Akun tidak memiliki akses halaman Guru.");
+  let selectedRole="";try{selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+  const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
+  const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
+  const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
+  const activeRole=storedRoles.includes(selectedRole)?selectedRole:(superAdminGuruPreview?"guru":(storedRoles.length===1?storedRoles[0]:""));
+  if(activeRole!=="guru"){
+    if(activeRole==="admin")location.replace("./dashboard-admin.html");
+    else if(activeRole==="super_admin"||activeRole==="developer_admin")location.replace("./dashboard-pengelola.html");
+    else if(activeRole==="siswa")location.replace("./dashboard-siswa.html");
+    else throw new Error("Pilih mode Guru melalui Tukar Peran terlebih dahulu.");
+    return;
+  }
+  if(!storedRoles.includes("guru")&&!superAdminGuruPreview)throw new Error("Akun ini tidak memiliki peran Guru yang sah.");
+  state.roles=["guru"];
+  state.profile={...state.profile,peran:["guru"]};
   const ref=collection(db,"sekolah","utama","kelas");
   let docs=[];
   if(manager()){
