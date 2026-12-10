@@ -902,10 +902,10 @@
                 <strong>Ruang Kelas</strong>
                 <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
               </a>
-              <button type="button" id="roomPreviewToggle" class="room-preview-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
-                <i class="fa-solid fa-door-open"></i>
-                <strong>Ruang Kelas</strong>
-                <span>Pilih dan buka ruang kelas</span>
+              <button type="button" id="classPickerToggle" class="room-preview-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
+                <i class="fa-solid fa-layer-group"></i>
+                <strong>Pilih Kelas</strong>
+                <span>Tentukan kelas untuk Dashboard dan Ruang Kelas</span>
                 <i class="fa-solid fa-chevron-down room-toggle-chevron"></i>
               </button>
             </div>
@@ -1073,12 +1073,12 @@
       const select = document.getElementById("roomPreviewClassSelect");
       const openButton = document.getElementById("roomPreviewOpen");
       const message = document.getElementById("roomPreviewMessage");
-      const toggle = document.getElementById("roomPreviewToggle");
+      const toggle = document.getElementById("classPickerToggle");
       const card = document.getElementById("roomQuickCard");
       const closeButton = document.getElementById("roomPreviewClose");
       const quickLink = document.getElementById("roomQuickLink");
       if (!controls || !select || !openButton || !toggle || !card) return;
-      if (quickLink) quickLink.classList.add("hidden");
+
 
       const tutupPanel = () => {
         controls.classList.add("hidden");
@@ -1439,6 +1439,22 @@
       document.getElementById("statAttendance").textContent = "Memuat...";
       document.getElementById("statAttendanceNote").textContent = "Data kehadiran kelas pilihan";
       aturAksesRuangKelas(true, "Buka Ruang Kelas " + namaKelas);
+      const roomUrl = new URL("./ruang-kelas.html", window.location.href);
+      roomUrl.searchParams.set("mode", "super_admin");
+      roomUrl.searchParams.set("role", "siswa");
+      roomUrl.searchParams.set("class", idKelas);
+      document.querySelectorAll("[data-room-link]").forEach(link => {
+        link.classList.remove("disabled");
+        link.removeAttribute("aria-disabled");
+        link.href = roomUrl.href;
+      });
+      const quickRoomLink = document.getElementById("roomQuickLink");
+      if (quickRoomLink) {
+        quickRoomLink.classList.remove("disabled", "hidden");
+        quickRoomLink.removeAttribute("aria-disabled");
+        quickRoomLink.href = roomUrl.href;
+        quickRoomLink.querySelector("span").textContent = "Masuk ke " + namaKelas;
+      }
       aturStatus(
         "Kelas Dashboard Telah Dipilih",
         "Dashboard Siswa sekarang menggunakan " + namaKelas + ". Menu Absensi, Jadwal, Materi, Tugas, Pengumuman, Anggota, dan Ruang Kelas akan menggunakan kelas yang sama.",
