@@ -768,17 +768,13 @@
       const summary = document.getElementById("teacherClassesSummary");
       try {
         const refKelas = collection(db, "sekolah", "utama", "kelas");
-        let docs = [];
-        if (peran.includes("developer_admin") || peran.includes("super_admin") || peran.includes("admin")) {
-          const snap = await getDocs(refKelas);
-          docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        } else {
-          const [byTeacher, byCreator] = await Promise.all([
-            getDocs(query(refKelas, where("guruPengampu", "==", uid))),
-            getDocs(query(refKelas, where("dibuatOleh", "==", uid)))
-          ]);
-          docs = [...byTeacher.docs, ...byCreator.docs].map(d => ({ id: d.id, ...d.data() }));
-        }
+        // Mode Guru untuk Pengelola/Pengembang hanya memuat kelas
+        // yang benar-benar ditugaskan kepada UID akun ini.
+        const [byTeacher, byCreator] = await Promise.all([
+          getDocs(query(refKelas, where("guruPengampu", "==", uid))),
+          getDocs(query(refKelas, where("dibuatOleh", "==", uid)))
+        ]);
+        const docs = [...byTeacher.docs, ...byCreator.docs].map(d => ({ id: d.id, ...d.data() }));
         const unique = new Map(docs.map(k => [k.id, k]));
         // Pengelola Utama dalam mode Guru dapat meninjau semua kelas,
         // termasuk kelas nonaktif. Guru biasa tetap hanya melihat kelas aktif.
