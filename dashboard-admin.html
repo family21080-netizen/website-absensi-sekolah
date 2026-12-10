@@ -1215,11 +1215,24 @@ body.record-modal-open { overflow: hidden; }
         const adminBiasa = peran.includes("admin");
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
-        currentAdminModeRole = adminUtama
-          ? "super_admin"
-          : (pengembang ? "developer_admin" : (adminBiasa ? "admin" : ""));
+        let requestedRole = "", previewMode = "", previewUid = "";
+        try {
+          requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || "";
+          previewMode = sessionStorage.getItem("absensi.previewMode") || "";
+          previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
+        } catch (_) {}
+        const superAdminPreview = adminUtama
+          && previewMode === "super_admin"
+          && previewUid === user.uid
+          && requestedRole === "admin";
+        currentAdminModeRole = superAdminPreview
+          ? "admin"
+          : (adminUtama ? "super_admin" : (pengembang ? "developer_admin" : (adminBiasa ? "admin" : "")));
 
-        const bolehMasuk = akunAktif && currentAdminModeRole === "admin";
+        const bolehMasuk = akunAktif && (
+          currentAdminModeRole === "admin"
+          || (superAdminPreview && currentAdminModeRole === "admin")
+        );
 
         if (akunAktif && (currentAdminModeRole === "super_admin" || currentAdminModeRole === "developer_admin")) {
           window.location.replace("./dashboard-pengelola.html");
