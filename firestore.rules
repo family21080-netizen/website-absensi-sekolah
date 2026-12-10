@@ -45,7 +45,10 @@ service cloud.firestore {
       return exists(profilPath(uid))
         && get(profilPath(uid)).data.statusAkun == 'aktif'
         && get(profilPath(uid)).data.peran is list
-        && get(profilPath(uid)).data.peran.hasAny(['siswa'])
+        && (
+          get(profilPath(uid)).data.peran.hasAny(['siswa'])
+          || (pengelolaUtama() && uid == request.auth.uid)
+        )
         && get(profilPath(uid)).data.idKelas == idKelas
         && get(profilPath(uid)).data.nomorAbsen == nomorAbsen
         && exists(anggotaKelasPath(uid))
@@ -262,7 +265,7 @@ service cloud.firestore {
     // ==========================================
 
     function siswaAktifUntukKelas(idKelas) {
-      return punyaPeran(['siswa'])
+      return (punyaPeran(['siswa']) || pengelolaUtama())
         && idKelas is string
         && profilSaya().idKelas == idKelas
         && exists(anggotaKelasPath(request.auth.uid))
@@ -628,6 +631,30 @@ service cloud.firestore {
             in ['aktif', 'nonaktif']
         )
 
+        || (
+          pengelolaUtama()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['jumlahTerisi', 'ultimaOperasiSiswa'])
+          && resource.data.jumlahTerisi is number
+          && request.resource.data.jumlahTerisi == resource.data.jumlahTerisi + 1
+          && request.resource.data.ultimaOperasiSiswa is map
+          && request.resource.data.ultimaOperasiSiswa.uid == request.auth.uid
+          && request.resource.data.ultimaOperasiSiswa.jenis == 'pendaftaran_pengelola'
+          && request.resource.data.ultimaOperasiSiswa.oleh == request.auth.uid
+          && existsAfter(anggotaKelasPath(request.auth.uid))
+          && getAfter(anggotaKelasPath(request.auth.uid)).data.idKelas == idKelas
+          && getAfter(anggotaKelasPath(request.auth.uid)).data.statusKeanggotaan == 'aktif'
+          && existsAfter(profilPath(request.auth.uid))
+          && getAfter(profilPath(request.auth.uid)).data.idKelas == idKelas
+          && existsAfter(nomorAbsenPath(
+            idKelas,
+            getAfter(anggotaKelasPath(request.auth.uid)).data.nomorAbsen
+          ))
+          && getAfter(nomorAbsenPath(
+            idKelas,
+            getAfter(anggotaKelasPath(request.auth.uid)).data.nomorAbsen
+          )).data.uid == request.auth.uid
+        )
         || (
           petugasSiswa()
           && request.resource.data.diff(resource.data)
@@ -1032,7 +1059,24 @@ service cloud.firestore {
         || punyaPeran(['admin'])
         || guruUntukKelas(resource.data.idKelas);
 
-      allow create: if petugasSiswa()
+      allow create: if (
+          pengelolaUtama()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.idSiswa == uid
+          && request.resource.data.statusKeanggotaan == 'aktif'
+          && request.resource.data.ditambahkanOleh == uid
+          && existsAfter(profilPath(uid))
+          && getAfter(profilPath(uid)).data.statusAkun == 'aktif'
+          && getAfter(profilPath(uid)).data.idKelas == request.resource.data.idKelas
+          && getAfter(profilPath(uid)).data.nomorAbsen == request.resource.data.nomorAbsen
+          && existsAfter(kelasPath(request.resource.data.idKelas))
+          && getAfter(kelasPath(request.resource.data.idKelas)).data.ultimaOperasiSiswa.uid == uid
+          && getAfter(kelasPath(request.resource.data.idKelas)).data.ultimaOperasiSiswa.jenis == 'pendaftaran_pengelola'
+          && existsAfter(nomorAbsenPath(request.resource.data.idKelas, request.resource.data.nomorAbsen))
+          && getAfter(nomorAbsenPath(request.resource.data.idKelas, request.resource.data.nomorAbsen)).data.uid == uid
+        )
+        || (petugasSiswa()
         && exists(pengajuanSiswaPath(uid))
         && get(pengajuanSiswaPath(uid)).data.statusPengajuan
           == 'menunggu'
@@ -1058,7 +1102,7 @@ service cloud.firestore {
             request.resource.data.idKelas,
             request.resource.data.nomorAbsen
           )
-        ).data.uid == uid;
+        ).data.uid == uid);
 
       allow update: if pengelolaUtama()
         || (
@@ -1126,7 +1170,26 @@ service cloud.firestore {
 
       allow list: if pengelolaUtama() || punyaPeran(['admin']);
 
-      allow create: if emailTerverifikasi()
+      allow create: if (
+          pengelolaUtama()
+          && request.auth.uid == request.resource.data.uid
+          && request.resource.data.idKelas == idKelas
+          && request.resource.data.nomorAbsen is int
+          && request.resource.data.nomorAbsen > 0
+          && string(request.resource.data.nomorAbsen) == nomorAbsen
+          && request.resource.data.statusKunci == 'terkunci'
+          && request.resource.data.dibuatPada == request.time
+          && existsAfter(profilPath(request.auth.uid))
+          && getAfter(profilPath(request.auth.uid)).data.idKelas == idKelas
+          && getAfter(profilPath(request.auth.uid)).data.nomorAbsen == request.resource.data.nomorAbsen
+          && existsAfter(anggotaKelasPath(request.auth.uid))
+          && getAfter(anggotaKelasPath(request.auth.uid)).data.statusKeanggotaan == 'aktif'
+          && getAfter(anggotaKelasPath(request.auth.uid)).data.idKelas == idKelas
+          && existsAfter(kelasPath(idKelas))
+          && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.jenis == 'pendaftaran_pengelola'
+          && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.uid == request.auth.uid
+        )
+        || (emailTerverifikasi()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.idKelas == idKelas
         && request.resource.data.nomorAbsen is int
@@ -1147,7 +1210,7 @@ service cloud.firestore {
         && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.uid
           == request.auth.uid
         && getAfter(kelasPath(idKelas)).data.ultimaOperasiSiswa.jenis
-          == 'pendaftaran';
+          == 'pendaftaran');
 
       allow update: if false;
 
