@@ -1136,6 +1136,8 @@
         }
       };
 
+      card.classList.remove("hidden");
+      card.style.display = "block";
       toggle.classList.remove("hidden");
       toggle.style.display = "block";
       toggle.onclick = bukaPanel;
@@ -1672,6 +1674,13 @@
           );
           tampilkanDashboard();
           await tampilkanPemilihKelasPengelola();
+          const kartuPilihKelas = document.getElementById("classPickerCard");
+          const tombolPilihKelas = document.getElementById("classPickerToggle");
+          if (kartuPilihKelas) kartuPilihKelas.style.display = "block";
+          if (tombolPilihKelas) {
+            tombolPilihKelas.classList.remove("hidden");
+            tombolPilihKelas.style.display = "block";
+          }
           if (previewClassId) {
             const kelasSnap = await getDoc(doc(db, "sekolah", "utama", "kelas", previewClassId));
             if (!kelasSnap.exists()) throw new Error("Kelas pilihan sebelumnya tidak ditemukan.");
