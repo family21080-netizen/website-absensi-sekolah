@@ -265,15 +265,15 @@ td small{color:var(--muted);font-size:10px}
     </div>
     <div class="quick-actions" id="managerQuickAccess" aria-live="polite">
      <div class="quick-group-title">DASHBOARD OPERASIONAL</div>
-     <a href="./dashboard-siswa.html" class="quick-link" id="openStudentDashboard">
+     <a href="./dashboard-siswa.html?mode=super_admin&role=siswa" class="quick-link" id="openStudentDashboard">
       <span class="quick-icon"><i class="fa-solid fa-user-graduate"></i></span>
       <span><strong>Dashboard Siswa</strong><small>Buka tampilan dan fitur dalam mode Siswa.</small></span>
      </a>
-     <a href="./dashboard-guru.html" class="quick-link" id="openTeacherDashboard">
+     <a href="./dashboard-guru.html?mode=super_admin&role=guru" class="quick-link" id="openTeacherDashboard">
       <span class="quick-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
       <span><strong>Dashboard Guru</strong><small>Buka tampilan dan fitur dalam mode Guru.</small></span>
      </a>
-     <a href="./dashboard-admin.html" class="quick-link" id="openAdminDashboard">
+     <a href="./dashboard-admin.html?mode=super_admin&role=admin" class="quick-link" id="openAdminDashboard">
       <span class="quick-icon"><i class="fa-solid fa-user-gear"></i></span>
       <span><strong>Dashboard Admin</strong><small>Buka panel administrasi dalam mode Pengelola Utama.</small></span>
      </a>
@@ -341,7 +341,8 @@ function openOperationalDashboard(role,event){
   showToast("Browser tidak dapat menyimpan sesi perpindahan peran.");
   return;
  }
- window.location.href=role==="guru"?"./dashboard-guru.html":(role==="admin"?"./dashboard-admin.html":"./dashboard-siswa.html");
+ const target=role==="guru"?"./dashboard-guru.html":(role==="admin"?"./dashboard-admin.html":"./dashboard-siswa.html");
+  window.location.href=target+(isAllowedPreview?"?mode=super_admin&role="+encodeURIComponent(role):"");
 }
 
 function showToast(message){
