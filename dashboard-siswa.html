@@ -1108,17 +1108,23 @@
       card.classList.remove("hidden");
       roomCard.classList.add("manager-panel-hidden");
 
+      const pickTab = document.getElementById("managerPickTab");
+      const roomTab = document.getElementById("managerRoomTab");
+      if (!pickTab || !roomTab) {
+        message.textContent = "Navigasi tab kelas belum lengkap. Muat ulang halaman.";
+        return;
+      }
       const aktifkanTab = nama => {
         const pilihAktif = nama === "pick";
         card.classList.toggle("manager-panel-hidden",!pilihAktif);
         roomCard.classList.toggle("manager-panel-hidden",pilihAktif);
-        document.getElementById("managerPickTab").classList.toggle("active",pilihAktif);
-        document.getElementById("managerRoomTab").classList.toggle("active",!pilihAktif);
-        document.getElementById("managerPickTab").setAttribute("aria-selected",String(pilihAktif));
-        document.getElementById("managerRoomTab").setAttribute("aria-selected",String(!pilihAktif));
+        pickTab.classList.toggle("active",pilihAktif);
+        roomTab.classList.toggle("active",!pilihAktif);
+        pickTab.setAttribute("aria-selected",String(pilihAktif));
+        roomTab.setAttribute("aria-selected",String(!pilihAktif));
       };
-      document.getElementById("managerPickTab").onclick = () => aktifkanTab("pick");
-      document.getElementById("managerRoomTab").onclick = () => aktifkanTab("room");
+      pickTab.onclick = () => aktifkanTab("pick");
+      roomTab.onclick = () => aktifkanTab("room");
 
       if (quickLink) {
         quickLink.classList.add("disabled");
@@ -1677,7 +1683,17 @@
             "active"
           );
           tampilkanDashboard();
-          await tampilkanPemilihKelasPengelola();
+          try {
+            await tampilkanPemilihKelasPengelola();
+          } catch (errorPemilih) {
+            console.error("Pemilih kelas gagal diinisialisasi; dashboard tetap dibuka:", errorPemilih);
+            const pesanPemilih = document.getElementById("roomPreviewMessage");
+            if (pesanPemilih) {
+              pesanPemilih.textContent = "Tab pemilih kelas gagal dimuat: " +
+                (errorPemilih?.message || errorPemilih?.code || "kesalahan tidak diketahui") +
+                ". Dashboard tetap dapat digunakan.";
+            }
+          }
           return;
         }
 
