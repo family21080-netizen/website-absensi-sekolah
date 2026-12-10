@@ -27,7 +27,7 @@ main{max-width:960px;margin:30px auto;padding:0 18px}
 <body>
 <header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
 <main>
-<section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
+<section class="intro"><h1>Tukar Peran</h1><p>Pilih peran operasional akun. Jabatan utama tetap tersimpan; aktivitas Siswa dan Guru menggunakan data kelas nyata sesuai izin Firestore.</p></section>
 <div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
 <div class="notice"><strong>Catatan akses:</strong> Pilihan peran tidak menambah hak akses baru. Setiap operasi tetap diperiksa berdasarkan profil dan Firestore Rules. Untuk menambah atau mengubah jabatan, gunakan halaman Kelola Jabatan.</div>
 </main>
@@ -57,10 +57,10 @@ onAuthStateChanged(auth,async user=>{
    return;
   }
   if(!choices.length){grid.innerHTML='<div class="state">Tidak ada mode yang tersedia untuk akun ini.</div>';return;}
-  grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isSuperAdmin&&["guru","siswa"].includes(role)?"Mode sementara":labels[role][2])+'</small></span></button>').join("");
+  grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isManager&&["guru","siswa"].includes(role)?"Peran operasional · data nyata":labels[role][2])+'</small></span></button>').join("");
   grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
    const role=button.dataset.role;
-   if(isSuperAdmin&&["guru","siswa"].includes(role)){
+   if(isManager&&["guru","siswa"].includes(role)){
     try{
      sessionStorage.setItem("absensi.activeRole.v1",role);
      sessionStorage.removeItem("absensi.previewClassId");
