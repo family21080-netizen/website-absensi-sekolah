@@ -27,7 +27,7 @@ main{max-width:960px;margin:30px auto;padding:0 18px}
 <body>
 <header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
 <main>
-<section class="intro"><h1>Tukar Peran</h1><p>Pilih peran operasional akun. Jabatan utama tetap tersimpan; aktivitas Siswa dan Guru menggunakan data kelas nyata sesuai izin Firestore.</p></section>
+<section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
 <div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
 <div class="notice"><strong>Catatan akses:</strong> Pilihan peran tidak menambah hak akses baru. Setiap operasi tetap diperiksa berdasarkan profil dan Firestore Rules. Untuk menambah atau mengubah jabatan, gunakan halaman Kelola Jabatan.</div>
 </main>
@@ -46,31 +46,24 @@ onAuthStateChanged(auth,async user=>{
   const roles=Array.isArray(profile?.peran)?profile.peran:[];
   if(!active||!roles.length){grid.innerHTML='<div class="state">Akun tidak memiliki akses aktif.</div>';return;}
   const isSuperAdmin=roles.includes("super_admin");
-  const isDeveloper=roles.includes("developer_admin");
-  const isManager=isSuperAdmin||isDeveloper;
-  // Pengelola Utama dan Pengembang dapat menjalankan peran operasional Siswa/Guru.
+  // Hanya Pengelola Utama yang boleh memakai mode operasional sementara.
   const choices=[...new Set([
    ...roles.filter(role=>routes[role]&&labels[role]&&!(isSuperAdmin&&role==="admin")),
-   ...(isManager?["guru","siswa"]:[])
+   ...(isSuperAdmin?["guru","siswa"]:[])
   ])];
+  const isDeveloper=roles.includes("developer_admin");
   if(!isSuperAdmin&&!isDeveloper&&roles.length!==1){
    grid.innerHTML='<div class="state">Data jabatan akun tidak valid. Hubungi Pengelola untuk memperbaikinya.</div>';
    return;
   }
   if(!choices.length){grid.innerHTML='<div class="state">Tidak ada mode yang tersedia untuk akun ini.</div>';return;}
-  grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isManager&&["guru","siswa"].includes(role)?"Peran operasional · data nyata":labels[role][2])+'</small></span></button>').join("");
+  grid.innerHTML=choices.map(role=>'<button class="role" type="button" data-role="'+role+'"><i class="fa-solid '+labels[role][1]+'"></i><span><strong>'+labels[role][0]+'</strong><small>'+(isSuperAdmin&&["guru","siswa"].includes(role)?"Mode sementara":labels[role][2])+'</small></span></button>').join("");
   grid.querySelectorAll("[data-role]").forEach(button=>button.addEventListener("click",async()=>{
    const role=button.dataset.role;
-   if(isManager&&["guru","siswa"].includes(role)){
+   if(isSuperAdmin&&["guru","siswa"].includes(role)){
     try{
      sessionStorage.setItem("absensi.activeRole.v1",role);
-     if (role === "siswa" && profile.idKelas && Number(profile.nomorAbsen) > 0) {
-      sessionStorage.setItem("absensi.previewClassId",profile.idKelas);
-      sessionStorage.setItem("absensi.previewClassName",profile.namaKelas||"Kelas Siswa");
-     } else {
-      sessionStorage.removeItem("absensi.previewClassId");
-      sessionStorage.removeItem("absensi.previewClassName");
-     }
+     sessionStorage.removeItem("absensi.previewClassId");
      sessionStorage.setItem("absensi.previewMode","super_admin");
      sessionStorage.setItem("absensi.previewUserUid",user.uid);
     }catch(_){grid.innerHTML='<div class="state">Penyimpanan sesi tidak tersedia di browser ini.</div>';return;}
