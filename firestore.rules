@@ -1247,7 +1247,7 @@ service cloud.firestore {
     // ==========================================
 
     function absensiMilikSiswa() {
-      return punyaPeran(['siswa'])
+      return (punyaPeran(['siswa']) || pengelolaUtama())
         && siswaAktifUntukKelas(resource.data.idKelas)
         && (
           (resource.data.keys().hasAny(['uidSiswa'])
@@ -1315,11 +1315,11 @@ service cloud.firestore {
       allow get, list: if pengelolaUtama()
         || punyaPeran(['admin'])
         || guruUntukKelas(resource.data.idKelas)
-        || (punyaPeran(['siswa'])
+        || ((punyaPeran(['siswa']) || pengelolaUtama())
           && resource.data.uidSiswa == request.auth.uid
           && siswaAktifUntukKelas(resource.data.idKelas));
 
-      allow create: if punyaPeran(['siswa'])
+      allow create: if (punyaPeran(['siswa']) || pengelolaUtama())
         && siswaAktifUntukKelas(request.resource.data.idKelas)
         && request.resource.data.uidSiswa == request.auth.uid
         && request.resource.data.keys().hasAll([
@@ -1673,7 +1673,7 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas == 'permohonan_izin_diajukan'
-              && punyaPeran(['siswa'])
+              && (punyaPeran(['siswa']) || pengelolaUtama())
               && siswaAktifUntukKelas(request.resource.data.idKelas)
               && request.resource.data.targetUid == request.auth.uid
             )
