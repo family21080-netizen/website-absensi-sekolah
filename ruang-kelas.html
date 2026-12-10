@@ -2009,33 +2009,34 @@
           return;
         }
 
-        // Semua akun, termasuk Pengelola/Pengembang dalam mode Siswa,
-        // wajib memiliki keanggotaan nyata yang tersimpan di Firestore.
-        const anggotaRef = doc(db,"anggotaKelas",user.uid);
-        const anggotaSnap = await getDoc(anggotaRef);
+        // Akun siswa biasa wajib memiliki keanggotaan aktif.
+        // Mode Siswa sementara hanya tersedia untuk super_admin dan tidak mengubah keanggotaan.
+        let anggota=null;
+        if(!modeSiswaPengelola){
+          const anggotaRef = doc(db,"anggotaKelas",user.uid);
+          const anggotaSnap = await getDoc(anggotaRef);
 
-        if (!anggotaSnap.exists()) {
-          tampilkanError(
-            "Keanggotaan Tidak Ditemukan",
-            "Data keanggotaan kelas belum ditemukan. Pilih kelas dari Dashboard Siswa agar nomor absen dan keanggotaan tersimpan."
-          );
-          return;
-        }
+          if (!anggotaSnap.exists()) {
+            tampilkanError(
+              "Keanggotaan Tidak Ditemukan",
+              "Data keanggotaan kelas belum ditemukan. Hubungi pengelola."
+            );
+            return;
+          }
 
-        const anggota = anggotaSnap.data();
-        const anggotaValid =
-          anggota.uid === user.uid &&
-          anggota.idKelas === idKelasAkses &&
-          anggota.statusKeanggotaan === "aktif" &&
-          profil.idKelas === idKelasAkses &&
-          Number(profil.nomorAbsen) === Number(anggota.nomorAbsen);
+          anggota = anggotaSnap.data();
+          const anggotaValid =
+            anggota.uid === user.uid &&
+            anggota.idKelas === idKelasAkses &&
+            anggota.statusKeanggotaan === "aktif";
 
-        if (!anggotaValid) {
-          tampilkanError(
-            "Keanggotaan Tidak Aktif",
-            "Data keanggotaan, kelas, dan nomor absen tidak cocok dengan profil siswa."
-          );
-          return;
+          if (!anggotaValid) {
+            tampilkanError(
+              "Keanggotaan Tidak Aktif",
+              "Data keanggotaan tidak cocok dengan profil siswa."
+            );
+            return;
+          }
         }
 
         // Periksa dokumen kelas yang dipilih.
@@ -2055,7 +2056,7 @@
 
         const kelas = kelasSnap.data();
 
-        if (String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
+        if (!modeSiswaPengelola && String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
           tampilkanError(
             "Kelas Tidak Aktif",
             "Kelas ini sedang tidak aktif."
@@ -2075,7 +2076,9 @@
           anggota?.namaKelas ||
           "Kelas Siswa";
 
-        const nomor = profil.nomorAbsen ?? anggota.nomorAbsen ?? "Belum tersedia";
+        const nomor = modeSiswaPengelola
+          ? "—"
+          : (profil.nomorAbsen ?? anggota?.nomorAbsen ?? "Belum tersedia");
 
         // Utamakan nama yang disimpan oleh fitur Penugasan Guru.
         // Abaikan nilai placeholder lama seperti "Belum ditentukan".
@@ -2143,10 +2146,10 @@
         isi("studentEmail",profil.email || user.email);
         isi("studentClass",namaKelas);
         isi("studentNumber",nomor);
-        isi("membershipStatus",modeSiswaPengelola?"Aktif · Siswa Pengelola":"Aktif");
+        isi("membershipStatus",modeSiswaPengelola?"Mode Siswa":"Aktif");
         const roleBadge=document.getElementById("roomRoleBadge");
         if(roleBadge&&modeSiswaPengelola){
-          roleBadge.innerHTML='<i class="fa-solid fa-user-shield"></i> Siswa Pengelola · Keanggotaan Aktif';
+          roleBadge.innerHTML='<i class="fa-solid fa-user-shield"></i> Mode Siswa Pengelola Utama';
         }
 
         isi("classTitle",namaKelas);
