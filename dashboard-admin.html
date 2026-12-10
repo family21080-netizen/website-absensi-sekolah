@@ -1224,9 +1224,9 @@ body.record-modal-open { overflow: hidden; }
           previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
         } catch (_) {}
         if (routePreview && adminUtama) {
-          requestedRole = requestedRole || "admin";
-          previewMode = previewMode || "super_admin";
-          previewUid = previewUid || user.uid;
+          requestedRole = "admin";
+          previewMode = "super_admin";
+          previewUid = user.uid;
           try {
             sessionStorage.setItem("absensi.activeRole.v1", "admin");
             sessionStorage.setItem("absensi.previewMode", "super_admin");
