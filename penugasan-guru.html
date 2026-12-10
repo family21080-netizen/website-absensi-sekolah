@@ -155,14 +155,18 @@ async function loadData(reset=true){
  try{
   if(!teachers.length){
    const penggunaRef=collection(db,"sekolah","utama","pengguna");
-   const [guruArraySnap,guruLamaSnap]=await Promise.all([
+   const [guruArraySnap,guruLamaSnap,developerSnap,superAdminSnap]=await Promise.all([
     getDocs(query(penggunaRef,where("peran","array-contains","guru"))),
-    getDocs(query(penggunaRef,where("peran","==","guru")))
+    getDocs(query(penggunaRef,where("peran","==","guru"))),
+    getDocs(query(penggunaRef,where("peran","array-contains","developer_admin"))),
+    getDocs(query(penggunaRef,where("peran","array-contains","super_admin")))
    ]);
    const akunGuru=new Map();
-   [...guruArraySnap.docs,...guruLamaSnap.docs].forEach(d=>akunGuru.set(d.id,{uid:d.id,...d.data()}));
+   [...guruArraySnap.docs,...guruLamaSnap.docs,...developerSnap.docs,...superAdminSnap.docs]
+    .forEach(d=>akunGuru.set(d.id,{uid:d.id,...d.data()}));
    teachers=[...akunGuru.values()].filter(u=>
     String(u.statusAkun??u["Status akun "]??"").trim().toLowerCase()==="aktif"
+    && (Array.isArray(u.peran) && u.peran.some(role=>["guru","developer_admin","super_admin"].includes(role)))
    ).sort((a,b)=>String(a.namaLengkap||a["Nama lengkap "]||a.email||"").localeCompare(String(b.namaLengkap||b["Nama lengkap "]||b.email||""),"id"));
    teacherByUid=new Map(teachers.map(t=>[t.uid,t]));
   }
