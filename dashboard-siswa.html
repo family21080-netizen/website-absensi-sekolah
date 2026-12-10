@@ -1702,8 +1702,10 @@
 
         tampilkanError(
           "Gagal Memuat Dashboard",
-          "Terjadi masalah saat membaca data Firebase. Periksa koneksi internet dan Firestore Rules. Kode: " +
-          (error.code || "tidak diketahui")
+          "Terjadi masalah saat membaca data Firebase. Kode: " +
+          (error?.code || error?.name || "tidak diketahui") +
+          ". Detail: " +
+          (error?.message || String(error) || "Tidak ada detail kesalahan dari browser.")
         );
       }
     }
