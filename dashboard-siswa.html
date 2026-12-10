@@ -950,7 +950,7 @@
               </div>
               <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
               <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
-              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
+              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-check"></i> Pilih</button>
               <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol akan aktif setelah kelas dipilih.</small>
             </div>
           </div>
@@ -1153,12 +1153,20 @@
           return;
         }
         openButton.disabled = true;
-        message.textContent = "Membuka Ruang Kelas sesuai pilihan...";
-        const tujuan = new URL("./ruang-kelas.html", window.location.href);
-        tujuan.searchParams.set("mode", "super_admin");
-        tujuan.searchParams.set("role", "siswa");
-        tujuan.searchParams.set("class", idKelas);
-        window.location.assign(tujuan.href);
+        message.textContent = "Menerapkan kelas pilihan ke Dashboard Siswa...";
+        try {
+          const kelasSnap = await getDoc(doc(db, "sekolah", "utama", "kelas", idKelas));
+          if (!kelasSnap.exists()) throw new Error("Data kelas tidak ditemukan di Firestore.");
+          const kelas = kelasSnap.data();
+          sessionStorage.setItem("absensi.previewClassName", kelas.namaKelas || "Kelas Siswa");
+          tutupPanel();
+          await terapkanKelasPengelola(penggunaAktif, profilAktifDashboard, idKelas, kelas);
+          message.textContent = "Kelas berhasil diterapkan ke Dashboard Siswa.";
+        } catch (error) {
+          console.error("Gagal menerapkan kelas pilihan:", error);
+          openButton.disabled = false;
+          message.textContent = "Gagal menerapkan kelas: " + (error.code || error.message || "kesalahan");
+        }
       };
     }
 
@@ -1411,6 +1419,29 @@
       }
     }
 
+    let profilAktifDashboard = null;
+
+    async function terapkanKelasPengelola(user, profil, idKelas, kelasData) {
+      if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
+      const namaKelas = kelasData.namaKelas || "Kelas Siswa";
+      document.getElementById("infoClass").textContent = namaKelas;
+      document.getElementById("statClass").textContent = namaKelas;
+      document.getElementById("infoMembership").textContent = "Mode Pengelola · Kelas dipilih";
+      document.getElementById("infoNumber").textContent = "—";
+      document.getElementById("statNumber").textContent = "—";
+      document.getElementById("statAttendance").textContent = "Memuat...";
+      document.getElementById("statAttendanceNote").textContent = "Data kehadiran kelas pilihan";
+      aturAksesRuangKelas(true, "Buka Ruang Kelas " + namaKelas);
+      aturStatus(
+        "Kelas Dashboard Telah Dipilih",
+        "Dashboard Siswa sekarang menggunakan " + namaKelas + ". Menu Absensi, Jadwal, Materi, Tugas, Pengumuman, Anggota, dan Ruang Kelas akan menggunakan kelas yang sama.",
+        "active"
+      );
+      await muatStatusKehadiranHariIni(user, idKelas);
+      const identity = document.getElementById("studentIdentity");
+      if (identity) identity.textContent = "Mode Siswa Pengelola · " + namaKelas;
+    }
+
     async function periksaKeanggotaan(user, profil) {
       const idKelas = profil.idKelas;
 
@@ -1533,6 +1564,7 @@
         }
 
         const peran = Array.isArray(data.peran) ? data.peran : [];
+        profilAktifDashboard = data;
 
         const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
 
@@ -1593,25 +1625,31 @@
           &&previewUserUid===user.uid;
 
         if(sesiSiswaPengelola){
+          profilAktifDashboard = data;
           tampilkanProfil(data, user);
           const pageTitle = document.querySelector(".page-title");
           const pageSubtitle = document.querySelector(".page-subtitle");
           if (pageTitle) pageTitle.textContent = "Dashboard Siswa";
-          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Data kelas dari Firestore";
-          document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Kelas dapat dipilih untuk seluruh dashboard";
+          document.getElementById("infoClass").textContent = "Pilih kelas melalui Akses Cepat";
           document.getElementById("statClass").textContent = "Belum dipilih";
           document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola Utama";
           document.getElementById("infoNumber").textContent = "—";
           document.getElementById("statNumber").textContent = "—";
           document.getElementById("statAttendance").textContent = "—";
-          document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
+          document.getElementById("statAttendanceNote").textContent = "Belum ada kelas pilihan";
           aturStatus(
             "Mode Siswa Pengelola Utama",
-            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Mode ini hanya tersedia untuk Pengelola Utama dan tidak mengubah profil atau keanggotaan siswa.",
+            "Pilih kelas melalui Akses Cepat. Kelas pilihan akan menjadi konteks Dashboard Siswa dan seluruh menu kelas tanpa mengubah profil atau keanggotaan siswa.",
             "active"
           );
           tampilkanDashboard();
           await tampilkanPemilihKelasPengelola();
+          if (previewClassId) {
+            const kelasSnap = await getDoc(doc(db, "sekolah", "utama", "kelas", previewClassId));
+            if (!kelasSnap.exists()) throw new Error("Kelas pilihan sebelumnya tidak ditemukan.");
+            await terapkanKelasPengelola(user, data, previewClassId, kelasSnap.data());
+          }
           return;
         }
 
