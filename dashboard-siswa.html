@@ -1713,6 +1713,7 @@
       statusPemeriksaanSelesai = true;
 
       if (!user) {
+        penggunaAktif = null;
         tampilkanError(
           "Belum Login",
           "Silakan masuk terlebih dahulu menggunakan akun Google."
@@ -1720,6 +1721,9 @@
         return;
       }
 
+      // Simpan objek Firebase User sebelum pemilih kelas diinisialisasi.
+      // Tombol Pilih memerlukan UID ini untuk mengikat sesi preview ke akun pengelola yang sah.
+      penggunaAktif = user;
       await periksaAkses(user);
     });
 
