@@ -6,6 +6,7 @@ import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp
 
 const $=id=>document.getElementById(id);
 const pageKey=document.body.dataset.page||"";
+let modePratinjauPengelola = false;
 const pageConfig={
  absensi:{title:"Absensi Saya",subtitle:"Ringkasan kehadiran berdasarkan catatan absensi akun ini.",icon:"fa-calendar-check"},
  jadwal:{title:"Jadwal Pelajaran",subtitle:"Jadwal pelajaran untuk kelas aktif.",icon:"fa-calendar-days"},
@@ -97,7 +98,18 @@ async function renderLeaveRequests(user,idKelas,profile){
 async function renderPage(user,profile,idKelas,namaKelas){
  const host=$("pageContent");host.innerHTML='<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> Memuat data dari Firestore...</div>';
  try{
-  if(pageKey==="absensi"||pageKey==="riwayat"){const data=await absensiMilikSaya(user.uid,idKelas);host.innerHTML=renderAttendance(data,pageKey==="riwayat",user,idKelas);if(pageKey==="absensi")await renderLeaveRequests(user,idKelas,profile);return;}
+  if(pageKey==="absensi"||pageKey==="riwayat"){
+   const data=modePratinjauPengelola?await classDocs("absensi",idKelas):await absensiMilikSaya(user.uid,idKelas);
+   host.innerHTML=renderAttendance(data,pageKey==="riwayat",user,idKelas);
+   if(pageKey==="absensi"&&!modePratinjauPengelola)await renderLeaveRequests(user,idKelas,profile);
+   if(modePratinjauPengelola){
+    const note=document.createElement("div");
+    note.className="notice";
+    note.textContent="Mode pengujian Pengelola: menampilkan catatan kehadiran kelas yang dipilih. Data ini bukan absensi pribadi akun Pengelola.";
+    host.prepend(note);
+   }
+   return;
+  }
   if(pageKey==="jadwal"){
    const data=await classDocs("jadwalPelajaran",idKelas);const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.namaMataPelajaran||"Mata pelajaran","",meta(['<i class="fa-regular fa-calendar"></i>'+safe(x.Hari||"Hari belum ditentukan"),'<i class="fa-regular fa-clock"></i>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—"),'<i class="fa-solid fa-location-dot"></i>'+safe(x.ruangKelas||namaKelas)]),"","")).join("")+'</div>':empty("Jadwal Belum Tersedia","Belum ada jadwal untuk kelas ini.","fa-calendar-days");return;
@@ -155,15 +167,44 @@ async function renderPage(user,profile,idKelas,namaKelas){
 }
 function showError(title,msg){$("pageContent").innerHTML=empty(title,msg,"fa-triangle-exclamation");}
 onAuthStateChanged(auth,async user=>{
- if(!user){showError("Belum Login","Silakan masuk menggunakan akun Google siswa.");return;}
+ if(!user){showError("Belum Login","Silakan masuk menggunakan akun Google.");return;}
  try{
-  const profile=await getProfilSesi(user);if(!profile)throw new Error("Profil siswa tidak ditemukan.");if(profile.statusAkun!=="aktif"||!Array.isArray(profile.peran)||!profile.peran.includes("siswa"))throw new Error("Akun ini bukan akun siswa aktif.");
-  const idKelas=profile.idKelas;if(!idKelas)throw new Error("Akun siswa belum memiliki kelas.");
-  const member=await getDoc(doc(db,"anggotaKelas",user.uid));if(!member.exists()||member.data().uid!==user.uid||member.data().idKelas!==idKelas||member.data().statusKeanggotaan!=="aktif")throw new Error("Keanggotaan kelas belum aktif.");
-  const kelas=await getDoc(doc(db,"sekolah","utama","kelas",idKelas));if(!kelas.exists()||String(kelas.data().statusKelas||"").toLowerCase()!=="aktif")throw new Error("Kelas tidak ditemukan atau tidak aktif.");
-  const nama=profile.namaLengkap||profile["Nama lengkap "]||user.displayName||"Siswa";const namaKelas=kelas.data().namaKelas||profile.namaKelas||"Kelas Siswa";
-  $("pageTitle").textContent=pageConfig[pageKey]?.title||"Aktivitas Siswa";$("pageSubtitle").textContent=pageConfig[pageKey]?.subtitle||"Data kelas aktif.";document.title=$("pageTitle").textContent+" | Absensi Sekolah";
-  $("studentIdentity").textContent=nama+" · "+namaKelas;
+  const profile=await getProfilSesi(user,{force:true});
+  if(!profile)throw new Error("Profil akun tidak ditemukan.");
+  if(String(profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
+  const roles=Array.isArray(profile.peran)?profile.peran:[];
+  let selectedRole="",previewMode="",previewUid="",previewClassId="";
+  try{
+   selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
+   previewMode=sessionStorage.getItem("absensi.previewMode")||"";
+   previewUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+   previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
+  }catch(_){}
+  modePratinjauPengelola=(roles.includes("developer_admin")||roles.includes("super_admin"))
+   &&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="siswa";
+  let idKelas="",kelasData=null;
+  if(modePratinjauPengelola){
+   if(!previewClassId)throw new Error("Pilih ruang kelas terlebih dahulu dari Dashboard Siswa.");
+   idKelas=previewClassId;
+   const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",idKelas));
+   if(!kelasSnap.exists())throw new Error("Kelas pilihan tidak ditemukan di Firestore.");
+   kelasData=kelasSnap.data();
+  }else{
+   if(!roles.includes("siswa"))throw new Error("Halaman ini hanya untuk Siswa. Pengelola dapat mengujinya melalui mode Siswa.");
+   idKelas=profile.idKelas||"";
+   if(!idKelas)throw new Error("Akun siswa belum memiliki kelas.");
+   const member=await getDoc(doc(db,"anggotaKelas",user.uid));
+   if(!member.exists()||member.data().uid!==user.uid||member.data().idKelas!==idKelas||String(member.data().statusKeanggotaan||"").trim().toLowerCase()!=="aktif")throw new Error("Keanggotaan kelas belum aktif.");
+   const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",idKelas));
+   if(!kelasSnap.exists()||String(kelasSnap.data().statusKelas||"").trim().toLowerCase()!=="aktif")throw new Error("Kelas tidak ditemukan atau tidak aktif.");
+   kelasData=kelasSnap.data();
+  }
+  const nama=profile.namaLengkap||profile["Nama lengkap "]||user.displayName||(modePratinjauPengelola?"Pengelola":"Siswa");
+  const namaKelas=kelasData.namaKelas||profile.namaKelas||"Kelas Siswa";
+  $("pageTitle").textContent=pageConfig[pageKey]?.title||"Aktivitas Siswa";
+  $("pageSubtitle").textContent=modePratinjauPengelola?"Mode pengujian Pengelola · "+namaKelas:(pageConfig[pageKey]?.subtitle||"Data kelas aktif.");
+  document.title=$("pageTitle").textContent+" | Absensi Sekolah";
+  $("studentIdentity").textContent=(modePratinjauPengelola?"Mode Siswa Pengelola · ":"")+nama+" · "+namaKelas;
   await renderPage(user,profile,idKelas,namaKelas);
  }catch(e){console.error(e);showError("Akses Tidak Tersedia",e.message||e.code||"Tidak dapat memeriksa akun.");}
 });
