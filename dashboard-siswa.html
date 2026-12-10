@@ -608,6 +608,15 @@
 }
 
 
+    .manager-tabbar {grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:#edf3fc;border-radius:11px}
+    .manager-tabbar.hidden {display:none!important}
+    .manager-tab {border:1px solid transparent;border-radius:8px;background:transparent;color:#64748b;padding:11px 8px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+    .manager-tab.active {background:#fff;border-color:#dce7f7;color:var(--primary);box-shadow:0 2px 8px rgba(32,65,110,.06)}
+    #studentQuickAccess.manager-tabs > .quick-link:not(#classPickerCard):not(#roomQuickCard) {display:none}
+    #studentQuickAccess.manager-tabs > #classPickerCard,
+    #studentQuickAccess.manager-tabs > #roomQuickCard {grid-column:1 / -1}
+    #studentQuickAccess.manager-tabs > #roomQuickCard.manager-panel-hidden,
+    #studentQuickAccess.manager-tabs > #classPickerCard.manager-panel-hidden {display:none!important}
     #classPickerCard select:focus {outline:2px solid rgba(57,119,213,.18);border-color:var(--primary)}
     #classPickerCard button:disabled {cursor:not-allowed}
   </style>
@@ -906,7 +915,12 @@
 
           <div class="quick-links" id="studentQuickAccess">
 
-            <div class="quick-link hidden" id="classPickerCard" style="grid-column:1 / -1">
+            <div class="manager-tabbar hidden" id="managerClassTabs" role="tablist" aria-label="Navigasi kelas">
+              <button type="button" class="manager-tab active" id="managerPickTab" role="tab" aria-selected="true" aria-controls="classPickerCard" data-manager-tab="pick"><i class="fa-solid fa-list-check"></i> Pilih Kelas</button>
+              <button type="button" class="manager-tab" id="managerRoomTab" role="tab" aria-selected="false" aria-controls="roomQuickCard" data-manager-tab="room"><i class="fa-solid fa-door-open"></i> Ruang Kelas</button>
+            </div>
+
+            <div class="quick-link hidden" id="classPickerCard" data-manager-panel="pick" style="grid-column:1 / -1">
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
                 <i class="fa-solid fa-list-check" style="font-size:18px;color:var(--primary);margin:0"></i>
                 <div>
@@ -922,7 +936,7 @@
               <small id="roomPreviewMessage" role="status" style="display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.5">Pilih kelas, lalu tekan tombol Pilih untuk menerapkannya ke Dashboard Siswa.</small>
             </div>
 
-            <div class="quick-link" id="roomQuickCard">
+            <div class="quick-link" id="roomQuickCard" data-manager-panel="room">
               <a href="#" class="quick-link-main disabled" id="roomQuickLink" aria-disabled="true">
                 <i class="fa-solid fa-door-open"></i>
                 <strong>Ruang Kelas</strong>
@@ -1083,10 +1097,29 @@
       const message = document.getElementById("roomPreviewMessage");
       const card = document.getElementById("classPickerCard");
       const quickLink = document.getElementById("roomQuickLink");
+      const roomCard = document.getElementById("roomQuickCard");
       const roomDescription = document.getElementById("roomQuickDescription");
-      if (!select || !pilihButton || !message || !card) return;
+      const tabs = document.getElementById("managerClassTabs");
+      const access = document.getElementById("studentQuickAccess");
+      if (!select || !pilihButton || !message || !card || !roomCard || !tabs || !access) return;
 
+      access.classList.add("manager-tabs");
+      tabs.classList.remove("hidden");
       card.classList.remove("hidden");
+      roomCard.classList.add("manager-panel-hidden");
+
+      const aktifkanTab = nama => {
+        const pilihAktif = nama === "pick";
+        card.classList.toggle("manager-panel-hidden",!pilihAktif);
+        roomCard.classList.toggle("manager-panel-hidden",pilihAktif);
+        document.getElementById("managerPickTab").classList.toggle("active",pilihAktif);
+        document.getElementById("managerRoomTab").classList.toggle("active",!pilihAktif);
+        document.getElementById("managerPickTab").setAttribute("aria-selected",String(pilihAktif));
+        document.getElementById("managerRoomTab").setAttribute("aria-selected",String(!pilihAktif));
+      };
+      document.getElementById("managerPickTab").onclick = () => aktifkanTab("pick");
+      document.getElementById("managerRoomTab").onclick = () => aktifkanTab("room");
+
       if (quickLink) {
         quickLink.classList.add("disabled");
         quickLink.setAttribute("aria-disabled","true");
@@ -1097,7 +1130,7 @@
         link.setAttribute("aria-disabled","true");
         link.href = "#";
       });
-      if (roomDescription) roomDescription.textContent = "Pilih kelas terlebih dahulu";
+      if (roomDescription) roomDescription.textContent = "Pilih kelas terlebih dahulu melalui tab Pilih Kelas.";
 
       let daftarKelas = [];
       const terapkanKelasKeDashboard = idKelas => {
@@ -1123,7 +1156,7 @@
           link.setAttribute("aria-disabled","false");
           link.href = tujuan.href;
         });
-        if (roomDescription) roomDescription.textContent = "Buka ruang kelas: " + namaKelas;
+        if (roomDescription) roomDescription.textContent = "Kelas aktif: " + namaKelas + ". Tekan untuk membuka ruang kelas.";
         return true;
       };
 
@@ -1152,17 +1185,19 @@
         if (tersimpan && daftarKelas.some(item => item.id === tersimpan)) {
           select.value = tersimpan;
           terapkanKelasKeDashboard(tersimpan);
+          message.textContent = "Kelas tersimpan sudah diterapkan. Kamu dapat mengganti kelas atau membuka tab Ruang Kelas.";
+        } else {
+          message.textContent = daftarKelas.length
+            ? daftarKelas.length + " kelas tersedia. Pilih kelas, lalu tekan tombol Pilih di bawah daftar."
+            : "Belum ada kelas yang tersedia.";
         }
         pilihButton.disabled = !select.value;
         pilihButton.style.opacity = select.value ? "1" : ".5";
-        message.textContent = daftarKelas.length
-          ? daftarKelas.length + " kelas tersedia. Pilih kelas lalu tekan tombol Pilih."
-          : "Belum ada kelas yang tersedia.";
       } catch (error) {
         console.error("Gagal memuat daftar kelas:",error);
         select.innerHTML = '<option value="">Gagal memuat daftar kelas</option>';
         message.textContent = error.code === "permission-denied"
-          ? "Firestore menolak akses membaca daftar kelas. Periksa Rules."
+          ? "Firestore menolak akses membaca daftar kelas. Periksa Rules Firestore."
           : "Gagal memuat kelas: " + (error.code || error.message || "kesalahan");
         return;
       }
@@ -1188,8 +1223,9 @@
           return;
         }
         const nama = daftarKelas.find(item => item.id === idKelas)?.namaKelas || "kelas pilihan";
-        message.textContent = "Kelas " + nama + " sudah diterapkan ke Dashboard Siswa. Tombol Ruang Kelas sekarang dapat digunakan.";
+        message.textContent = "Kelas " + nama + " berhasil diterapkan ke Dashboard Siswa. Buka tab Ruang Kelas untuk masuk.";
       };
+      aktifkanTab("pick");
     }
 
     function namaPeran(peran) {
@@ -1637,7 +1673,7 @@
           document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
           aturStatus(
             "Mode Siswa Pengelola Utama",
-            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Mode ini hanya tersedia untuk Pengelola Utama dan tidak mengubah profil atau keanggotaan siswa.",
+            "Gunakan tab Pilih Kelas untuk memilih kelas. Setelah menekan tombol Pilih, buka tab Ruang Kelas untuk masuk. Pilihan ini tidak mengubah profil atau keanggotaan siswa.",
             "active"
           );
           tampilkanDashboard();
