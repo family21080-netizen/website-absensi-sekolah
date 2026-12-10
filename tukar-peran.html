@@ -64,7 +64,13 @@ onAuthStateChanged(auth,async user=>{
    if(isManager&&["guru","siswa"].includes(role)){
     try{
      sessionStorage.setItem("absensi.activeRole.v1",role);
-     sessionStorage.removeItem("absensi.previewClassId");
+     if (role === "siswa" && profile.idKelas && Number(profile.nomorAbsen) > 0) {
+      sessionStorage.setItem("absensi.previewClassId",profile.idKelas);
+      sessionStorage.setItem("absensi.previewClassName",profile.namaKelas||"Kelas Siswa");
+     } else {
+      sessionStorage.removeItem("absensi.previewClassId");
+      sessionStorage.removeItem("absensi.previewClassName");
+     }
      sessionStorage.setItem("absensi.previewMode","super_admin");
      sessionStorage.setItem("absensi.previewUserUid",user.uid);
     }catch(_){grid.innerHTML='<div class="state">Penyimpanan sesi tidak tersedia di browser ini.</div>';return;}
