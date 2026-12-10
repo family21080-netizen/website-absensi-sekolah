@@ -1540,6 +1540,11 @@
       if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
       const nomorAbsen = await daftarkanPengelolaSebagaiSiswa(user, profil, idKelas, kelasData);
       const namaKelas = kelasData.namaKelas || "Kelas Siswa";
+      profil.idKelas = idKelas;
+      profil.namaKelas = namaKelas;
+      profil.nomorAbsen = nomorAbsen;
+      const pickerCard = document.getElementById("classPickerCard");
+      if (pickerCard) pickerCard.classList.add("hidden");
       document.getElementById("infoClass").textContent = namaKelas;
       document.getElementById("statClass").textContent = namaKelas;
       document.getElementById("infoMembership").textContent = "Aktif · Tersimpan di Firestore";
