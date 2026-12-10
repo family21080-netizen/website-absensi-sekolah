@@ -950,8 +950,8 @@
               </div>
               <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
               <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
-              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
-              <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol akan aktif setelah kelas dipilih.</small>
+              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-check"></i> Pilih</button>
+              <small id="roomPreviewMessage" role="status">Pilih kelas, lalu tekan Pilih untuk menerapkannya pada Dashboard Siswa.</small>
             </div>
           </div>
         </div>
@@ -1101,6 +1101,7 @@
           const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
           const classes = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
             .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
+          daftarKelas = classes;
           select.innerHTML = "";
           const placeholder = document.createElement("option");
           placeholder.value = "";
@@ -1113,8 +1114,15 @@
             select.appendChild(option);
           });
           select.dataset.loaded = "true";
+          let kelasTersimpan = "";
+          try { kelasTersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
+          if (kelasTersimpan && classes.some(item => item.id === kelasTersimpan)) {
+            select.value = kelasTersimpan;
+            terapkanKelasKeDashboard(kelasTersimpan);
+            openButton.disabled = false;
+          }
           message.textContent = classes.length
-            ? classes.length + " kelas tersedia. Pilih kelas untuk melanjutkan."
+            ? classes.length + " kelas tersedia. Pilih kelas lalu tekan Pilih."
             : "Belum ada kelas yang tersedia.";
         } catch (error) {
           console.error("Gagal memuat kelas untuk Pengelola Utama:", error);
@@ -1139,6 +1147,34 @@
       if (dialogTitle) dialogTitle.id = "roomPreviewDialogTitle";
       controls.classList.add("hidden");
       controls.style.display = "none";
+      let daftarKelas = [];
+      try {
+        const tersimpan = sessionStorage.getItem("absensi.previewClassId") || "";
+        if (tersimpan) select.value = tersimpan;
+      } catch (_) {}
+      const terapkanKelasKeDashboard = (idKelas) => {
+        const kelasDipilih = daftarKelas.find(item => item.id === idKelas);
+        if (!kelasDipilih) return false;
+        const namaKelas = kelasDipilih.namaKelas || "Kelas tanpa nama";
+        document.getElementById("infoClass").textContent = namaKelas;
+        document.getElementById("statClass").textContent = namaKelas;
+        document.getElementById("infoNumber").textContent = "—";
+        document.getElementById("statNumber").textContent = "—";
+        document.getElementById("infoMembership").textContent = "Kelas pilihan · Mode tampilan";
+        const quickLink = document.getElementById("roomQuickLink");
+        if (quickLink) {
+          quickLink.classList.remove("hidden", "disabled");
+          quickLink.setAttribute("aria-disabled", "false");
+          const tujuan = new URL("./ruang-kelas.html", window.location.href);
+          tujuan.searchParams.set("mode", "super_admin");
+          tujuan.searchParams.set("role", "siswa");
+          tujuan.searchParams.set("class", idKelas);
+          quickLink.href = tujuan.href;
+        }
+        const description = document.getElementById("roomQuickDescription");
+        if (description) description.textContent = "Kelas aktif pada dashboard: " + namaKelas;
+        return true;
+      };
       select.onchange = () => { openButton.disabled = !select.value; };
       openButton.onclick = () => {
         const idKelas = select.value;
@@ -1152,13 +1188,13 @@
           message.textContent = "Penyimpanan sesi tidak tersedia. Coba muat ulang halaman.";
           return;
         }
-        openButton.disabled = true;
-        message.textContent = "Membuka Ruang Kelas sesuai pilihan...";
-        const tujuan = new URL("./ruang-kelas.html", window.location.href);
-        tujuan.searchParams.set("mode", "super_admin");
-        tujuan.searchParams.set("role", "siswa");
-        tujuan.searchParams.set("class", idKelas);
-        window.location.assign(tujuan.href);
+        if (!terapkanKelasKeDashboard(idKelas)) {
+          message.textContent = "Kelas tidak ditemukan. Muat ulang daftar kelas.";
+          return;
+        }
+        openButton.disabled = false;
+        message.textContent = "Kelas berhasil dipilih dan diterapkan pada Dashboard Siswa. Gunakan kartu Ruang Kelas jika ingin membuka ruang pembelajaran.";
+        tutupPanel();
       };
     }
 
