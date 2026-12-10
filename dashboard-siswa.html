@@ -607,7 +607,10 @@
   .overlay.show { display: block !important; pointer-events: auto !important; visibility: visible !important; }
 }
 
-</style>
+
+    #classPickerCard select:focus {outline:2px solid rgba(57,119,213,.18);border-color:var(--primary)}
+    #classPickerCard button:disabled {cursor:not-allowed}
+  </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 
@@ -903,18 +906,20 @@
 
           <div class="quick-links" id="studentQuickAccess">
 
-            <div class="quick-link hidden" id="classPickerCard">
-              <button type="button" id="classPickerToggle" class="class-picker-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
-                <i class="fa-solid fa-list-check"></i>
-                <strong>Pilih Kelas</strong>
-                <span>Pilih kelas yang akan digunakan pada Dashboard Siswa</span>
-                <i class="fa-solid fa-chevron-down room-toggle-chevron"></i>
-              </button>
-              <div id="classPickerUnavailable" class="quick-link-main">
-                <i class="fa-solid fa-list-check"></i>
-                <strong>Pilih Kelas</strong>
-                <span>Pemilihan kelas hanya tersedia dalam mode Pengelola Utama.</span>
+            <div class="quick-link hidden" id="classPickerCard" style="grid-column:1 / -1">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+                <i class="fa-solid fa-list-check" style="font-size:18px;color:var(--primary);margin:0"></i>
+                <div>
+                  <strong style="font-size:12px;margin:0 0 4px">Tab Pilih Kelas</strong>
+                  <span style="font-size:10px;color:var(--muted)">Pilih kelas yang akan digunakan pada Dashboard Siswa.</span>
+                </div>
               </div>
+              <label for="roomPreviewClassSelect" style="display:block;font-size:10px;font-weight:700;margin:12px 0 7px">Daftar kelas</label>
+              <select id="roomPreviewClassSelect" style="display:block;width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:11px">
+                <option value="">Memuat daftar kelas...</option>
+              </select>
+              <button type="button" id="roomPreviewOpen" disabled style="display:block;width:100%;margin-top:10px;border:0;border-radius:9px;background:var(--primary);color:#fff;padding:11px;font-size:11px;font-weight:700;opacity:.5">Pilih</button>
+              <small id="roomPreviewMessage" role="status" style="display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.5">Pilih kelas, lalu tekan tombol Pilih untuk menerapkannya ke Dashboard Siswa.</small>
             </div>
 
             <div class="quick-link" id="roomQuickCard">
@@ -957,18 +962,7 @@
 
           </div>
 
-          <div id="roomPreviewControls" class="room-preview-panel hidden" aria-label="Pemilihan ruang kelas">
-            <div class="room-preview-dialog">
-              <div class="room-preview-panel-head">
-                <strong>Pilih Kelas</strong>
-                <button type="button" id="roomPreviewClose" aria-label="Tutup pemilih kelas"><i class="fa-solid fa-xmark"></i></button>
-              </div>
-              <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
-              <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
-              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-check"></i> Pilih</button>
-              <small id="roomPreviewMessage" role="status">Pilih kelas, lalu tekan Pilih untuk menerapkannya pada Dashboard Siswa.</small>
-            </div>
-          </div>
+
         </div>
 
       </section>
@@ -1084,143 +1078,117 @@
     }
 
     async function tampilkanPemilihKelasPengelola() {
-      const controls = document.getElementById("roomPreviewControls");
       const select = document.getElementById("roomPreviewClassSelect");
-      const openButton = document.getElementById("roomPreviewOpen");
+      const pilihButton = document.getElementById("roomPreviewOpen");
       const message = document.getElementById("roomPreviewMessage");
-      const toggle = document.getElementById("classPickerToggle");
       const card = document.getElementById("classPickerCard");
-      const closeButton = document.getElementById("roomPreviewClose");
       const quickLink = document.getElementById("roomQuickLink");
-      if (!controls || !select || !openButton || !toggle || !card) return;
-
-      if (quickLink) {
-        quickLink.classList.add("disabled");
-        quickLink.setAttribute("aria-disabled", "true");
-        quickLink.href = "#";
-      }
       const roomDescription = document.getElementById("roomQuickDescription");
-      if (roomDescription) roomDescription.textContent = "Pilih kelas terlebih dahulu";
-
-      const tutupPanel = () => {
-        controls.classList.add("hidden");
-        controls.style.display = "none";
-        card.classList.remove("panel-open");
-        toggle.setAttribute("aria-expanded", "false");
-      };
-      const bukaPanel = async () => {
-        const sedangTerbuka = !controls.classList.contains("hidden");
-        if (sedangTerbuka) { tutupPanel(); return; }
-        controls.classList.remove("hidden");
-        controls.style.display = "flex";
-        card.classList.add("panel-open");
-        toggle.setAttribute("aria-expanded", "true");
-        if (select.dataset.loaded === "true") return;
-        select.innerHTML = '<option value="">Memuat daftar kelas...</option>';
-        openButton.disabled = true;
-        message.textContent = "Mengambil daftar kelas dari Firestore...";
-        try {
-          const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
-          const classes = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
-            .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
-          daftarKelas = classes;
-          select.innerHTML = "";
-          const placeholder = document.createElement("option");
-          placeholder.value = "";
-          placeholder.textContent = classes.length ? "Pilih kelas..." : "Belum ada kelas";
-          select.appendChild(placeholder);
-          classes.forEach(item => {
-            const option = document.createElement("option");
-            option.value = item.id;
-            option.textContent = item.namaKelas || "Kelas tanpa nama";
-            select.appendChild(option);
-          });
-          select.dataset.loaded = "true";
-          let kelasTersimpan = "";
-          try { kelasTersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
-          if (kelasTersimpan && classes.some(item => item.id === kelasTersimpan)) {
-            select.value = kelasTersimpan;
-            terapkanKelasKeDashboard(kelasTersimpan);
-            openButton.disabled = false;
-          }
-          message.textContent = classes.length
-            ? classes.length + " kelas tersedia. Pilih kelas lalu tekan Pilih."
-            : "Belum ada kelas yang tersedia.";
-        } catch (error) {
-          console.error("Gagal memuat kelas untuk Pengelola Utama:", error);
-          select.innerHTML = '<option value="">Gagal memuat kelas</option>';
-          message.textContent = error.code === "permission-denied"
-            ? "Akses Firestore ditolak. Periksa Firestore Rules."
-            : "Gagal membaca kelas: " + (error.code || error.message || "kesalahan");
-        }
-      };
+      if (!select || !pilihButton || !message || !card) return;
 
       card.classList.remove("hidden");
-      toggle.classList.remove("hidden");
-      toggle.style.display = "block";
-      const unavailable = document.getElementById("classPickerUnavailable");
-      if (unavailable) unavailable.classList.add("hidden");
-      toggle.onclick = bukaPanel;
-      closeButton && (closeButton.onclick = tutupPanel);
-      controls.onclick = event => {
-        if (event.target === controls) tutupPanel();
-      };
-      controls.setAttribute("role", "dialog");
-      controls.setAttribute("aria-modal", "true");
-      controls.setAttribute("aria-labelledby", "roomPreviewDialogTitle");
-      const dialogTitle = controls.querySelector(".room-preview-panel-head strong");
-      if (dialogTitle) dialogTitle.id = "roomPreviewDialogTitle";
-      controls.classList.add("hidden");
-      controls.style.display = "none";
+      if (quickLink) {
+        quickLink.classList.add("disabled");
+        quickLink.setAttribute("aria-disabled","true");
+        quickLink.href = "#";
+      }
+      document.querySelectorAll("[data-room-link]").forEach(link => {
+        link.classList.add("disabled");
+        link.setAttribute("aria-disabled","true");
+        link.href = "#";
+      });
+      if (roomDescription) roomDescription.textContent = "Pilih kelas terlebih dahulu";
 
       let daftarKelas = [];
-      try {
-        const tersimpan = sessionStorage.getItem("absensi.previewClassId") || "";
-        if (tersimpan) select.value = tersimpan;
-      } catch (_) {}
-
-      const terapkanKelasKeDashboard = (idKelas) => {
-        const kelasDipilih = daftarKelas.find(item => item.id === idKelas);
-        if (!kelasDipilih) return false;
-        const namaKelas = kelasDipilih.namaKelas || "Kelas tanpa nama";
+      const terapkanKelasKeDashboard = idKelas => {
+        const kelas = daftarKelas.find(item => item.id === idKelas);
+        if (!kelas) return false;
+        const namaKelas = kelas.namaKelas || "Kelas tanpa nama";
         document.getElementById("infoClass").textContent = namaKelas;
         document.getElementById("statClass").textContent = namaKelas;
         document.getElementById("infoNumber").textContent = "—";
         document.getElementById("statNumber").textContent = "—";
         document.getElementById("infoMembership").textContent = "Kelas pilihan · Mode tampilan";
+        const tujuan = new URL("./ruang-kelas.html",window.location.href);
+        tujuan.searchParams.set("mode","super_admin");
+        tujuan.searchParams.set("role","siswa");
+        tujuan.searchParams.set("class",idKelas);
         if (quickLink) {
           quickLink.classList.remove("disabled");
-          quickLink.setAttribute("aria-disabled", "false");
-          const tujuan = new URL("./ruang-kelas.html", window.location.href);
-          tujuan.searchParams.set("mode", "super_admin");
-          tujuan.searchParams.set("role", "siswa");
-          tujuan.searchParams.set("class", idKelas);
+          quickLink.setAttribute("aria-disabled","false");
           quickLink.href = tujuan.href;
         }
+        document.querySelectorAll("[data-room-link]").forEach(link => {
+          link.classList.remove("disabled");
+          link.setAttribute("aria-disabled","false");
+          link.href = tujuan.href;
+        });
         if (roomDescription) roomDescription.textContent = "Buka ruang kelas: " + namaKelas;
         return true;
       };
 
-      select.onchange = () => { openButton.disabled = !select.value; };
-      openButton.onclick = () => {
+      select.innerHTML = '<option value="">Memuat daftar kelas...</option>';
+      pilihButton.disabled = true;
+      pilihButton.style.opacity = ".5";
+      message.textContent = "Mengambil daftar kelas dari Firestore...";
+      try {
+        const snapshot = await getDocs(collection(db,"sekolah","utama","kelas"));
+        daftarKelas = snapshot.docs
+          .map(item => ({id:item.id,...item.data()}))
+          .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""),"id"));
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = daftarKelas.length ? "Pilih kelas..." : "Belum ada kelas";
+        select.appendChild(placeholder);
+        daftarKelas.forEach(item => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = item.namaKelas || "Kelas tanpa nama";
+          select.appendChild(option);
+        });
+        let tersimpan = "";
+        try { tersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
+        if (tersimpan && daftarKelas.some(item => item.id === tersimpan)) {
+          select.value = tersimpan;
+          terapkanKelasKeDashboard(tersimpan);
+        }
+        pilihButton.disabled = !select.value;
+        pilihButton.style.opacity = select.value ? "1" : ".5";
+        message.textContent = daftarKelas.length
+          ? daftarKelas.length + " kelas tersedia. Pilih kelas lalu tekan tombol Pilih."
+          : "Belum ada kelas yang tersedia.";
+      } catch (error) {
+        console.error("Gagal memuat daftar kelas:",error);
+        select.innerHTML = '<option value="">Gagal memuat daftar kelas</option>';
+        message.textContent = error.code === "permission-denied"
+          ? "Firestore menolak akses membaca daftar kelas. Periksa Rules."
+          : "Gagal memuat kelas: " + (error.code || error.message || "kesalahan");
+        return;
+      }
+
+      select.onchange = () => {
+        pilihButton.disabled = !select.value;
+        pilihButton.style.opacity = select.value ? "1" : ".5";
+      };
+      pilihButton.onclick = () => {
         const idKelas = select.value;
         if (!idKelas || !penggunaAktif?.uid) return;
         try {
-          sessionStorage.setItem("absensi.activeRole.v1", "siswa");
-          sessionStorage.setItem("absensi.previewClassId", idKelas);
-          sessionStorage.setItem("absensi.previewMode", "super_admin");
-          sessionStorage.setItem("absensi.previewUserUid", penggunaAktif.uid);
+          sessionStorage.setItem("absensi.activeRole.v1","siswa");
+          sessionStorage.setItem("absensi.previewClassId",idKelas);
+          sessionStorage.setItem("absensi.previewMode","super_admin");
+          sessionStorage.setItem("absensi.previewUserUid",penggunaAktif.uid);
         } catch (_) {
-          message.textContent = "Penyimpanan sesi tidak tersedia. Coba muat ulang halaman.";
+          message.textContent = "Sesi browser tidak dapat disimpan. Izinkan penyimpanan situs lalu coba lagi.";
           return;
         }
         if (!terapkanKelasKeDashboard(idKelas)) {
-          message.textContent = "Kelas tidak ditemukan. Muat ulang daftar kelas.";
+          message.textContent = "Kelas tidak ditemukan. Muat ulang halaman.";
           return;
         }
-        openButton.disabled = false;
-        message.textContent = "Kelas berhasil diterapkan pada Dashboard Siswa. Gunakan tab Ruang Kelas yang terpisah untuk membuka ruang pembelajaran.";
-        tutupPanel();
+        const nama = daftarKelas.find(item => item.id === idKelas)?.namaKelas || "kelas pilihan";
+        message.textContent = "Kelas " + nama + " sudah diterapkan ke Dashboard Siswa. Tombol Ruang Kelas sekarang dapat digunakan.";
       };
     }
 
