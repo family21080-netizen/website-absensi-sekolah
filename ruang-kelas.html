@@ -1889,20 +1889,19 @@
       panel.classList.remove("hidden");
       enter.disabled = true;
       enter.style.opacity = ".55";
-      message.textContent = "Mengambil daftar kelas aktif dari Firestore...";
+      message.textContent = "Mengambil seluruh daftar kelas dari Firestore...";
       select.innerHTML = '<option value="">Memuat kelas...</option>';
 
       try {
         const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
         const classes = snapshot.docs
           .map(item => ({ id: item.id, ...item.data() }))
-          .filter(item => String(item.statusKelas || "").trim().toLowerCase() === "aktif")
           .sort((a, b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
 
         select.innerHTML = "";
         const placeholder = document.createElement("option");
         placeholder.value = "";
-        placeholder.textContent = classes.length ? "Pilih kelas..." : "Tidak ada kelas aktif";
+        placeholder.textContent = classes.length ? "Pilih kelas..." : "Belum ada kelas";
         select.appendChild(placeholder);
 
         classes.forEach(item => {
@@ -1913,8 +1912,8 @@
         });
 
         message.textContent = classes.length
-          ? classes.length + " kelas aktif tersedia."
-          : "Belum ada kelas aktif.";
+          ? classes.length + " kelas tersedia."
+          : "Belum ada kelas.";
         select.onchange = () => {
           enter.disabled = !select.value;
           enter.style.opacity = select.value ? "1" : ".55";
@@ -2057,7 +2056,7 @@
 
         const kelas = kelasSnap.data();
 
-        if (String(kelas.statusKelas || "").toLowerCase() !== "aktif") {
+        if (!modeSiswaPengelola && String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
           tampilkanError(
             "Kelas Tidak Aktif",
             "Kelas ini sedang tidak aktif."
