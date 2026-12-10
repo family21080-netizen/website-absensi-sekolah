@@ -352,7 +352,7 @@ async function init(user){
   let selectedRole="";try{selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
   const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
-  const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
+  const superAdminGuruPreview=(storedRoles.includes("super_admin")||storedRoles.includes("developer_admin"))&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
   const activeRole=storedRoles.includes(selectedRole)?selectedRole:(superAdminGuruPreview?"guru":(storedRoles.length===1?storedRoles[0]:""));
   if(activeRole!=="guru"){
     if(activeRole==="admin")location.replace("./dashboard-admin.html");
