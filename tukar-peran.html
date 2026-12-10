@@ -46,12 +46,13 @@ onAuthStateChanged(auth,async user=>{
   const roles=Array.isArray(profile?.peran)?profile.peran:[];
   if(!active||!roles.length){grid.innerHTML='<div class="state">Akun tidak memiliki akses aktif.</div>';return;}
   const isSuperAdmin=roles.includes("super_admin");
-  // Hanya Pengelola Utama yang boleh memakai mode operasional sementara.
+  const isDeveloper=roles.includes("developer_admin");
+  const isManager=isSuperAdmin||isDeveloper;
+  // Pengelola Utama dan Pengembang dapat menjalankan peran operasional Siswa/Guru.
   const choices=[...new Set([
    ...roles.filter(role=>routes[role]&&labels[role]&&!(isSuperAdmin&&role==="admin")),
-   ...(isSuperAdmin?["guru","siswa"]:[])
+   ...(isManager?["guru","siswa"]:[])
   ])];
-  const isDeveloper=roles.includes("developer_admin");
   if(!isSuperAdmin&&!isDeveloper&&roles.length!==1){
    grid.innerHTML='<div class="state">Data jabatan akun tidak valid. Hubungi Pengelola untuk memperbaikinya.</div>';
    return;
