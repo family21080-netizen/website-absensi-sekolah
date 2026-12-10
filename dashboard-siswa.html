@@ -903,7 +903,7 @@
 
           <div class="quick-links" id="studentQuickAccess">
 
-            <div class="quick-link" id="classPickerCard">
+            <div class="quick-link hidden" id="classPickerCard">
               <button type="button" id="classPickerToggle" class="class-picker-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
                 <i class="fa-solid fa-list-check"></i>
                 <strong>Pilih Kelas</strong>
@@ -1155,6 +1155,7 @@
         }
       };
 
+      card.classList.remove("hidden");
       toggle.classList.remove("hidden");
       toggle.style.display = "block";
       const unavailable = document.getElementById("classPickerUnavailable");
