@@ -394,8 +394,7 @@
 
     /* Kartu navigasi mengikuti tinggi kontennya masing-masing. */
     .quick-links > .quick-link,
-    .quick-links > #roomQuickCard,
-    .quick-links > #classPickerCard {
+    .quick-links > #roomQuickCard {
       align-self:start;
       height:auto;
       min-height:0;
@@ -430,9 +429,9 @@
     .room-preview-toggle span {display:block;color:var(--muted);font-size:9px;line-height:1.45;padding-right:18px}
     .room-preview-toggle > i:first-child {display:block;color:var(--primary);font-size:17px;margin-bottom:11px}
     .room-toggle-chevron {position:absolute;right:14px;bottom:17px;color:var(--muted);font-size:11px;transition:transform .2s}
-    #classPickerCard {position:relative}
-    #classPickerCard.panel-open {border-color:var(--primary);background:#f8fbff}
-    #classPickerCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
+    #roomQuickCard {position:relative}
+    #roomQuickCard.panel-open {border-color:var(--primary);background:#f8fbff}
+    #roomQuickCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
     .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);box-sizing:border-box}
     .room-preview-dialog {width:min(100%,420px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 18px 55px rgba(8,25,45,.24);box-sizing:border-box}
     .room-preview-dialog label {display:block;font-size:11px;font-weight:700;color:var(--text);margin:14px 0 7px}
@@ -903,13 +902,10 @@
                 <strong>Ruang Kelas</strong>
                 <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
               </a>
-            </div>
-
-            <div class="quick-link" id="classPickerCard">
-              <button type="button" id="classPickerToggle" class="room-preview-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
-                <i class="fa-solid fa-layer-group"></i>
-                <strong>Pilih Kelas</strong>
-                <span>Tentukan kelas untuk Dashboard dan Ruang Kelas</span>
+              <button type="button" id="roomPreviewToggle" class="room-preview-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
+                <i class="fa-solid fa-door-open"></i>
+                <strong>Ruang Kelas</strong>
+                <span>Pilih dan buka ruang kelas</span>
                 <i class="fa-solid fa-chevron-down room-toggle-chevron"></i>
               </button>
             </div>
@@ -954,7 +950,7 @@
               </div>
               <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
               <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
-              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-check"></i> Pilih</button>
+              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
               <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol akan aktif setelah kelas dipilih.</small>
             </div>
           </div>
@@ -996,9 +992,7 @@
       getDoc,
       getDocs,
       query,
-      where,
-      runTransaction,
-      serverTimestamp
+      where
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1079,12 +1073,12 @@
       const select = document.getElementById("roomPreviewClassSelect");
       const openButton = document.getElementById("roomPreviewOpen");
       const message = document.getElementById("roomPreviewMessage");
-      const toggle = document.getElementById("classPickerToggle");
-      const card = document.getElementById("classPickerCard");
+      const toggle = document.getElementById("roomPreviewToggle");
+      const card = document.getElementById("roomQuickCard");
       const closeButton = document.getElementById("roomPreviewClose");
       const quickLink = document.getElementById("roomQuickLink");
       if (!controls || !select || !openButton || !toggle || !card) return;
-
+      if (quickLink) quickLink.classList.add("hidden");
 
       const tutupPanel = () => {
         controls.classList.add("hidden");
@@ -1119,13 +1113,6 @@
             select.appendChild(option);
           });
           select.dataset.loaded = "true";
-          try {
-            const kelasTersimpan = sessionStorage.getItem("absensi.previewClassId") || "";
-            if (kelasTersimpan && [...select.options].some(option => option.value === kelasTersimpan)) {
-              select.value = kelasTersimpan;
-              openButton.disabled = false;
-            }
-          } catch (_) {}
           message.textContent = classes.length
             ? classes.length + " kelas tersedia. Pilih kelas untuk melanjutkan."
             : "Belum ada kelas yang tersedia.";
@@ -1138,8 +1125,6 @@
         }
       };
 
-      card.classList.remove("hidden");
-      card.style.display = "block";
       toggle.classList.remove("hidden");
       toggle.style.display = "block";
       toggle.onclick = bukaPanel;
@@ -1155,7 +1140,7 @@
       controls.classList.add("hidden");
       controls.style.display = "none";
       select.onchange = () => { openButton.disabled = !select.value; };
-      openButton.onclick = async () => {
+      openButton.onclick = () => {
         const idKelas = select.value;
         if (!idKelas || !penggunaAktif?.uid) return;
         try {
@@ -1168,20 +1153,12 @@
           return;
         }
         openButton.disabled = true;
-        message.textContent = "Menerapkan kelas pilihan ke Dashboard Siswa...";
-        try {
-          const kelasSnap = await getDoc(doc(db, "sekolah", "utama", "kelas", idKelas));
-          if (!kelasSnap.exists()) throw new Error("Data kelas tidak ditemukan di Firestore.");
-          const kelas = kelasSnap.data();
-          sessionStorage.setItem("absensi.previewClassName", kelas.namaKelas || "Kelas Siswa");
-          tutupPanel();
-          await terapkanKelasPengelola(penggunaAktif, profilAktifDashboard, idKelas, kelas);
-          message.textContent = "Kelas berhasil diterapkan ke Dashboard Siswa.";
-        } catch (error) {
-          console.error("Gagal menerapkan kelas pilihan:", error);
-          openButton.disabled = false;
-          message.textContent = "Gagal menerapkan kelas: " + (error.code || error.message || "kesalahan");
-        }
+        message.textContent = "Membuka Ruang Kelas sesuai pilihan...";
+        const tujuan = new URL("./ruang-kelas.html", window.location.href);
+        tujuan.searchParams.set("mode", "super_admin");
+        tujuan.searchParams.set("role", "siswa");
+        tujuan.searchParams.set("class", idKelas);
+        window.location.assign(tujuan.href);
       };
     }
 
@@ -1434,151 +1411,6 @@
       }
     }
 
-    let profilAktifDashboard = null;
-
-    async function daftarkanPengelolaSebagaiSiswa(user, profil, idKelas, kelasData) {
-      if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
-      const profileRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
-      const classRef = doc(db, "sekolah", "utama", "kelas", idKelas);
-      const memberRef = doc(db, "anggotaKelas", user.uid);
-      const publicMemberRef = doc(collection(db, "profilAnggotaKelas"));
-      const mappingRef = doc(db, "pemetaanProfilAnggota", publicMemberRef.id);
-
-      return await runTransaction(db, async transaction => {
-        const [profileSnap, classSnap, memberSnap] = await Promise.all([
-          transaction.get(profileRef),
-          transaction.get(classRef),
-          transaction.get(memberRef)
-        ]);
-        if (!profileSnap.exists() || !classSnap.exists()) throw new Error("Profil akun atau data kelas tidak ditemukan.");
-        const profileData = profileSnap.data();
-        const classData = classSnap.data();
-
-        if (memberSnap.exists()) {
-          const member = memberSnap.data();
-          if (member.uid !== user.uid || member.idKelas !== idKelas ||
-              String(member.statusKeanggotaan || "").toLowerCase() !== "aktif") {
-            throw new Error("Akun ini sudah memiliki keanggotaan kelas lain. Perpindahan kelas harus diproses melalui pengelola agar nomor absen lama tidak bentrok.");
-          }
-          if (profileData.idKelas !== idKelas || Number(profileData.nomorAbsen) !== Number(member.nomorAbsen)) {
-            throw new Error("Profil dan keanggotaan berbeda. Perlu pemeriksaan data sebelum melanjutkan.");
-          }
-          return Number(member.nomorAbsen);
-        }
-
-        if (profileData.idKelas || profileData.nomorAbsen) {
-          throw new Error("Profil sudah menyimpan kelas atau nomor absen tanpa dokumen keanggotaan. Perlu rekonsiliasi data oleh Pengelola.");
-        }
-        if (String(classData.statusKelas || "").trim().toLowerCase() !== "aktif") {
-          throw new Error("Kelas yang dipilih tidak aktif.");
-        }
-        const kapasitas = Number(classData.kapasitasSiswa);
-        const jumlahTerisi = Number(classData.jumlahTerisi || 0);
-        if (!Number.isInteger(kapasitas) || kapasitas < 1 || kapasitas > 50) throw new Error("Kapasitas kelas tidak valid.");
-        if (jumlahTerisi >= kapasitas) throw new Error("Kelas sudah mencapai kapasitas maksimum.");
-
-        const lockRefs = Array.from({length: kapasitas}, (_, index) =>
-          doc(db, "nomorAbsenKelas", idKelas, "nomor", String(index + 1))
-        );
-        const lockSnaps = await Promise.all(lockRefs.map(ref => transaction.get(ref)));
-        const nomorIndex = lockSnaps.findIndex(snap => !snap.exists());
-        if (nomorIndex < 0) throw new Error("Semua nomor absen di kelas ini sudah digunakan.");
-        const nomorAbsen = nomorIndex + 1;
-        const lockRef = lockRefs[nomorIndex];
-        const namaLengkap = profileData.namaLengkap || profileData["Nama lengkap "] || user.displayName || user.email || "Pengelola";
-        const fotoProfil = typeof profileData.fotoProfil === "string" ? profileData.fotoProfil : "";
-        const namaKelas = classData.namaKelas || kelasData.namaKelas || "Kelas Siswa";
-
-        transaction.update(profileRef, {
-          namaLengkap,
-          idKelas,
-          namaKelas,
-          nomorAbsen,
-          diperbaruiPada: serverTimestamp()
-        });
-        transaction.set(memberRef, {
-          uid: user.uid,
-          idSiswa: user.uid,
-          namaSiswa: namaLengkap,
-          email: profileData.email || user.email || "",
-          idKelas,
-          namaKelas,
-          nomorAbsen,
-          statusKeanggotaan: "aktif",
-          bergabungPada: serverTimestamp(),
-          ditambahkanOleh: user.uid
-        });
-        transaction.set(lockRef, {
-          uid: user.uid,
-          idKelas,
-          nomorAbsen,
-          statusKunci: "terkunci",
-          dibuatPada: serverTimestamp()
-        });
-        transaction.update(classRef, {
-          jumlahTerisi: jumlahTerisi + 1,
-          ultimaOperasiSiswa: {
-            uid: user.uid,
-            jenis: "pendaftaran_pengelola",
-            oleh: user.uid
-          }
-        });
-        transaction.set(mappingRef, {uid:user.uid, idKelas, nomorAbsen});
-        transaction.set(publicMemberRef, {
-          namaLengkap,
-          fotoProfil,
-          idKelas,
-          namaKelas,
-          nomorAbsen,
-          statusKeanggotaan: "aktif"
-        });
-        return nomorAbsen;
-      });
-    }
-
-    async function terapkanKelasPengelola(user, profil, idKelas, kelasData) {
-      if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
-      const nomorAbsen = await daftarkanPengelolaSebagaiSiswa(user, profil, idKelas, kelasData);
-      const namaKelas = kelasData.namaKelas || "Kelas Siswa";
-      profil.idKelas = idKelas;
-      profil.namaKelas = namaKelas;
-      profil.nomorAbsen = nomorAbsen;
-      const pickerCard = document.getElementById("classPickerCard");
-      if (pickerCard) pickerCard.classList.add("hidden");
-      document.getElementById("infoClass").textContent = namaKelas;
-      document.getElementById("statClass").textContent = namaKelas;
-      document.getElementById("infoMembership").textContent = "Aktif · Tersimpan di Firestore";
-      document.getElementById("infoNumber").textContent = String(nomorAbsen);
-      document.getElementById("statNumber").textContent = String(nomorAbsen);
-      document.getElementById("statAttendance").textContent = "Memuat...";
-      document.getElementById("statAttendanceNote").textContent = "Data kehadiran kelas pilihan";
-      aturAksesRuangKelas(true, "Buka Ruang Kelas " + namaKelas);
-      const roomUrl = new URL("./ruang-kelas.html", window.location.href);
-      roomUrl.searchParams.set("mode", "super_admin");
-      roomUrl.searchParams.set("role", "siswa");
-      roomUrl.searchParams.set("class", idKelas);
-      document.querySelectorAll("[data-room-link]").forEach(link => {
-        link.classList.remove("disabled");
-        link.removeAttribute("aria-disabled");
-        link.href = roomUrl.href;
-      });
-      const quickRoomLink = document.getElementById("roomQuickLink");
-      if (quickRoomLink) {
-        quickRoomLink.classList.remove("disabled", "hidden");
-        quickRoomLink.removeAttribute("aria-disabled");
-        quickRoomLink.href = roomUrl.href;
-        quickRoomLink.querySelector("span").textContent = "Masuk ke " + namaKelas;
-      }
-      aturStatus(
-        "Keanggotaan Siswa Berhasil Diaktifkan",
-        "Akun ini terdaftar permanen di " + namaKelas + " dengan nomor absen " + nomorAbsen + ". Data profil, anggota kelas, kunci nomor, dan kapasitas kelas tersimpan bersama di Firestore.",
-        "active"
-      );
-      await muatStatusKehadiranHariIni(user, idKelas);
-      const identity = document.getElementById("studentIdentity");
-      if (identity) identity.textContent = "Mode Siswa Pengelola · " + namaKelas;
-    }
-
     async function periksaKeanggotaan(user, profil) {
       const idKelas = profil.idKelas;
 
@@ -1701,7 +1533,6 @@
         }
 
         const peran = Array.isArray(data.peran) ? data.peran : [];
-        profilAktifDashboard = data;
 
         const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
 
@@ -1752,13 +1583,8 @@
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
           previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
-          if (!previewClassId && (adminUtama || pengembang) && data.idKelas && Number(data.nomorAbsen) > 0) {
-            previewClassId = data.idKelas;
-            sessionStorage.setItem("absensi.previewClassId", previewClassId);
-            sessionStorage.setItem("absensi.previewClassName", data.namaKelas || "Kelas Siswa");
-          }
         }catch(_){}
-        // Mode Siswa Pengelola memakai keanggotaan permanen dari Firestore.
+        // Mode Siswa sementara hanya milik Pengelola Utama.
         // Alur pemilihan kelas dipusatkan di Ruang Kelas.
         // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
         const sesiSiswaPengelola=superAdminPreview
@@ -1767,38 +1593,25 @@
           &&previewUserUid===user.uid;
 
         if(sesiSiswaPengelola){
-          profilAktifDashboard = data;
           tampilkanProfil(data, user);
           const pageTitle = document.querySelector(".page-title");
           const pageSubtitle = document.querySelector(".page-subtitle");
           if (pageTitle) pageTitle.textContent = "Dashboard Siswa";
-          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola/Pengembang · Terhubung ke keanggotaan kelas permanen";
-          document.getElementById("infoClass").textContent = "Pilih kelas melalui Akses Cepat";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Data kelas dari Firestore";
+          document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
           document.getElementById("statClass").textContent = "Belum dipilih";
           document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola Utama";
           document.getElementById("infoNumber").textContent = "—";
           document.getElementById("statNumber").textContent = "—";
           document.getElementById("statAttendance").textContent = "—";
-          document.getElementById("statAttendanceNote").textContent = "Belum ada kelas pilihan";
+          document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
           aturStatus(
             "Mode Siswa Pengelola Utama",
-            "Pilih kelas melalui Akses Cepat. Sistem akan membuat keanggotaan dan nomor absen permanen untuk akun ini.",
+            "Pilih kelas aktif melalui kartu Ruang Kelas pada bagian Akses Cepat. Mode ini hanya tersedia untuk Pengelola Utama dan tidak mengubah profil atau keanggotaan siswa.",
             "active"
           );
           tampilkanDashboard();
           await tampilkanPemilihKelasPengelola();
-          const kartuPilihKelas = document.getElementById("classPickerCard");
-          const tombolPilihKelas = document.getElementById("classPickerToggle");
-          if (kartuPilihKelas) kartuPilihKelas.style.display = "block";
-          if (tombolPilihKelas) {
-            tombolPilihKelas.classList.remove("hidden");
-            tombolPilihKelas.style.display = "block";
-          }
-          if (previewClassId) {
-            const kelasSnap = await getDoc(doc(db, "sekolah", "utama", "kelas", previewClassId));
-            if (!kelasSnap.exists()) throw new Error("Kelas pilihan sebelumnya tidak ditemukan.");
-            await terapkanKelasPengelola(user, data, previewClassId, kelasSnap.data());
-          }
           return;
         }
 
