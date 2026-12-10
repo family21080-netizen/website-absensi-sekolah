@@ -414,7 +414,7 @@
       transform:translateY(-2px);
     }
     .quick-link-main {display:block;color:inherit;text-decoration:none}
-    .quick-link-main.disabled {opacity:.55;cursor:not-allowed;pointer-events:none}
+    .quick-link-main.disabled {opacity:1;cursor:default;pointer-events:none}
     .room-preview-controls {border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
     .room-preview-controls label {display:block;font-size:10px;font-weight:700;color:var(--text);margin-bottom:7px}
     .room-preview-controls select {width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:10px}
@@ -875,10 +875,10 @@
                 <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
               </a>
               <div id="roomPreviewControls" class="room-preview-controls hidden">
-                <label for="roomPreviewClassSelect">Pilih kelas aktif</label>
+                <label for="roomPreviewClassSelect">Pilih ruang kelas</label>
                 <select id="roomPreviewClassSelect"><option value="">Memuat daftar kelas...</option></select>
                 <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
-                <small id="roomPreviewMessage" role="status">Mengambil daftar kelas dari Firestore...</small>
+                <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol Buka Ruang Kelas akan aktif setelah kelas dipilih.</small>
               </div>
             </div>
 
@@ -1037,10 +1037,10 @@
       quickLink.classList.add("disabled");
       quickLink.setAttribute("aria-disabled", "true");
       quickLink.href = "#";
-      document.getElementById("roomQuickDescription").textContent = "Pilih kelas aktif untuk membuka Ruang Kelas";
-      select.innerHTML = '<option value="">Memuat kelas aktif...</option>';
+      document.getElementById("roomQuickDescription").textContent = "Pilih kelas di bawah untuk mengaktifkan tombol Buka Ruang Kelas";
+      select.innerHTML = '<option value="">Memuat daftar kelas...</option>';
       openButton.disabled = true;
-      message.textContent = "Mengambil daftar kelas aktif dari Firestore...";
+      message.textContent = "Mengambil daftar kelas dari Firestore...";
       try {
         const snapshot = await getDocs(collection(db, "sekolah", "utama", "kelas"));
         const classes = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
@@ -1056,7 +1056,7 @@
           option.textContent = item.namaKelas || "Kelas tanpa nama";
           select.appendChild(option);
         });
-        message.textContent = classes.length ? classes.length + " kelas tersedia dimuat dari Firestore." : "Belum ada kelas yang tersedia.";
+        message.textContent = classes.length ? classes.length + " kelas tersedia. Pilih satu kelas untuk mengaktifkan tombol." : "Belum ada kelas yang tersedia.";
         select.onchange = () => { openButton.disabled = !select.value; };
         openButton.onclick = () => {
           const idKelas = select.value;
