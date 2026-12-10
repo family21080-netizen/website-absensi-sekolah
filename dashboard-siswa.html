@@ -432,7 +432,27 @@
     #roomQuickCard {position:relative}
     #roomQuickCard.panel-open {border-color:var(--primary);background:#f8fbff}
     #roomQuickCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
-    .room-preview-panel {grid-column:1 / -1;border:1px solid var(--border);border-radius:12px;background:#fff;padding:13px;box-shadow:0 5px 18px rgba(20,45,80,.05)}
+    .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);border:0;border-radius:0;box-shadow:none}
+    .room-preview-panel::before {content:"";position:absolute;inset:0}
+    .room-preview-panel > * {position:relative}
+    .room-preview-panel {isolation:isolate}
+    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {box-sizing:border-box}
+    .room-preview-panel {color:var(--text)}
+    .room-preview-panel > * {background-color:#fff}
+    .room-preview-panel-head {padding:16px 16px 0;border:1px solid var(--border);border-bottom:0;border-radius:14px 14px 0 0}
+    .room-preview-panel label {padding:0 16px}
+    .room-preview-panel select {display:block;width:calc(100% - 32px);max-width:388px;margin:0 16px}
+    .room-preview-panel > button {display:block;width:calc(100% - 32px);max-width:388px;margin:10px 16px 0}
+    .room-preview-panel small {display:block;width:calc(100% - 32px);max-width:388px;margin:8px 16px 16px}
+    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {background:#fff}
+    .room-preview-panel-head {border-bottom:0}
+    .room-preview-panel label {padding-top:12px}
+    .room-preview-panel-head + label {border-left:1px solid var(--border);border-right:1px solid var(--border)}
+    .room-preview-panel select {border-left:1px solid var(--border);border-right:1px solid var(--border)}
+    .room-preview-panel > button {border-radius:9px}
+    .room-preview-panel small {border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px;padding:0 12px 14px;margin-top:0}
+    @media (max-width:480px) {.room-preview-panel {padding:14px}.room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {max-width:100%}}
     .room-preview-panel-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
     .room-preview-panel-head strong {font-size:12px;color:var(--text)}
     .room-preview-panel-head button {width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted)}
@@ -1080,7 +1100,7 @@
         const sedangTerbuka = !controls.classList.contains("hidden");
         if (sedangTerbuka) { tutupPanel(); return; }
         controls.classList.remove("hidden");
-        controls.style.display = "block";
+        controls.style.display = "flex";
         card.classList.add("panel-open");
         toggle.setAttribute("aria-expanded", "true");
         if (select.dataset.loaded === "true") return;
@@ -1119,6 +1139,14 @@
       toggle.style.display = "block";
       toggle.onclick = bukaPanel;
       closeButton && (closeButton.onclick = tutupPanel);
+      controls.onclick = event => {
+        if (event.target === controls) tutupPanel();
+      };
+      controls.setAttribute("role", "dialog");
+      controls.setAttribute("aria-modal", "true");
+      controls.setAttribute("aria-labelledby", "roomPreviewDialogTitle");
+      const dialogTitle = controls.querySelector(".room-preview-panel-head strong");
+      if (dialogTitle) dialogTitle.id = "roomPreviewDialogTitle";
       controls.classList.add("hidden");
       controls.style.display = "none";
       select.onchange = () => { openButton.disabled = !select.value; };
