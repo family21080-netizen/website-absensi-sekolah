@@ -1223,7 +1223,7 @@ body.record-modal-open { overflow: hidden; }
           previewMode = sessionStorage.getItem("absensi.previewMode") || "";
           previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
         } catch (_) {}
-        if (routePreview && adminUtama) {
+        if (routePreview && (adminUtama || pengembang)) {
           requestedRole = "admin";
           previewMode = "super_admin";
           previewUid = user.uid;
@@ -1233,7 +1233,7 @@ body.record-modal-open { overflow: hidden; }
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } catch (_) {}
         }
-        const superAdminPreview = adminUtama
+        const superAdminPreview = (adminUtama || pengembang)
           && previewMode === "super_admin"
           && previewUid === user.uid
           && requestedRole === "admin";
