@@ -1747,8 +1747,13 @@
           previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
           previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+          if (!previewClassId && (adminUtama || pengembang) && data.idKelas && Number(data.nomorAbsen) > 0) {
+            previewClassId = data.idKelas;
+            sessionStorage.setItem("absensi.previewClassId", previewClassId);
+            sessionStorage.setItem("absensi.previewClassName", data.namaKelas || "Kelas Siswa");
+          }
         }catch(_){}
-        // Mode Siswa sementara hanya milik Pengelola Utama.
+        // Mode Siswa Pengelola memakai keanggotaan permanen dari Firestore.
         // Alur pemilihan kelas dipusatkan di Ruang Kelas.
         // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
         const sesiSiswaPengelola=superAdminPreview
@@ -1762,7 +1767,7 @@
           const pageTitle = document.querySelector(".page-title");
           const pageSubtitle = document.querySelector(".page-subtitle");
           if (pageTitle) pageTitle.textContent = "Dashboard Siswa";
-          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Kelas dapat dipilih untuk seluruh dashboard";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola/Pengembang · Terhubung ke keanggotaan kelas permanen";
           document.getElementById("infoClass").textContent = "Pilih kelas melalui Akses Cepat";
           document.getElementById("statClass").textContent = "Belum dipilih";
           document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola Utama";
@@ -1772,7 +1777,7 @@
           document.getElementById("statAttendanceNote").textContent = "Belum ada kelas pilihan";
           aturStatus(
             "Mode Siswa Pengelola Utama",
-            "Pilih kelas melalui Akses Cepat. Kelas pilihan akan menjadi konteks Dashboard Siswa dan seluruh menu kelas tanpa mengubah profil atau keanggotaan siswa.",
+            "Pilih kelas melalui Akses Cepat. Sistem akan membuat keanggotaan dan nomor absen permanen untuk akun ini.",
             "active"
           );
           tampilkanDashboard();
