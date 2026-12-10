@@ -319,7 +319,7 @@ let toastTimer=null;
 function openOperationalDashboard(role,event){
  if(event)event.preventDefault();
  if(!isAuthorized||!currentUser)return;
- const isAllowedPreview=currentIsSuperAdmin;
+ const isAllowedPreview=currentIsSuperAdmin||currentIsDeveloper;
  const hasRealRole=currentRoles.includes(role);
  if(!isAllowedPreview&&!hasRealRole){
   showToast("Akun Pengembang hanya dapat membuka mode Guru/Siswa jika peran tersebut tercatat pada profil Firestore.");
@@ -531,7 +531,7 @@ onAuthStateChanged(auth,async user=>{
    previewMode=sessionStorage.getItem("absensi.previewMode")||"";
    previewUid=sessionStorage.getItem("absensi.previewUserUid")||"";
   }catch(_){}
-  const previewValid=superAdmin&&previewMode==="super_admin"&&previewUid===user.uid;
+  const previewValid=(superAdmin||developer)&&previewMode==="super_admin"&&previewUid===user.uid;
   if(!previewValid&&(previewMode||previewUid)){
    try{
     sessionStorage.removeItem("absensi.previewMode");
@@ -541,7 +541,7 @@ onAuthStateChanged(auth,async user=>{
   }
   const operationalModeValid=["guru","siswa"].includes(requestedRole)
    &&(previewValid||(!superAdmin&&roles.includes(requestedRole)));
-  if(superAdmin&&["guru","siswa"].includes(requestedRole)&&!previewValid){
+  if((superAdmin||developer)&&["guru","siswa"].includes(requestedRole)&&!previewValid){
    try{sessionStorage.removeItem("absensi.activeRole.v1");}catch(_){}
    requestedRole="";
   }
