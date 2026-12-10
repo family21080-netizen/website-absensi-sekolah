@@ -1140,7 +1140,7 @@
       controls.classList.add("hidden");
       controls.style.display = "none";
       select.onchange = () => { openButton.disabled = !select.value; };
-      openButton.onclick = () => {
+      openButton.onclick = async () => {
         const idKelas = select.value;
         if (!idKelas || !penggunaAktif?.uid) return;
         try {
