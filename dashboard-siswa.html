@@ -1485,11 +1485,12 @@
         if (nomorIndex < 0) throw new Error("Semua nomor absen di kelas ini sudah digunakan.");
         const nomorAbsen = nomorIndex + 1;
         const lockRef = lockRefs[nomorIndex];
-        const namaLengkap = profileData.namaLengkap || user.displayName || user.email || "Pengelola";
+        const namaLengkap = profileData.namaLengkap || profileData["Nama lengkap "] || user.displayName || user.email || "Pengelola";
         const fotoProfil = typeof profileData.fotoProfil === "string" ? profileData.fotoProfil : "";
         const namaKelas = classData.namaKelas || kelasData.namaKelas || "Kelas Siswa";
 
         transaction.update(profileRef, {
+          namaLengkap,
           idKelas,
           namaKelas,
           nomorAbsen,
