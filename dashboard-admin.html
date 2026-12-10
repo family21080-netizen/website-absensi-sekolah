@@ -1215,12 +1215,24 @@ body.record-modal-open { overflow: hidden; }
         const adminBiasa = peran.includes("admin");
         const pengembang = peran.includes("developer_admin");
         const adminUtama = peran.includes("super_admin");
+        const routeParams = new URLSearchParams(window.location.search);
+        const routePreview = routeParams.get("mode") === "super_admin" && routeParams.get("role") === "admin";
         let requestedRole = "", previewMode = "", previewUid = "";
         try {
           requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || "";
           previewMode = sessionStorage.getItem("absensi.previewMode") || "";
           previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
         } catch (_) {}
+        if (routePreview && adminUtama) {
+          requestedRole = requestedRole || "admin";
+          previewMode = previewMode || "super_admin";
+          previewUid = previewUid || user.uid;
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1", "admin");
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", user.uid);
+          } catch (_) {}
+        }
         const superAdminPreview = adminUtama
           && previewMode === "super_admin"
           && previewUid === user.uid
