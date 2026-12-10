@@ -1967,6 +1967,20 @@
         }
 
         const peran = Array.isArray(profil.peran) ? profil.peran : [];
+        // Pulihkan konteks kelas dari URL jika sesi browser tidak terbawa.
+        const parameterRuang = new URLSearchParams(window.location.search);
+        const kelasDariUrl = parameterRuang.get("class") || "";
+        const modeDariUrl = parameterRuang.get("mode") || "";
+        const peranDariUrl = parameterRuang.get("role") || "";
+        const pengelolaValid = peran.includes("super_admin") || peran.includes("developer_admin");
+        if (modeDariUrl === "super_admin" && peranDariUrl === "siswa" && kelasDariUrl && pengelolaValid) {
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1","siswa");
+            sessionStorage.setItem("absensi.previewClassId",kelasDariUrl);
+            sessionStorage.setItem("absensi.previewMode","super_admin");
+            sessionStorage.setItem("absensi.previewUserUid",user.uid);
+          } catch (_) {}
+        }
         let activeRole="",previewClassId="",previewMode="";
         try{
           activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
