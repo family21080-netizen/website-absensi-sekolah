@@ -245,7 +245,7 @@ if (sidebar) {
     const managerTestLinks = [
       ["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],
       ["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]
-    ].filter(([,file]) => activeRole === "super_admin" || roleValues.includes(file === "dashboard-guru.html" ? "guru" : "siswa"));
+    ].filter(([,file]) => manager || roleValues.includes(file === "dashboard-guru.html" ? "guru" : "siswa"));
     if (manager) groups = [
       ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html"].includes(item[1]))],
       ...(managerTestLinks.length ? [["AKSES PENGUJIAN",managerTestLinks]] : [])
