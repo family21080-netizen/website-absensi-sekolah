@@ -1066,7 +1066,9 @@
       const toggle = document.getElementById("roomPreviewToggle");
       const card = document.getElementById("roomQuickCard");
       const closeButton = document.getElementById("roomPreviewClose");
+      const quickLink = document.getElementById("roomQuickLink");
       if (!controls || !select || !openButton || !toggle || !card) return;
+      if (quickLink) quickLink.classList.add("hidden");
 
       const tutupPanel = () => {
         controls.classList.add("hidden");
