@@ -780,11 +780,14 @@
           docs = [...byTeacher.docs, ...byCreator.docs].map(d => ({ id: d.id, ...d.data() }));
         }
         const unique = new Map(docs.map(k => [k.id, k]));
+        // Pengelola Utama dalam mode Guru dapat meninjau semua kelas,
+        // termasuk kelas nonaktif. Guru biasa tetap hanya melihat kelas aktif.
+        const modePengelolaUtama = peran.includes("super_admin");
         const kelas = [...unique.values()]
-          .filter(k => String(k.statusKelas || "").trim().toLowerCase() === "aktif")
+          .filter(k => modePengelolaUtama || String(k.statusKelas || "").trim().toLowerCase() === "aktif")
           .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""), "id"));
         document.getElementById("teacherClassCount").textContent = kelas.length;
-        summary.textContent = kelas.length + " kelas aktif";
+        summary.textContent = kelas.length + (modePengelolaUtama ? " kelas tersedia" : " kelas aktif");
 
         const hitung = async namaKoleksi => {
           try {
