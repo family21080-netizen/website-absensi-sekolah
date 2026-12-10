@@ -996,7 +996,9 @@
       getDoc,
       getDocs,
       query,
-      where
+      where,
+      runTransaction,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1434,14 +1436,114 @@
 
     let profilAktifDashboard = null;
 
+    async function daftarkanPengelolaSebagaiSiswa(user, profil, idKelas, kelasData) {
+      if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
+      const profileRef = doc(db, "sekolah", "utama", "pengguna", user.uid);
+      const classRef = doc(db, "sekolah", "utama", "kelas", idKelas);
+      const memberRef = doc(db, "anggotaKelas", user.uid);
+      const publicMemberRef = doc(collection(db, "profilAnggotaKelas"));
+      const mappingRef = doc(db, "pemetaanProfilAnggota", publicMemberRef.id);
+
+      return await runTransaction(db, async transaction => {
+        const [profileSnap, classSnap, memberSnap] = await Promise.all([
+          transaction.get(profileRef),
+          transaction.get(classRef),
+          transaction.get(memberRef)
+        ]);
+        if (!profileSnap.exists() || !classSnap.exists()) throw new Error("Profil akun atau data kelas tidak ditemukan.");
+        const profileData = profileSnap.data();
+        const classData = classSnap.data();
+
+        if (memberSnap.exists()) {
+          const member = memberSnap.data();
+          if (member.uid !== user.uid || member.idKelas !== idKelas ||
+              String(member.statusKeanggotaan || "").toLowerCase() !== "aktif") {
+            throw new Error("Akun ini sudah memiliki keanggotaan kelas lain. Perpindahan kelas harus diproses melalui pengelola agar nomor absen lama tidak bentrok.");
+          }
+          if (profileData.idKelas !== idKelas || Number(profileData.nomorAbsen) !== Number(member.nomorAbsen)) {
+            throw new Error("Profil dan keanggotaan berbeda. Perlu pemeriksaan data sebelum melanjutkan.");
+          }
+          return Number(member.nomorAbsen);
+        }
+
+        if (profileData.idKelas || profileData.nomorAbsen) {
+          throw new Error("Profil sudah menyimpan kelas atau nomor absen tanpa dokumen keanggotaan. Perlu rekonsiliasi data oleh Pengelola.");
+        }
+        if (String(classData.statusKelas || "").trim().toLowerCase() !== "aktif") {
+          throw new Error("Kelas yang dipilih tidak aktif.");
+        }
+        const kapasitas = Number(classData.kapasitasSiswa);
+        const jumlahTerisi = Number(classData.jumlahTerisi || 0);
+        if (!Number.isInteger(kapasitas) || kapasitas < 1 || kapasitas > 50) throw new Error("Kapasitas kelas tidak valid.");
+        if (jumlahTerisi >= kapasitas) throw new Error("Kelas sudah mencapai kapasitas maksimum.");
+
+        const lockRefs = Array.from({length: kapasitas}, (_, index) =>
+          doc(db, "nomorAbsenKelas", idKelas, "nomor", String(index + 1))
+        );
+        const lockSnaps = await Promise.all(lockRefs.map(ref => transaction.get(ref)));
+        const nomorIndex = lockSnaps.findIndex(snap => !snap.exists());
+        if (nomorIndex < 0) throw new Error("Semua nomor absen di kelas ini sudah digunakan.");
+        const nomorAbsen = nomorIndex + 1;
+        const lockRef = lockRefs[nomorIndex];
+        const namaLengkap = profileData.namaLengkap || user.displayName || user.email || "Pengelola";
+        const fotoProfil = typeof profileData.fotoProfil === "string" ? profileData.fotoProfil : "";
+        const namaKelas = classData.namaKelas || kelasData.namaKelas || "Kelas Siswa";
+
+        transaction.update(profileRef, {
+          idKelas,
+          namaKelas,
+          nomorAbsen,
+          diperbaruiPada: serverTimestamp()
+        });
+        transaction.set(memberRef, {
+          uid: user.uid,
+          idSiswa: user.uid,
+          namaSiswa: namaLengkap,
+          email: profileData.email || user.email || "",
+          idKelas,
+          namaKelas,
+          nomorAbsen,
+          statusKeanggotaan: "aktif",
+          bergabungPada: serverTimestamp(),
+          ditambahkanOleh: user.uid
+        });
+        transaction.set(lockRef, {
+          uid: user.uid,
+          idKelas,
+          nomorAbsen,
+          statusKunci: "terkunci",
+          dibuatPada: serverTimestamp()
+        });
+        transaction.update(classRef, {
+          jumlahTerisi: jumlahTerisi + 1,
+          ultimaOperasiSiswa: {
+            uid: user.uid,
+            jenis: "pendaftaran_pengelola",
+            oleh: user.uid
+          }
+        });
+        transaction.set(mappingRef, {uid:user.uid, idKelas, nomorAbsen});
+        transaction.set(publicMemberRef, {
+          namaLengkap,
+          fotoProfil,
+          idKelas,
+          namaKelas,
+          nomorAbsen,
+          statusKeanggotaan: "aktif"
+        });
+        return nomorAbsen;
+      });
+    }
+
     async function terapkanKelasPengelola(user, profil, idKelas, kelasData) {
       if (!user || !profil || !idKelas || !kelasData) throw new Error("Data akun atau kelas belum lengkap.");
+      const nomorAbsen = await daftarkanPengelolaSebagaiSiswa(user, profil, idKelas, kelasData);
       const namaKelas = kelasData.namaKelas || "Kelas Siswa";
       document.getElementById("infoClass").textContent = namaKelas;
       document.getElementById("statClass").textContent = namaKelas;
-      document.getElementById("infoMembership").textContent = "Mode Pengelola · Kelas dipilih";
-      document.getElementById("infoNumber").textContent = "—";
-      document.getElementById("statNumber").textContent = "—";
+      document.getElementById("infoMembership").textContent = "Aktif · Tersimpan di Firestore";
+      document.getElementById("infoNumber").textContent = String(nomorAbsen);
+      document.getElementById("statNumber").textContent = String(nomorAbsen);
       document.getElementById("statAttendance").textContent = "Memuat...";
       document.getElementById("statAttendanceNote").textContent = "Data kehadiran kelas pilihan";
       aturAksesRuangKelas(true, "Buka Ruang Kelas " + namaKelas);
@@ -1462,8 +1564,8 @@
         quickRoomLink.querySelector("span").textContent = "Masuk ke " + namaKelas;
       }
       aturStatus(
-        "Kelas Dashboard Telah Dipilih",
-        "Dashboard Siswa sekarang menggunakan " + namaKelas + ". Menu Absensi, Jadwal, Materi, Tugas, Pengumuman, Anggota, dan Ruang Kelas akan menggunakan kelas yang sama.",
+        "Keanggotaan Siswa Berhasil Diaktifkan",
+        "Akun ini terdaftar permanen di " + namaKelas + " dengan nomor absen " + nomorAbsen + ". Data profil, anggota kelas, kunci nomor, dan kapasitas kelas tersimpan bersama di Firestore.",
         "active"
       );
       await muatStatusKehadiranHariIni(user, idKelas);
