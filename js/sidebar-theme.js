@@ -198,7 +198,7 @@ if (sidebar) {
       previewMode = sessionStorage.getItem("absensi.previewMode") || "";
       previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
     } catch (_) {}
-    const validPreview = roleValues.includes("super_admin")
+    const validPreview = (roleValues.includes("super_admin") || roleValues.includes("developer_admin"))
       && previewMode === "super_admin"
       && previewUid === user.uid
       && ["guru", "siswa"].includes(requestedRole);
@@ -272,7 +272,7 @@ if (sidebar) {
         try {
           sessionStorage.setItem("absensi.activeRole.v1", role);
           sessionStorage.removeItem("absensi.previewClassId");
-          if (activeRole === "super_admin") {
+          if (activeRole === "super_admin" || activeRole === "developer_admin") {
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } else {
