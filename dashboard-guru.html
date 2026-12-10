@@ -993,16 +993,16 @@
         if (routePreview) requestedRole = "guru";
         const previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         const previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
-        if (routePreview && peran.includes("super_admin")) {
+        if (routePreview && (adminUtama || pengembang)) {
           try {
             sessionStorage.setItem("absensi.activeRole.v1", "guru");
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } catch (_) {}
         }
-        const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
-        const activeRole = adminUtama
-          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
+        const superAdminPreview = (adminUtama || pengembang) && previewMode === "super_admin" && previewUid === user.uid;
+        const activeRole = (adminUtama || pengembang)
+          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : (adminUtama ? "super_admin" : "developer_admin"))
           : (peran.includes(requestedRole)
             ? requestedRole
             : (guruBiasa && !admin && !pengembang ? "guru" : (pengembang ? "developer_admin" : (admin ? "admin" : ""))));
