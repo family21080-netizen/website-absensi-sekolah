@@ -1113,6 +1113,13 @@
             select.appendChild(option);
           });
           select.dataset.loaded = "true";
+          try {
+            const kelasTersimpan = sessionStorage.getItem("absensi.previewClassId") || "";
+            if (kelasTersimpan && [...select.options].some(option => option.value === kelasTersimpan)) {
+              select.value = kelasTersimpan;
+              openButton.disabled = false;
+            }
+          } catch (_) {}
           message.textContent = classes.length
             ? classes.length + " kelas tersedia. Pilih kelas untuk melanjutkan."
             : "Belum ada kelas yang tersedia.";
