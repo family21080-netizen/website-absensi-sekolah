@@ -987,9 +987,9 @@
         const routePreview = routeParams.get("mode") === "super_admin" && routeParams.get("role") === "guru";
         let requestedRole = "";
         try { requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || ""; } catch (_) {}
-        if (!requestedRole && routePreview) requestedRole = "guru";
-        const previewMode = (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })() || (routePreview ? "super_admin" : "");
-        const previewUid = (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })() || (routePreview ? user.uid : "");
+        if (routePreview) requestedRole = "guru";
+        const previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
+        const previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
         if (routePreview && peran.includes("super_admin")) {
           try {
             sessionStorage.setItem("absensi.activeRole.v1", "guru");
