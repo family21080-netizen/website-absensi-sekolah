@@ -1974,8 +1974,8 @@
           previewMode=sessionStorage.getItem("absensi.previewMode")||"";
           var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
-        const sesiPengelolaModeSiswa=profil.statusAkun==="aktif"
-          &&peran.includes("super_admin")
+        const sesiPengelolaModeSiswa=String(profil.statusAkun||"").trim().toLowerCase()==="aktif"
+          &&(peran.includes("super_admin")||peran.includes("developer_admin"))
           &&activeRole==="siswa"
           &&previewMode==="super_admin"
           &&previewUserUid===user.uid;
