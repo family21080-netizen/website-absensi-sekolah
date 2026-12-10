@@ -432,27 +432,15 @@
     #roomQuickCard {position:relative}
     #roomQuickCard.panel-open {border-color:var(--primary);background:#f8fbff}
     #roomQuickCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
-    .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);border:0;border-radius:0;box-shadow:none}
-    .room-preview-panel::before {content:"";position:absolute;inset:0}
-    .room-preview-panel > * {position:relative}
-    .room-preview-panel {isolation:isolate}
-    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {width:100%;max-width:420px;margin-left:auto;margin-right:auto}
-    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {box-sizing:border-box}
-    .room-preview-panel {color:var(--text)}
-    .room-preview-panel > * {background-color:#fff}
-    .room-preview-panel-head {padding:16px 16px 0;border:1px solid var(--border);border-bottom:0;border-radius:14px 14px 0 0}
-    .room-preview-panel label {padding:0 16px}
-    .room-preview-panel select {display:block;width:calc(100% - 32px);max-width:388px;margin:0 16px}
-    .room-preview-panel > button {display:block;width:calc(100% - 32px);max-width:388px;margin:10px 16px 0}
-    .room-preview-panel small {display:block;width:calc(100% - 32px);max-width:388px;margin:8px 16px 16px}
-    .room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {background:#fff}
-    .room-preview-panel-head {border-bottom:0}
-    .room-preview-panel label {padding-top:12px}
-    .room-preview-panel-head + label {border-left:1px solid var(--border);border-right:1px solid var(--border)}
-    .room-preview-panel select {border-left:1px solid var(--border);border-right:1px solid var(--border)}
-    .room-preview-panel > button {border-radius:9px}
-    .room-preview-panel small {border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px;padding:0 12px 14px;margin-top:0}
-    @media (max-width:480px) {.room-preview-panel {padding:14px}.room-preview-panel-head,.room-preview-panel label,.room-preview-panel select,.room-preview-panel > button,.room-preview-panel small {max-width:100%}}
+    .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);box-sizing:border-box}
+    .room-preview-dialog {width:min(100%,420px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 18px 55px rgba(8,25,45,.24);box-sizing:border-box}
+    .room-preview-dialog label {display:block;font-size:11px;font-weight:700;color:var(--text);margin:14px 0 7px}
+    .room-preview-dialog select {display:block;width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:12px;box-sizing:border-box}
+    .room-preview-dialog > button {display:block;width:100%;margin-top:11px;border:0;border-radius:9px;background:var(--primary);color:#fff;padding:12px;font-size:11px;font-weight:700}
+    .room-preview-dialog > button:disabled {opacity:.45;cursor:not-allowed}
+    .room-preview-dialog small {display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:9px}
+    .room-preview-panel.hidden,.room-preview-toggle.hidden {display:none!important}
+    @media (max-width:480px) {.room-preview-panel {padding:14px}.room-preview-dialog {max-height:calc(100dvh - 28px)}}
     .room-preview-panel-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
     .room-preview-panel-head strong {font-size:12px;color:var(--text)}
     .room-preview-panel-head button {width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted)}
@@ -955,14 +943,16 @@
           </div>
 
           <div id="roomPreviewControls" class="room-preview-panel hidden" aria-label="Pemilihan ruang kelas">
-            <div class="room-preview-panel-head">
-              <strong>Pilih Ruang Kelas</strong>
-              <button type="button" id="roomPreviewClose" aria-label="Tutup pemilih kelas"><i class="fa-solid fa-xmark"></i></button>
+            <div class="room-preview-dialog">
+              <div class="room-preview-panel-head">
+                <strong>Pilih Ruang Kelas</strong>
+                <button type="button" id="roomPreviewClose" aria-label="Tutup pemilih kelas"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
+              <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
+              <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
+              <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol akan aktif setelah kelas dipilih.</small>
             </div>
-            <label for="roomPreviewClassSelect">Kelas yang ingin dibuka</label>
-            <select id="roomPreviewClassSelect"><option value="">Tekan untuk memuat daftar kelas...</option></select>
-            <button type="button" id="roomPreviewOpen" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Buka Ruang Kelas</button>
-            <small id="roomPreviewMessage" role="status">Pilih salah satu kelas. Tombol akan aktif setelah kelas dipilih.</small>
           </div>
         </div>
 
