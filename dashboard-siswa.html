@@ -394,7 +394,8 @@
 
     /* Kartu navigasi mengikuti tinggi kontennya masing-masing. */
     .quick-links > .quick-link,
-    .quick-links > #roomQuickCard {
+    .quick-links > #roomQuickCard,
+    .quick-links > #classPickerCard {
       align-self:start;
       height:auto;
       min-height:0;
@@ -429,9 +430,9 @@
     .room-preview-toggle span {display:block;color:var(--muted);font-size:9px;line-height:1.45;padding-right:18px}
     .room-preview-toggle > i:first-child {display:block;color:var(--primary);font-size:17px;margin-bottom:11px}
     .room-toggle-chevron {position:absolute;right:14px;bottom:17px;color:var(--muted);font-size:11px;transition:transform .2s}
-    #roomQuickCard {position:relative}
-    #roomQuickCard.panel-open {border-color:var(--primary);background:#f8fbff}
-    #roomQuickCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
+    #classPickerCard {position:relative}
+    #classPickerCard.panel-open {border-color:var(--primary);background:#f8fbff}
+    #classPickerCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
     .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);box-sizing:border-box}
     .room-preview-dialog {width:min(100%,420px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 18px 55px rgba(8,25,45,.24);box-sizing:border-box}
     .room-preview-dialog label {display:block;font-size:11px;font-weight:700;color:var(--text);margin:14px 0 7px}
@@ -902,6 +903,9 @@
                 <strong>Ruang Kelas</strong>
                 <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
               </a>
+            </div>
+
+            <div class="quick-link" id="classPickerCard">
               <button type="button" id="classPickerToggle" class="room-preview-toggle hidden" aria-expanded="false" aria-controls="roomPreviewControls">
                 <i class="fa-solid fa-layer-group"></i>
                 <strong>Pilih Kelas</strong>
@@ -1074,7 +1078,7 @@
       const openButton = document.getElementById("roomPreviewOpen");
       const message = document.getElementById("roomPreviewMessage");
       const toggle = document.getElementById("classPickerToggle");
-      const card = document.getElementById("roomQuickCard");
+      const card = document.getElementById("classPickerCard");
       const closeButton = document.getElementById("roomPreviewClose");
       const quickLink = document.getElementById("roomQuickLink");
       if (!controls || !select || !openButton || !toggle || !card) return;
