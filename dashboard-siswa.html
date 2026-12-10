@@ -1072,6 +1072,7 @@
 
       const tutupPanel = () => {
         controls.classList.add("hidden");
+        controls.style.display = "none";
         card.classList.remove("panel-open");
         toggle.setAttribute("aria-expanded", "false");
       };
@@ -1079,6 +1080,7 @@
         const sedangTerbuka = !controls.classList.contains("hidden");
         if (sedangTerbuka) { tutupPanel(); return; }
         controls.classList.remove("hidden");
+        controls.style.display = "block";
         card.classList.add("panel-open");
         toggle.setAttribute("aria-expanded", "true");
         if (select.dataset.loaded === "true") return;
@@ -1114,8 +1116,11 @@
       };
 
       toggle.classList.remove("hidden");
-      toggle.addEventListener("click", bukaPanel);
-      closeButton?.addEventListener("click", tutupPanel);
+      toggle.style.display = "block";
+      toggle.onclick = bukaPanel;
+      closeButton && (closeButton.onclick = tutupPanel);
+      controls.classList.add("hidden");
+      controls.style.display = "none";
       select.onchange = () => { openButton.disabled = !select.value; };
       openButton.onclick = () => {
         const idKelas = select.value;
@@ -1130,8 +1135,12 @@
           return;
         }
         openButton.disabled = true;
-        message.textContent = "Membuka kelas yang dipilih...";
-        location.href = "./ruang-kelas.html";
+        message.textContent = "Membuka Ruang Kelas sesuai pilihan...";
+        const tujuan = new URL("./ruang-kelas.html", window.location.href);
+        tujuan.searchParams.set("mode", "super_admin");
+        tujuan.searchParams.set("role", "siswa");
+        tujuan.searchParams.set("class", idKelas);
+        window.location.assign(tujuan.href);
       };
     }
 
