@@ -107,7 +107,7 @@ service cloud.firestore {
     // Izin Guru untuk menerbitkan tugas hanya pada kelas yang benar-benar
     // ditugaskan atau dibuat oleh UID Guru tersebut.
     function guruDitugaskanUntukKelas(idKelas) {
-      return punyaPeran(['guru'])
+      return (punyaPeran(['guru']) || pengelolaUtama())
         && idKelas is string
         && exists(kelasPath(idKelas))
         && (
