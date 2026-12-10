@@ -264,7 +264,15 @@ td small{color:var(--muted);font-size:10px}
      <div><h3>Akses Cepat</h3><p>Pilih halaman pengelolaan.</p></div>
     </div>
     <div class="quick-actions" id="managerQuickAccess" aria-live="polite">
-     <p class="loading">Memuat tautan navigasi...</p>
+     <div class="quick-group-title">DASHBOARD OPERASIONAL</div>
+     <a href="./dashboard-siswa.html" class="quick-link" id="openStudentDashboard">
+      <span class="quick-icon"><i class="fa-solid fa-user-graduate"></i></span>
+      <span><strong>Dashboard Siswa</strong><small>Buka tampilan dan fitur dalam mode Siswa.</small></span>
+     </a>
+     <a href="./dashboard-guru.html" class="quick-link" id="openTeacherDashboard">
+      <span class="quick-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
+      <span><strong>Dashboard Guru</strong><small>Buka tampilan dan fitur dalam mode Guru.</small></span>
+     </a>
     </div>
 div>
    </div>
@@ -299,8 +307,38 @@ const overlay=document.getElementById("sidebarOverlay");
 
 let currentUser=null;
 let isAuthorized=false;
+let currentRoles=[];
+let currentIsSuperAdmin=false;
+let currentIsDeveloper=false;
 let loading=false;
 let toastTimer=null;
+
+function openOperationalDashboard(role,event){
+ if(event)event.preventDefault();
+ if(!isAuthorized||!currentUser)return;
+ const isAllowedPreview=currentIsSuperAdmin;
+ const hasRealRole=currentRoles.includes(role);
+ if(!isAllowedPreview&&!hasRealRole){
+  showToast("Akun Pengembang hanya dapat membuka mode Guru/Siswa jika peran tersebut tercatat pada profil Firestore.");
+  return;
+ }
+ try{
+  sessionStorage.setItem("absensi.activeRole.v1",role);
+  if(isAllowedPreview){
+   sessionStorage.removeItem("absensi.previewClassId");
+   sessionStorage.setItem("absensi.previewMode","super_admin");
+   sessionStorage.setItem("absensi.previewUserUid",currentUser.uid);
+  }else{
+   sessionStorage.removeItem("absensi.previewClassId");
+   sessionStorage.removeItem("absensi.previewMode");
+   sessionStorage.removeItem("absensi.previewUserUid");
+  }
+ }catch(error){
+  showToast("Browser tidak dapat menyimpan sesi perpindahan peran.");
+  return;
+ }
+ window.location.href=role==="guru"?"./dashboard-guru.html":"./dashboard-siswa.html";
+}
 
 function showToast(message){
  const toast=document.getElementById("toast");
@@ -438,6 +476,9 @@ async function loadDashboard(){
 
 document.getElementById("refreshButton").addEventListener("click",loadDashboard);
 
+document.getElementById("openStudentDashboard").addEventListener("click",event=>openOperationalDashboard("siswa",event));
+document.getElementById("openTeacherDashboard").addEventListener("click",event=>openOperationalDashboard("guru",event));
+
 document.getElementById("logoutButton").addEventListener("click",async event=>{
  event.preventDefault();
 
@@ -476,6 +517,9 @@ onAuthStateChanged(auth,async user=>{
 
   const developer=roles.includes("developer_admin");
   const superAdmin=roles.includes("super_admin");
+  currentRoles=roles;
+  currentIsSuperAdmin=superAdmin;
+  currentIsDeveloper=developer;
   let requestedRole="",previewMode="",previewUid="";
   try{
    requestedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";
