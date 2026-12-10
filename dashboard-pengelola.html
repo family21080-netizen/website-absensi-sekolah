@@ -273,6 +273,10 @@ td small{color:var(--muted);font-size:10px}
       <span class="quick-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
       <span><strong>Dashboard Guru</strong><small>Buka tampilan dan fitur dalam mode Guru.</small></span>
      </a>
+     <a href="./dashboard-admin.html" class="quick-link" id="openAdminDashboard">
+      <span class="quick-icon"><i class="fa-solid fa-user-gear"></i></span>
+      <span><strong>Dashboard Admin</strong><small>Buka panel administrasi dalam mode Pengelola Utama.</small></span>
+     </a>
     </div>
 div>
    </div>
@@ -337,7 +341,7 @@ function openOperationalDashboard(role,event){
   showToast("Browser tidak dapat menyimpan sesi perpindahan peran.");
   return;
  }
- window.location.href=role==="guru"?"./dashboard-guru.html":"./dashboard-siswa.html";
+ window.location.href=role==="guru"?"./dashboard-guru.html":(role==="admin"?"./dashboard-admin.html":"./dashboard-siswa.html");
 }
 
 function showToast(message){
@@ -478,6 +482,7 @@ document.getElementById("refreshButton").addEventListener("click",loadDashboard)
 
 document.getElementById("openStudentDashboard").addEventListener("click",event=>openOperationalDashboard("siswa",event));
 document.getElementById("openTeacherDashboard").addEventListener("click",event=>openOperationalDashboard("guru",event));
+document.getElementById("openAdminDashboard").addEventListener("click",event=>openOperationalDashboard("admin",event));
 
 document.getElementById("logoutButton").addEventListener("click",async event=>{
  event.preventDefault();
