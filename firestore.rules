@@ -636,7 +636,10 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['jumlahTerisi', 'ultimaOperasiSiswa'])
           && resource.data.jumlahTerisi is number
+          && resource.data.kapasitasSiswa is number
+          && resource.data.statusKelas == 'aktif'
           && request.resource.data.jumlahTerisi == resource.data.jumlahTerisi + 1
+          && request.resource.data.jumlahTerisi <= resource.data.kapasitasSiswa
           && request.resource.data.ultimaOperasiSiswa is map
           && request.resource.data.ultimaOperasiSiswa.uid == request.auth.uid
           && request.resource.data.ultimaOperasiSiswa.jenis == 'pendaftaran_pengelola'
@@ -1065,6 +1068,8 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.idSiswa == uid
           && request.resource.data.statusKeanggotaan == 'aktif'
+          && request.resource.data.nomorAbsen is int
+          && request.resource.data.nomorAbsen > 0
           && request.resource.data.ditambahkanOleh == uid
           && existsAfter(profilPath(uid))
           && getAfter(profilPath(uid)).data.statusAkun == 'aktif'
