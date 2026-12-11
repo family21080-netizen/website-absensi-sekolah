@@ -618,6 +618,12 @@
     #studentQuickAccess.manager-tabs > #classPickerCard.manager-panel-hidden {display:none!important}
     #classPickerCard select:focus {outline:2px solid rgba(57,119,213,.18);border-color:var(--primary)}
     #classPickerCard button:disabled {cursor:not-allowed}
+    /* Pastikan menu Akses Cepat siswa tetap tampil saat mode tab pengelola aktif. */
+    #studentQuickAccess > a.quick-link {
+      display:block !important;
+      visibility:visible !important;
+      opacity:1 !important;
+    }
   </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
