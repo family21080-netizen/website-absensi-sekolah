@@ -76,14 +76,15 @@ td small{color:var(--muted);font-size:10px}
 .status{display:inline-block;padding:6px 9px;border-radius:20px;background:#fff2d8;color:#a56b0a;font-size:10px;font-weight:bold}
 .empty{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
 .empty i{display:block;font-size:25px;margin-bottom:10px;color:#b7c5d7}
-.quick-actions{padding:12px}
-.quick-group-title{padding:12px 10px 7px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1px}
+.quick-actions{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick-group-title{grid-column:1/-1;padding:12px 4px 3px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1px}
 .quick-group-title:first-child{padding-top:3px}
-.quick-link{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:9px;color:var(--text);text-decoration:none;transition:background .18s ease,border-color .18s ease}
-.quick-link:hover{background:#f3f7fd}
-.quick-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:9px;flex-shrink:0;background:#e8f1ff;color:var(--primary)}
-.quick-link strong{display:block;font-size:12px;margin-bottom:4px;color:var(--text)}
-.quick-link small{color:var(--muted);font-size:10px;line-height:1.45}
+.quick-link{min-width:0;min-height:76px;display:flex;align-items:center;gap:10px;padding:12px 10px;border:1px solid var(--border);border-radius:11px;color:var(--text);text-decoration:none;transition:background .18s ease,border-color .18s ease}
+.quick-link:hover{background:#f8fbff;border-color:#b7d1f5}
+.quick-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:9px;flex-shrink:0;background:#e8f1ff;color:var(--primary)}
+.quick-link strong{display:block;font-size:11px;margin-bottom:4px;color:var(--text)}
+.quick-link small{display:block;color:var(--muted);font-size:9px;line-height:1.4}
+@media(max-width:420px){.quick-actions{gap:7px;padding:9px}.quick-link{gap:7px;padding:10px 7px;min-height:70px}.quick-icon{width:30px;height:30px;font-size:12px}.quick-link strong{font-size:10px}.quick-link small{font-size:8px}}
 .info-panel{margin-top:18px;padding:17px;border-radius:11px;background:#eaf2ff;color:#315d91;font-size:11px;line-height:1.7}
 .info-panel strong{display:block;margin-bottom:5px}
 .refresh-btn{border:0;border-radius:8px;padding:9px 12px;background:#edf2f8;color:var(--text);font-size:11px}
@@ -164,6 +165,30 @@ td small{color:var(--muted);font-size:10px}
 
  <a href="./buat-undangan.html" class="nav-link">
   <i class="fa-solid fa-ticket"></i> Buat Kode Undangan
+ </a>
+
+ <a href="./admin-pengguna.html" class="nav-link">
+  <i class="fa-solid fa-users-gear"></i> Kelola Admin
+ </a>
+
+ <a href="./kelola-kelas.html" class="nav-link">
+  <i class="fa-solid fa-school"></i> Kelola Kelas
+ </a>
+
+ <a href="./kelola-materi.html" class="nav-link">
+  <i class="fa-solid fa-book-open"></i> Kelola Materi
+ </a>
+
+ <a href="./laporan-sekolah-admin.html" class="nav-link">
+  <i class="fa-solid fa-chart-column"></i> Laporan Sekolah
+ </a>
+
+ <a href="./riwayat-aktivitas-admin.html" class="nav-link">
+  <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Aktivitas
+ </a>
+
+ <a href="./pengaturan-admin.html" class="nav-link">
+  <i class="fa-solid fa-sliders"></i> Pengaturan Sistem
  </a>
 
  <div class="nav-title">LAINNYA</div>
@@ -267,16 +292,29 @@ td small{color:var(--muted);font-size:10px}
      <div class="quick-group-title">DASHBOARD OPERASIONAL</div>
      <a href="./dashboard-siswa.html?mode=super_admin&role=siswa" class="quick-link" id="openStudentDashboard">
       <span class="quick-icon"><i class="fa-solid fa-user-graduate"></i></span>
-      <span><strong>Dashboard Siswa</strong><small>Buka tampilan dan fitur dalam mode Siswa.</small></span>
+      <span><strong>Dashboard Siswa</strong><small>Pratinjau fitur Siswa.</small></span>
      </a>
      <a href="./dashboard-guru.html?mode=super_admin&role=guru" class="quick-link" id="openTeacherDashboard">
       <span class="quick-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
-      <span><strong>Dashboard Guru</strong><small>Buka tampilan dan fitur dalam mode Guru.</small></span>
+      <span><strong>Dashboard Guru</strong><small>Pratinjau fitur Guru.</small></span>
      </a>
-     <a href="./dashboard-admin.html?mode=super_admin&role=admin" class="quick-link" id="openAdminDashboard">
-      <span class="quick-icon"><i class="fa-solid fa-user-gear"></i></span>
-      <span><strong>Dashboard Admin</strong><small>Buka panel administrasi dalam mode Pengelola Utama.</small></span>
-     </a>
+
+     <div class="quick-group-title">PENGELOLAAN AKUN & PERAN</div>
+     <a href="./admin-pengguna.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-users-gear"></i></span><span><strong>Kelola Admin</strong><small>Kelola akun dan pengguna.</small></span></a>
+     <a href="./kelola-jabatan.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-user-gear"></i></span><span><strong>Kelola Jabatan</strong><small>Atur jabatan dan multi-peran.</small></span></a>
+     <a href="./tukar-peran.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-repeat"></i></span><span><strong>Tukar Peran</strong><small>Beralih ke mode yang diizinkan.</small></span></a>
+     <a href="./persetujuan-guru.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-user-check"></i></span><span><strong>Persetujuan Guru</strong><small>Periksa pendaftaran Guru.</small></span></a>
+     <a href="./penugasan-guru.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-chalkboard-user"></i></span><span><strong>Penugasan Guru</strong><small>Tentukan Guru pengampu kelas.</small></span></a>
+     <a href="./persetujuan-siswa.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-user-graduate"></i></span><span><strong>Persetujuan Siswa</strong><small>Periksa pendaftaran Siswa.</small></span></a>
+     <a href="./sinkronisasi-anggota.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-arrows-rotate"></i></span><span><strong>Sinkronisasi Anggota</strong><small>Periksa data anggota kelas.</small></span></a>
+     <a href="./buat-undangan.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-ticket"></i></span><span><strong>Buat Kode Undangan</strong><small>Buat undangan Guru.</small></span></a>
+
+     <div class="quick-group-title">PENGELOLAAN SEKOLAH</div>
+     <a href="./kelola-kelas.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-school"></i></span><span><strong>Kelola Kelas</strong><small>Kelola data kelas dan penugasan.</small></span></a>
+     <a href="./kelola-materi.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-book-open"></i></span><span><strong>Kelola Materi</strong><small>Kelola materi pembelajaran.</small></span></a>
+     <a href="./laporan-sekolah-admin.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-chart-column"></i></span><span><strong>Laporan Sekolah</strong><small>Lihat ringkasan dan laporan.</small></span></a>
+     <a href="./riwayat-aktivitas-admin.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-clock-rotate-left"></i></span><span><strong>Riwayat Aktivitas</strong><small>Telusuri catatan aktivitas.</small></span></a>
+     <a href="./pengaturan-admin.html" class="quick-link"><span class="quick-icon"><i class="fa-solid fa-sliders"></i></span><span><strong>Pengaturan Sistem</strong><small>Kelola pengaturan sistem.</small></span></a>
     </div>
 </div>
 
@@ -482,7 +520,6 @@ document.getElementById("refreshButton").addEventListener("click",loadDashboard)
 
 document.getElementById("openStudentDashboard").addEventListener("click",event=>openOperationalDashboard("siswa",event));
 document.getElementById("openTeacherDashboard").addEventListener("click",event=>openOperationalDashboard("guru",event));
-document.getElementById("openAdminDashboard").addEventListener("click",event=>openOperationalDashboard("admin",event));
 
 document.getElementById("logoutButton").addEventListener("click",async event=>{
  event.preventDefault();
