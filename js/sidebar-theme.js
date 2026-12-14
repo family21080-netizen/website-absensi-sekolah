@@ -257,7 +257,16 @@ if (sidebar) {
       ["AKSES DASHBOARD",managerTestLinks]
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
-    else if (activeRole === "guru") groups = [["MENU GURU",menuGuru]];
+    else if (activeRole === "guru") {
+      groups = [["MENU GURU",menuGuru]];
+      if (validPreview) {
+        groups.push(["PENGELOLA", [[
+          "Kembali ke Dashboard Pengelola",
+          "dashboard-pengelola.html",
+          "fa-arrow-left"
+        ]]]);
+      }
+    }
     else if (activeRole === "siswa") {
       groups = [["MENU SISWA",menuSiswa]];
       if (validPreview) {
