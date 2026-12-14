@@ -1624,7 +1624,7 @@
         if (routePreview) requestedRole = "siswa";
         let previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         let previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
-        const akunPengelolaPreview = adminUtama;
+        const akunPengelolaPreview = adminUtama || pengembang;
         // Pulihkan mode preview jika akun pengelola memang memilih peran Siswa,
         // tetapi penanda sesi preview belum tersimpan lengkap pada browser.
         const previewDiminta = akunPengelolaPreview
@@ -1675,8 +1675,7 @@
           previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
           previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
-        // Mode Siswa sementara hanya milik Pengelola Utama.
-        // Alur pemilihan kelas dipusatkan di Ruang Kelas.
+        // Mode Siswa sementara hanya untuk dua jabatan tertinggi.
         // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
         const sesiSiswaPengelola=superAdminPreview
           &&requestedRole==="siswa"
@@ -1691,13 +1690,13 @@
           if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Data kelas dari Firestore";
           document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
           document.getElementById("statClass").textContent = "Belum dipilih";
-          document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola Utama";
+          document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola";
           document.getElementById("infoNumber").textContent = "—";
           document.getElementById("statNumber").textContent = "—";
           document.getElementById("statAttendance").textContent = "—";
           document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
           aturStatus(
-            "Mode Siswa Pengelola Utama",
+            "Mode Siswa Pengelola",
             "Gunakan tab Pilih Kelas untuk memilih kelas. Setelah menekan tombol Pilih, buka tab Ruang Kelas untuk masuk. Pilihan ini tidak mengubah profil atau keanggotaan siswa.",
             "active"
           );
