@@ -198,7 +198,7 @@ if (sidebar) {
       previewMode = sessionStorage.getItem("absensi.previewMode") || "";
       previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
     } catch (_) {}
-    const validPreview = roleValues.includes("super_admin")
+    const validPreview = (roleValues.includes("super_admin") || roleValues.includes("developer_admin"))
       && previewMode === "super_admin"
       && previewUid === user.uid
       && ["guru", "siswa"].includes(requestedRole);
@@ -251,10 +251,10 @@ if (sidebar) {
     const managerTestLinks = [
       ["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],
       ["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]
-    ].filter(([,file]) => roleValues.includes("super_admin") || roleValues.includes(file === "dashboard-guru.html" ? "guru" : "siswa"));
+    ].filter(() => manager);
     if (manager) groups = [
       ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html","admin-pengguna.html"].includes(item[1]))],
-      ...(managerTestLinks.length ? [["AKSES PENGUJIAN",managerTestLinks]] : [])
+      ["AKSES DASHBOARD",managerTestLinks]
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
     else if (activeRole === "guru") groups = [["MENU GURU",menuGuru]];
@@ -276,21 +276,16 @@ if (sidebar) {
         : file === "dashboard-siswa.html" ? "siswa" : "";
       if (!role || !manager) return;
       link.addEventListener("click", event => {
-        if (activeRole === "developer_admin" && !roleValues.includes(role)) {
-          event.preventDefault();
-          return;
-        }
         try {
           sessionStorage.setItem("absensi.activeRole.v1", role);
           sessionStorage.removeItem("absensi.previewClassId");
-          if (activeRole === "super_admin") {
+          if (manager) {
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } else {
-            // Pengembang hanya masuk ke peran Guru/Siswa yang benar-benar
-            // tercatat di profil; tidak membuat sesi preview atau jabatan baru.
-            sessionStorage.removeItem("absensi.previewMode");
-            sessionStorage.removeItem("absensi.previewUserUid");
+            // Kedua jabatan tertinggi boleh memakai mode operasional sementara.
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", user.uid);
           }
         } catch (error) {
           event.preventDefault();
@@ -358,16 +353,8 @@ if (sidebar) {
     const quickAccess = document.getElementById("managerQuickAccess");
     if (quickAccess && manager) {
       // Pertahankan 15 tombol statis dan tata letak dua kolom.
-      // Pengembang hanya melihat dashboard operasional jika perannya tercatat.
       quickAccess.querySelectorAll('a[href*="dashboard-guru.html"],a[href*="dashboard-siswa.html"]')
-        .forEach(link => {
-          const role = link.href.includes("dashboard-guru.html") ? "guru" : "siswa";
-          if (activeRole === "developer_admin" && !roleValues.includes(role)) {
-            link.remove();
-            return;
-          }
-          siapkanModeOperasional(link);
-        });
+        .forEach(siapkanModeOperasional);
     }
 
     // Akses Cepat Dashboard Siswa untuk mode sementara Pengelola memakai
@@ -375,6 +362,8 @@ if (sidebar) {
     const studentQuickAccess = document.getElementById("studentQuickAccess");
     if (validPreview && activeRole === "siswa" && studentQuickAccess) {
       const roomCard = document.getElementById("roomQuickCard");
+      const classTabs = document.getElementById("managerClassTabs");
+      const classPicker = document.getElementById("classPickerCard");
       const quickDescriptions = {
         "dashboard-siswa.html":"Ringkasan informasi siswa dan kelas",
         "ruang-kelas.html":"Pilih kelas aktif dan buka aktivitas kelas",
@@ -392,6 +381,10 @@ if (sidebar) {
         ["AKUN", [["Profil Saya", profilePage, "fa-user"]]]
       ]);
       studentQuickAccess.replaceChildren();
+      // Dua tab khusus ini harus tetap berada di Akses Cepat; jangan hilang
+      // saat daftar tautan Pengelola dirender ulang.
+      if (classTabs) studentQuickAccess.appendChild(classTabs);
+      if (classPicker) studentQuickAccess.appendChild(classPicker);
 
       quickGroups.forEach(([heading, items]) => {
         const headingElement = document.createElement("div");
@@ -400,6 +393,7 @@ if (sidebar) {
         studentQuickAccess.appendChild(headingElement);
 
         items.forEach(([label, file, icon]) => {
+          if (file === "dashboard-siswa.html") return;
           if (file === "ruang-kelas.html" && roomCard) {
             studentQuickAccess.appendChild(roomCard);
             return;
