@@ -357,7 +357,7 @@ let toastTimer=null;
 function openOperationalDashboard(role,event){
  if(event)event.preventDefault();
  if(!isAuthorized||!currentUser)return;
- const isAllowedPreview=currentIsSuperAdmin||currentIsDeveloper;
+ const isAllowedPreview=currentIsSuperAdmin;
  const hasRealRole=currentRoles.includes(role);
  if(!isAllowedPreview&&!hasRealRole){
   showToast("Akun Pengembang hanya dapat membuka mode Guru/Siswa jika peran tersebut tercatat pada profil Firestore.");
