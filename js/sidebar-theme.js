@@ -198,7 +198,7 @@ if (sidebar) {
       previewMode = sessionStorage.getItem("absensi.previewMode") || "";
       previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
     } catch (_) {}
-    const validPreview = roleValues.includes("super_admin)
+    const validPreview = roleValues.includes("super_admin")
       && previewMode === "super_admin"
       && previewUid === user.uid
       && ["guru", "siswa"].includes(requestedRole);
