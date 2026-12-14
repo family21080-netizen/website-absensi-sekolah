@@ -253,7 +253,7 @@ if (sidebar) {
       ["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]
     ].filter(([,file]) => manager || roleValues.includes(file === "dashboard-guru.html" ? "guru" : "siswa"));
     if (manager) groups = [
-      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html"].includes(item[1]))],
+      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html","admin-pengguna.html"].includes(item[1]))],
       ...(managerTestLinks.length ? [["AKSES PENGUJIAN",managerTestLinks]] : [])
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
