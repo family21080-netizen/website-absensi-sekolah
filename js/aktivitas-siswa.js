@@ -7,6 +7,7 @@ import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp
 const $=id=>document.getElementById(id);
 const pageKey=document.body.dataset.page||"";
 let modePratinjauPengelola = false;
+let timerPembaruanPengumuman = null;
 const pageConfig={
  absensi:{title:"Absensi Saya",subtitle:"Ringkasan kehadiran berdasarkan catatan absensi akun ini.",icon:"fa-calendar-check"},
  jadwal:{title:"Jadwal Pelajaran",subtitle:"Jadwal pelajaran untuk kelas aktif.",icon:"fa-calendar-days"},
@@ -129,6 +130,12 @@ async function renderPage(user,profile,idKelas,namaKelas){
   if(pageKey==="pengumuman"){
    const data=await classDocs("pengumuman",idKelas);
    const now=Date.now();
+   if(timerPembaruanPengumuman)clearTimeout(timerPembaruanPengumuman);
+   const batasBerikutnya=data.flatMap(x=>[x.waktuPublikasi,x.waktuHapus].map(timeValue)).filter(t=>t>now);
+   if(batasBerikutnya.length){
+    const next=Math.min(...batasBerikutnya);
+    timerPembaruanPengumuman=setTimeout(()=>renderPage(user,profile,idKelas,namaKelas),Math.max(250,Math.min(next-now+150,2147483647)));
+   }
    const tayang=data.filter(x=>{
     const mulai=x.waktuPublikasi?timeValue(x.waktuPublikasi):0;
     const akhir=x.waktuHapus?timeValue(x.waktuHapus):0;
