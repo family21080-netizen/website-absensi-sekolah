@@ -10,6 +10,7 @@ initRecordMenus();
 const page = document.body.dataset.guruPage || "absensi";
 const titles = {
   absensi: ["Absensi Kelas", "Rekap status kehadiran dari catatan Firestore."],
+  dataAbsensi: ["Data Absensi", "Pemantauan dan rekap catatan kehadiran kelas dari Firestore."],
   jadwal: ["Jadwal Pelajaran", "Jadwal yang tersimpan untuk kelas yang diampu."],
   riwayat: ["Riwayat Kehadiran", "Riwayat catatan kehadiran siswa dari Firestore."],
   profil: ["Profil Saya", "Informasi profil akun Guru yang tersimpan di sistem."],
@@ -222,6 +223,60 @@ function renderAbsensi(rows,members){
   }).join("");
   $("content").innerHTML='<div class="stats">'+cards+'</div><h3>Rekap per siswa</h3><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>'+(body||'<tr><td colspan="6">Data anggota belum tersedia atau belum dapat dipasangkan.</td></tr>')+'</tbody></table></div><h3>Catatan terbaru</h3><div class="table-wrap"><table><thead><tr><th>Nama Siswa</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>'+(rowsHtml||'<tr><td colspan="3">Belum ada catatan absensi.</td></tr>')+'</tbody></table></div><p class="hint">Jumlah dihitung dari '+rows.length+' dokumen absensi Firestore. Halaman ini hanya membaca data; hak tulis absensi tetap mengikuti Firestore Rules.</p>';
 }
+function renderDataAbsensi(rows,members){
+ const today=localDateKey();
+ const from=new Date();from.setDate(1);
+ const toInput=(d)=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day;};
+ const startDefault=toInput(from),endDefault=today;
+ const statusOf=r=>attendanceValue(r);
+ const memberByUid=new Map(),memberByNumber=new Map();
+ members.forEach(m=>{
+  const item={name:m.namaLengkap||m.namaSiswa||"Siswa",number:m.nomorAbsen??"—"};
+  [m.uid,m.idSiswa,m.id].filter(Boolean).forEach(v=>memberByUid.set(String(v),item));
+  if(m.nomorAbsen!==undefined&&m.nomorAbsen!==null)memberByNumber.set(String(m.nomorAbsen),item);
+ });
+ const source=rows.filter(r=>!r.canceledAt&&!r.dibatalkanPada);
+ $("content").innerHTML=
+  '<div class="stats" id="attendanceSummary"><div class="stat"><span>Total Catatan</span><strong>0</strong></div><div class="stat"><span>Hadir</span><strong>0</strong></div><div class="stat"><span>Sakit</span><strong>0</strong></div><div class="stat"><span>Izin</span><strong>0</strong></div><div class="stat"><span>Alpa</span><strong>0</strong></div></div>'+
+  '<div class="toolbar" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0;padding:12px;background:#fff;border:1px solid var(--border);border-radius:11px">'+
+  '<label class="hint">Dari <input id="dataAbsStart" type="date" value="'+startDefault+'"></label>'+
+  '<label class="hint">Sampai <input id="dataAbsEnd" type="date" value="'+endDefault+'"></label>'+
+  '<select id="dataAbsStatus" aria-label="Filter status"><option value="semua">Semua status</option><option>Hadir</option><option>Sakit</option><option>Izin</option><option>Alpa</option></select>'+
+  '<input id="dataAbsSearch" type="search" placeholder="Cari nama siswa atau nomor absen" aria-label="Cari siswa" style="flex:1;min-width:150px">'+
+  '<button class="btn" type="button" id="dataAbsRefresh">Muat ulang</button></div>'+
+  '<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>No. Absen</th><th>Nama Siswa</th><th>Status</th><th>Keterangan</th><th>Dicatat Oleh</th></tr></thead><tbody id="dataAbsRows"><tr><td colspan="6">Memuat data...</td></tr></tbody></table></div>'+
+  '<p class="hint" id="dataAbsMeta" style="margin-top:10px">Sumber: dokumen absensi kelas pada Firestore. Halaman ini hanya baca.</p>';
+ const render=()=>{
+  const start=$("dataAbsStart").value,end=$("dataAbsEnd").value,status=$("dataAbsStatus").value,q=$("dataAbsSearch").value.trim().toLocaleLowerCase("id");
+  const body=$("dataAbsRows");
+  if(start&&end&&start>end){body.innerHTML='<tr><td colspan="6">Tanggal mulai tidak boleh melewati tanggal akhir.</td></tr>';return;}
+  const filtered=source.filter(r=>{
+   const date=String(r.tanggal||"");
+   const uid=r.uidSiswa??r.idSiswa??r.siswaUid??r.uid??r.studentUid??r.studentId;
+   const no=r.nomorAbsen??r.noAbsen;
+   const member=(uid!==undefined?memberByUid.get(String(uid)):null)||(no!==undefined?memberByNumber.get(String(no)):null);
+   const name=r.namaSiswa??r.studentName??r.namaLengkap??member?.name??"Siswa";
+   return (!start||date>=start)&&(!end||date<=end)&&(status==="semua"||statusOf(r)===status)&&(!q||(String(name).toLocaleLowerCase("id").includes(q)||String(no??member?.number??"").includes(q)));
+  }).sort((a,b)=>String(b.tanggal||"").localeCompare(String(a.tanggal||""))||String(a.namaSiswa||"").localeCompare(String(b.namaSiswa||""),"id"));
+  const counts={Hadir:0,Sakit:0,Izin:0,Alpa:0};
+  filtered.forEach(r=>{const st=statusOf(r);if(counts[st]!==undefined)counts[st]++;});
+  $("attendanceSummary").innerHTML='<div class="stat"><span>Total Catatan</span><strong>'+filtered.length+'</strong></div>'+Object.entries(counts).map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join("");
+  body.innerHTML=filtered.length?filtered.map(r=>{
+   const uid=r.uidSiswa??r.idSiswa??r.siswaUid??r.uid??r.studentUid??r.studentId;
+   const no=r.nomorAbsen??r.noAbsen;
+   const member=(uid!==undefined?memberByUid.get(String(uid)):null)||(no!==undefined?memberByNumber.get(String(no)):null);
+   return '<tr><td>'+esc(r.tanggal||"—")+'</td><td>'+esc(no??member?.number??"—")+'</td><td>'+esc(r.namaSiswa??r.studentName??r.namaLengkap??member?.name??"Siswa")+'</td><td>'+esc(statusOf(r))+'</td><td>'+esc(r.alasan??r.keterangan??r.catatan??"—")+'</td><td>'+esc(r.namaGuru??r.diambilOleh??"—")+'</td></tr>';
+  }).join(""):'<tr><td colspan="6" style="text-align:center">Tidak ada catatan absensi yang cocok dengan filter.</td></tr>';
+  $("dataAbsMeta").textContent="Menampilkan "+filtered.length+" dari "+source.length+" dokumen absensi kelas. Data hanya dibaca dari Firestore.";
+ };
+ ["dataAbsStart","dataAbsEnd","dataAbsStatus","dataAbsSearch"].forEach(id=>$(id).addEventListener(id==="dataAbsSearch"?"input":"change",render));
+ $("dataAbsRefresh").addEventListener("click",async()=>{
+  $("dataAbsRows").innerHTML='<tr><td colspan="6">Memuat ulang...</td></tr>';
+  try{const fresh=await getClassRows("absensi");source.splice(0,source.length,...fresh.filter(r=>!r.canceledAt&&!r.dibatalkanPada));render();message("Data absensi berhasil dimuat ulang.");}
+  catch(e){$("dataAbsRows").innerHTML='<tr><td colspan="6">Gagal memuat: '+esc(e.code||e.message)+'</td></tr>';message("Gagal memuat ulang data absensi.",true);}
+ });
+ render();
+}
 function renderRiwayat(rows,members){
   const byUid=new Map(),byNumber=new Map();
   members.forEach(m=>{
@@ -327,6 +382,7 @@ async function render(){
    page==="absensi"?getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",state.classId))).then(x=>x.docs.map(d=>({id:d.id,...d.data()}))):Promise.resolve([])
   ]);
   if(page==="absensi"){renderTakeAttendance(members,rows,requests);state.attendanceRows=rows;}
+  else if(page==="dataAbsensi") renderDataAbsensi(rows,members);
   else renderRiwayat(rows,members);
   message("Data berhasil dimuat dari Firestore.");
  }catch(e){
