@@ -943,6 +943,7 @@
     let semuaAnggotaKelas = [];
     let uidSiswaAktif = null;
     let hentikanPantauanMateri = null;
+    let timerPembaruanPengumuman = null;
 
     const cacheData = {
       materi:null,
@@ -1548,6 +1549,18 @@
           const hasil = new Date(nilai).getTime();
           return Number.isFinite(hasil) ? hasil : null;
         };
+        if (timerPembaruanPengumuman) clearTimeout(timerPembaruanPengumuman);
+        const batasBerikutnya = data.flatMap(item => [
+          waktuMillis(item.waktuPublikasi),
+          waktuMillis(item.waktuHapus)
+        ]).filter(waktu => waktu !== null && waktu > sekarang);
+        if (batasBerikutnya.length) {
+          const berikutnya = Math.min(...batasBerikutnya);
+          timerPembaruanPengumuman = setTimeout(
+            () => tampilkanPengumuman(),
+            Math.max(250, Math.min(berikutnya - sekarang + 150, 2147483647))
+          );
+        }
         // Siswa hanya melihat pengumuman dalam rentang waktu tayangnya.
         const tayang = data.filter(item => {
           const mulai = waktuMillis(item.waktuPublikasi);
