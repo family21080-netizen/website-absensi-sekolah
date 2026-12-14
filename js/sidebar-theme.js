@@ -220,9 +220,15 @@ if (sidebar) {
       ["Pengaturan Sistem","pengaturan-admin.html","fa-sliders"]
     ];
     const menuPengelola = [
-      ["Dashboard Pengelola","dashboard-pengelola.html","fa-gauge-high"],["Persetujuan Guru","persetujuan-guru.html","fa-user-check"],
-      ["Penugasan Guru","penugasan-guru.html","fa-chalkboard-user"],["Persetujuan Siswa","persetujuan-siswa.html","fa-user-graduate"],
-      ["Sinkronisasi Anggota","sinkronisasi-anggota.html","fa-arrows-rotate"],["Buat Kode Undangan","buat-undangan.html","fa-ticket"]
+      ["Dashboard Pengelola","dashboard-pengelola.html","fa-gauge-high"],
+      ["Kelola Admin","admin-pengguna.html","fa-users-gear"],
+      ["Kelola Jabatan","kelola-jabatan.html","fa-user-shield"],
+      ["Tukar Peran","tukar-peran.html","fa-repeat"],
+      ["Persetujuan Guru","persetujuan-guru.html","fa-user-check"],
+      ["Penugasan Guru","penugasan-guru.html","fa-chalkboard-user"],
+      ["Persetujuan Siswa","persetujuan-siswa.html","fa-user-graduate"],
+      ["Sinkronisasi Anggota","sinkronisasi-anggota.html","fa-arrows-rotate"],
+      ["Buat Kode Undangan","buat-undangan.html","fa-ticket"]
     ];
     const menuGuru = [
       ["Dashboard","dashboard-guru.html","fa-house"],["Ruang Kelas","ruang-kelas-guru.html","fa-door-open"],
