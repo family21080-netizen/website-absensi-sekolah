@@ -1362,7 +1362,8 @@ service cloud.firestore {
         || guruUntukKelas(resource.data.idKelas)
         || siswaAktifUntukKelas(resource.data.idKelas);
 
-      allow create: if guruDitugaskanUntukKelas(request.resource.data.idKelas);
+      allow create: if pengelolaUtama()
+        || guruDitugaskanUntukKelas(request.resource.data.idKelas);
 
       allow update: if pengelolaUtama()
         || (
