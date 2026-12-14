@@ -276,13 +276,19 @@ if (sidebar) {
         : file === "dashboard-siswa.html" ? "siswa" : "";
       if (!role || !manager) return;
       link.addEventListener("click", event => {
+        if (activeRole === "developer_admin" && !roleValues.includes(role)) {
+          event.preventDefault();
+          return;
+        }
         try {
           sessionStorage.setItem("absensi.activeRole.v1", role);
           sessionStorage.removeItem("absensi.previewClassId");
-          if (activeRole === "super_admin" || activeRole === "developer_admin") {
+          if (activeRole === "super_admin") {
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } else {
+            // Pengembang hanya masuk ke peran Guru/Siswa yang benar-benar
+            // tercatat di profil; tidak membuat sesi preview atau jabatan baru.
             sessionStorage.removeItem("absensi.previewMode");
             sessionStorage.removeItem("absensi.previewUserUid");
           }
@@ -351,11 +357,17 @@ if (sidebar) {
     // Dengan demikian tautan, label, ikon, dan hak tampil tidak berbeda antarbagian.
     const quickAccess = document.getElementById("managerQuickAccess");
     if (quickAccess && manager) {
-      // Dashboard Pengelola sudah memiliki 15 tombol statis yang disepakati
-      // (dua kolom). Jangan timpa HTML tersebut dengan daftar navigasi umum.
-      // Hanya siapkan sesi pratinjau pada dua tautan dashboard operasional.
+      // Pertahankan 15 tombol statis dan tata letak dua kolom.
+      // Pengembang hanya melihat dashboard operasional jika perannya tercatat.
       quickAccess.querySelectorAll('a[href*="dashboard-guru.html"],a[href*="dashboard-siswa.html"]')
-        .forEach(siapkanModeOperasional);
+        .forEach(link => {
+          const role = link.href.includes("dashboard-guru.html") ? "guru" : "siswa";
+          if (activeRole === "developer_admin" && !roleValues.includes(role)) {
+            link.remove();
+            return;
+          }
+          siapkanModeOperasional(link);
+        });
     }
 
     // Akses Cepat Dashboard Siswa untuk mode sementara Pengelola memakai
