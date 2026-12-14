@@ -249,8 +249,8 @@ if (sidebar) {
     const manager = activeRole === "developer_admin" || activeRole === "super_admin";
     let groups = [];
     const managerTestLinks = [
-      ["Dashboard Guru","dashboard-guru.html","fa-chalkboard-user"],
-      ["Dashboard Siswa","dashboard-siswa.html","fa-user-graduate"]
+      ["Dashboard Guru","dashboard-guru.html?mode=super_admin&role=guru","fa-chalkboard-user"],
+      ["Dashboard Siswa","dashboard-siswa.html?mode=super_admin&role=siswa","fa-user-graduate"]
     ].filter(() => manager);
     if (manager) groups = [
       ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html","admin-pengguna.html"].includes(item[1]))],
@@ -294,8 +294,13 @@ if (sidebar) {
       });
     };
     const makeLink = ([label,file,icon]) => {
-      const [targetFile,targetHash] = file.toLowerCase().split("#");
-      const active = currentFile === targetFile && (!targetHash || location.hash.toLowerCase() === "#" + targetHash);
+      let targetFile = "", targetHash = "";
+      try {
+        const targetUrl = new URL("./" + file, location.href);
+        targetFile = targetUrl.pathname.split("/").pop().toLowerCase();
+        targetHash = targetUrl.hash.toLowerCase();
+      } catch (_) {}
+      const active = currentFile === targetFile && (!targetHash || location.hash.toLowerCase() === targetHash);
       return '<a href="./' + file + '" class="nav-link' + (active ? ' active' : '') + '"' +
         (active ? ' aria-current="page"' : '') + '><i class="fa-solid ' + icon + '"></i><span>' + label + '</span></a>';
     };
@@ -357,70 +362,10 @@ if (sidebar) {
         .forEach(siapkanModeOperasional);
     }
 
-    // Akses Cepat Dashboard Siswa untuk mode sementara Pengelola memakai
-    // daftar groups yang sama dengan navigasi, termasuk tautan untuk kembali.
-    const studentQuickAccess = document.getElementById("studentQuickAccess");
-    if (validPreview && activeRole === "siswa" && studentQuickAccess) {
-      const roomCard = document.getElementById("roomQuickCard");
-      const classTabs = document.getElementById("managerClassTabs");
-      const classPicker = document.getElementById("classPickerCard");
-      const quickDescriptions = {
-        "dashboard-siswa.html":"Ringkasan informasi siswa dan kelas",
-        "ruang-kelas.html":"Pilih kelas aktif dan buka aktivitas kelas",
-        "absensi-saya.html":"Lihat catatan kehadiran",
-        "jadwal-pelajaran.html":"Lihat jadwal pelajaran",
-        "materi-pelajaran.html":"Akses materi pembelajaran",
-        "tugas-saya.html":"Lihat tugas yang diberikan",
-        "pengumpulan-tugas.html":"Lihat pengumpulan tugas",
-        "pengumuman-siswa.html":"Baca pengumuman kelas",
-        "anggota-kelas.html":"Lihat anggota kelas",
-        "riwayat-kehadiran.html":"Lihat riwayat kehadiran",
-        "dashboard-pengelola.html":"Kembali ke pengelolaan utama sekolah"
-      };
-      const quickGroups = groups.concat([
-        ["AKUN", [["Profil Saya", profilePage, "fa-user"]]]
-      ]);
-      studentQuickAccess.replaceChildren();
-      // Dua tab khusus ini harus tetap berada di Akses Cepat; jangan hilang
-      // saat daftar tautan Pengelola dirender ulang.
-      if (classTabs) studentQuickAccess.appendChild(classTabs);
-      if (classPicker) studentQuickAccess.appendChild(classPicker);
-
-      quickGroups.forEach(([heading, items]) => {
-        const headingElement = document.createElement("div");
-        headingElement.className = "quick-group-title";
-        headingElement.textContent = heading;
-        studentQuickAccess.appendChild(headingElement);
-
-        items.forEach(([label, file, icon]) => {
-          if (file === "dashboard-siswa.html") return;
-          if (file === "ruang-kelas.html" && roomCard) {
-            studentQuickAccess.appendChild(roomCard);
-            return;
-          }
-
-          const link = document.createElement("a");
-          link.href = "./" + file;
-          link.className = "quick-link";
-
-          const iconElement = document.createElement("i");
-          iconElement.className = "fa-solid " + icon;
-          iconElement.setAttribute("aria-hidden", "true");
-
-          const titleElement = document.createElement("strong");
-          titleElement.textContent = label;
-
-          const descriptionElement = document.createElement("span");
-          descriptionElement.textContent = quickDescriptions[file.split("#")[0]] || ("Buka halaman " + label);
-
-          link.append(iconElement, titleElement, descriptionElement);
-          if (file === "dashboard-pengelola.html") {
-            link.addEventListener("click", hapusModeSiswaPengelola);
-          }
-          studentQuickAccess.appendChild(link);
-        });
-      });
-    }
+    // Akses Cepat Siswa tidak dibangun ulang dari sidebar.
+    // dashboard-siswa.html sudah memiliki tab Pilih Kelas, Ruang Kelas,
+    // Pilih Peran, dan kartu navigasi lain. Mempertahankan DOM asli mencegah
+    // kontrol khusus tersebut terhapus saat navigasi sidebar dimuat.
 
     const name = profile.namaLengkap || profile["Nama lengkap "] || user.displayName || user.email || "Pengguna";
     const roles = normalisasiPeran(profile.peran);
