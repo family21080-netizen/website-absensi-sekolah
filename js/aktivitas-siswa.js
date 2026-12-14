@@ -127,8 +127,15 @@ async function renderPage(user,profile,idKelas,namaKelas){
    host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.judulFolder||"Folder Pengumpulan Tugas",x.deskripsiFolder||"",meta([safe(x.namaGuru||"Guru kelas"),safe(dateText(x.dibuatPada))]),urlSafe(x.linkFolder),"Buka Folder Google Drive","fa-brands fa-google-drive")).join("")+'</div>':empty("Belum Ada Folder Pengumpulan","Guru belum membagikan folder pengumpulan tugas untuk kelas ini.","fa-folder-open");return;
   }
   if(pageKey==="pengumuman"){
-   const data=await classDocs("pengumuman",idKelas);data.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
-   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>{const judul=pickValue(x,["judulPengumuman","Judul_pengumuman","judul"])||"Pengumuman";const isi=pickValue(x,["isiPengumuman","isi","deskripsi"])||"";const link=urlSafe(pickValue(x,["linkDrivePengumuman","linkPengumuman","linkDrive"]));return card(judul,isi,meta([safe(x.namaGuru||x.dibuatOleh||"Guru"),safe(dateText(x.dibuatPada)),safe(x.statusPengumuman||"Informasi")]),link,"Buka Lampiran","fa-brands fa-google-drive");}).join("")+'</div>':empty("Belum Ada Pengumuman","Guru belum mengirim pengumuman untuk kelas ini.","fa-bullhorn");return;
+   const data=await classDocs("pengumuman",idKelas);
+   const now=Date.now();
+   const tayang=data.filter(x=>{
+    const mulai=x.waktuPublikasi?timeValue(x.waktuPublikasi):0;
+    const akhir=x.waktuHapus?timeValue(x.waktuHapus):0;
+    return (!x.waktuPublikasi||mulai<=now)&&(!x.waktuHapus||akhir>now);
+   });
+   tayang.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
+   host.innerHTML=tayang.length?'<div class="record-list">'+tayang.map(x=>{const judul=pickValue(x,["judulPengumuman","Judul_pengumuman","judul"])||"Pengumuman";const isi=pickValue(x,["isiPengumuman","isi","deskripsi"])||"";const link=urlSafe(pickValue(x,["linkDrivePengumuman","linkPengumuman","linkDrive"]));return card(judul,isi,meta([safe(x.namaGuru||x.dibuatOleh||"Guru"),safe(dateText(x.dibuatPada)),safe(x.statusPengumuman||"Informasi")]),link,"Buka Lampiran","fa-brands fa-google-drive");}).join("")+'</div>':empty("Belum Ada Pengumuman","Belum ada pengumuman yang sedang tayang untuk kelas ini.","fa-bullhorn");return;
   }
   if(pageKey==="anggota"){
    const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));
