@@ -994,20 +994,21 @@
         if (routePreview) requestedRole = "guru";
         const previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         const previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
-        if (routePreview && adminUtama) {
+        if (routePreview && (adminUtama || pengembang)) {
           try {
             sessionStorage.setItem("absensi.activeRole.v1", "guru");
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
           } catch (_) {}
         }
-        // Pratinjau seluruh kelas hanya milik super_admin. Pengembang masuk
-        // sebagai Guru hanya jika peran Guru memang tercatat di profilnya.
-        const superAdminPreview = adminUtama && previewMode === "super_admin" && previewUid === user.uid;
+        // Dua jabatan tertinggi dapat meninjau seluruh kelas dalam mode Guru.
+        const superAdminPreview = (adminUtama || pengembang)
+          && previewMode === "super_admin" && previewUid === user.uid;
         const activeRole = adminUtama
           ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
           : pengembang
-            ? (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin")
+            ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole
+              : (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin"))
             : (peran.includes(requestedRole)
               ? requestedRole
               : (guruBiasa ? "guru" : (admin ? "admin" : "")));
