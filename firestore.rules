@@ -1337,7 +1337,8 @@ service cloud.firestore {
         || siswaAktifUntukKelas(resource.data.idKelas);
 
       // Guru hanya dapat membuat tugas di kelas yang ditugaskan.
-      allow create: if guruDitugaskanUntukKelas(request.resource.data.idKelas);
+      allow create: if pengelolaUtama()
+        || guruDitugaskanUntukKelas(request.resource.data.idKelas);
 
       // Guru hanya dapat mengubah tugas di kelas yang sama.
       allow update: if pengelolaUtama()
