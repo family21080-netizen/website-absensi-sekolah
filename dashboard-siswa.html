@@ -1624,7 +1624,7 @@
         if (routePreview) requestedRole = "siswa";
         let previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
         let previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
-        const akunPengelolaPreview = adminUtama || pengembang;
+        const akunPengelolaPreview = adminUtama;
         // Pulihkan mode preview jika akun pengelola memang memilih peran Siswa,
         // tetapi penanda sesi preview belum tersimpan lengkap pada browser.
         const previewDiminta = akunPengelolaPreview
@@ -1643,11 +1643,13 @@
         const superAdminPreview = akunPengelolaPreview
           && previewMode === "super_admin"
           && previewUid === user.uid;
-        const activeRole = (adminUtama || pengembang)
-          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : (adminUtama ? "super_admin" : "developer_admin"))
-          : (peran.includes(requestedRole)
-            ? requestedRole
-            : (siswaBiasa && !pengembang ? "siswa" : (pengembang ? "developer_admin" : "")));
+        const activeRole = adminUtama
+          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
+          : pengembang
+            ? (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin")
+            : (peran.includes(requestedRole)
+              ? requestedRole
+              : (siswaBiasa ? "siswa" : ""));
 
         if (akunAktif && ["admin","super_admin","developer_admin"].includes(activeRole)) {
           window.location.replace(activeRole === "admin" ? "./dashboard-admin.html" : "./dashboard-pengelola.html");
