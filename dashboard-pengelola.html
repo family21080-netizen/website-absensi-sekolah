@@ -340,7 +340,11 @@ import {
  collection,
  doc,
  getDoc,
- getDocs
+ getDocs,
+ query,
+ where,
+ Timestamp,
+ writeBatch
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const sidebar=document.getElementById("sidebar");
@@ -431,6 +435,33 @@ function showPendingRows(items){
  `).join("");
 }
 
+// Bersihkan pengumuman yang melewati waktuHapus ketika Pengelola membuka dashboard.
+ // Tidak memakai Cloud Scheduler karena proyek berjalan pada paket Firebase Spark.
+async function bersihkanPengumumanKedaluwarsa(){
+ try{
+  const expiredQuery=query(
+   collection(db,"pengumuman"),
+   where("waktuHapus","<=",Timestamp.now())
+  );
+  const snapshot=await getDocs(expiredQuery);
+  if(snapshot.empty)return 0;
+  let deleted=0;
+  for(let start=0;start<snapshot.docs.length;start+=400){
+   const chunk=snapshot.docs.slice(start,start+400);
+   const batch=writeBatch(db);
+   chunk.forEach(item=>batch.delete(item.ref));
+   await batch.commit();
+   deleted+=chunk.length;
+  }
+  if(deleted)showToast(deleted+" pengumuman kedaluwarsa dibersihkan.");
+  return deleted;
+ }catch(error){
+  console.warn("Pembersihan pengumuman kedaluwarsa tidak berhasil:",error);
+  // Kegagalan pembersihan tidak boleh menghentikan dashboard utama.
+  return 0;
+ }
+}
+
 async function loadDashboard(){
  if(!currentUser||!isAuthorized||loading)return;
  loading=true;
@@ -497,6 +528,7 @@ async function loadDashboard(){
   });
 
   showPendingRows(pending.slice(0,5));
+  await bersihkanPengumumanKedaluwarsa();
 
  }catch(error){
   console.error("Gagal memuat dashboard:",error);
