@@ -1646,7 +1646,8 @@
         const activeRole = adminUtama
           ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
           : pengembang
-            ? (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin")
+            ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole
+              : (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin"))
             : (peran.includes(requestedRole)
               ? requestedRole
               : (siswaBiasa ? "siswa" : ""));
