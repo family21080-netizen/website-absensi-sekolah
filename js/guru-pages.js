@@ -362,8 +362,11 @@ async function init(user){
     return;
   }
   if(!storedRoles.includes("guru")&&!superAdminGuruPreview)throw new Error("Akun ini tidak memiliki peran Guru yang sah.");
-  state.roles=["guru"];
-  state.profile={...state.profile,peran:["guru"]};
+  // Mode Guru untuk Pengelola adalah pratinjau operasional, bukan perubahan
+  // jabatan akun. Pertahankan peran asli agar cakupan kelas dan Firestore
+  // tetap mengikuti hak Pengelola; Guru biasa tetap dibatasi ke kelas tugasnya.
+  state.roles=superAdminGuruPreview?storedRoles:["guru"];
+  state.profile={...state.profile,peran:state.roles};
   const ref=collection(db,"sekolah","utama","kelas");
   let docs=[];
   if(manager()){
