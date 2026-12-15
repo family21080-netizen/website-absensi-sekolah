@@ -1196,6 +1196,9 @@
         });
         let tersimpan = "";
         try { tersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
+        if (!tersimpan && penggunaAktif?.uid) {
+          try { tersimpan = localStorage.getItem("absensi.managerSelectedClass." + penggunaAktif.uid) || ""; } catch (_) {}
+        }
         if (tersimpan && daftarKelas.some(item => item.id === tersimpan)) {
           select.value = tersimpan;
           terapkanKelasKeDashboard(tersimpan);
@@ -1228,6 +1231,7 @@
           sessionStorage.setItem("absensi.previewClassId",idKelas);
           sessionStorage.setItem("absensi.previewMode","super_admin");
           sessionStorage.setItem("absensi.previewUserUid",penggunaAktif.uid);
+          try { localStorage.setItem("absensi.managerSelectedClass." + penggunaAktif.uid,idKelas); } catch (_) {}
         } catch (_) {
           message.textContent = "Sesi browser tidak dapat disimpan. Izinkan penyimpanan situs lalu coba lagi.";
           return;
