@@ -386,6 +386,42 @@ function openOperationalDashboard(role,event){
   window.location.href=target+(isAllowedPreview?"?mode=super_admin&role="+encodeURIComponent(role):"");
 }
 
+// Bersihkan riwayat yang sudah melewati masa simpan 30 hari saat Dashboard Pengelola dibuka.
+async function bersihkanRiwayatKedaluwarsa(){
+ try{
+  const snapshot=await getDocs(collection(db,"riwayatAktivitas"));
+  const sekarang=Date.now();
+  const batasUmur=sekarang-(30*24*60*60*1000);
+  const keMillis=nilai=>{
+   if(nilai&&typeof nilai.toMillis==="function")return nilai.toMillis();
+   if(nilai instanceof Date)return nilai.getTime();
+   if(typeof nilai==="number"&&Number.isFinite(nilai))return nilai;
+   if(typeof nilai==="string"){const hasil=Date.parse(nilai);return Number.isFinite(hasil)?hasil:null;}
+   return null;
+  };
+  const kedaluwarsa=snapshot.docs.filter(d=>{
+   const data=d.data();
+   const waktuHapus=keMillis(data.hapusPada);
+   if(waktuHapus!==null)return waktuHapus<=sekarang;
+   const waktuBuat=keMillis(data.dibuatPada??data.waktu??data.timestamp);
+   return waktuBuat!==null&&waktuBuat<=batasUmur;
+  });
+  let jumlahTerhapus=0;
+  for(let awal=0;awal<kedaluwarsa.length;awal+=400){
+   const bagian=kedaluwarsa.slice(awal,awal+400);
+   const batch=writeBatch(db);
+   bagian.forEach(d=>batch.delete(d.ref));
+   await batch.commit();
+   jumlahTerhapus+=bagian.length;
+  }
+  if(jumlahTerhapus)console.info("Riwayat aktivitas kedaluwarsa dihapus:",jumlahTerhapus);
+  return jumlahTerhapus;
+ }catch(error){
+  console.warn("Pembersihan riwayat aktivitas kedaluwarsa dilewati:",error);
+  return 0;
+ }
+}
+
 function showToast(message){
  const toast=document.getElementById("toast");
  toast.textContent=message;
@@ -635,6 +671,7 @@ onAuthStateChanged(auth,async user=>{
   document.getElementById("roleLabel").textContent=roleNames[managerModeRole];
 
   isAuthorized=true;
+  await bersihkanRiwayatKedaluwarsa();
   await loadDashboard();
 
  }catch(error){
