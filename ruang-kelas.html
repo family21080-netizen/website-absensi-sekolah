@@ -1924,9 +1924,21 @@
           select.appendChild(option);
         });
 
-        message.textContent = classes.length
-          ? classes.length + " kelas tersedia."
-          : "Belum ada kelas.";
+        let kelasTersimpan = "";
+        try { kelasTersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
+        if (!kelasTersimpan) {
+          try { kelasTersimpan = localStorage.getItem("absensi.managerSelectedClass." + user.uid) || ""; } catch (_) {}
+        }
+        if (kelasTersimpan && classes.some(item => item.id === kelasTersimpan)) {
+          select.value = kelasTersimpan;
+          enter.disabled = false;
+          enter.style.opacity = "1";
+          message.textContent = "Kelas pilihan terakhir dipulihkan. Tekan Pilih untuk masuk.";
+        } else {
+          message.textContent = classes.length
+            ? classes.length + " kelas tersedia."
+            : "Belum ada kelas.";
+        }
         select.onchange = () => {
           enter.disabled = !select.value;
           enter.style.opacity = select.value ? "1" : ".55";
@@ -1945,6 +1957,7 @@
             sessionStorage.setItem("absensi.previewClassId", idKelas);
             sessionStorage.setItem("absensi.previewMode", "super_admin");
             sessionStorage.setItem("absensi.previewUserUid", user.uid);
+            try { localStorage.setItem("absensi.managerSelectedClass." + user.uid,idKelas); } catch (_) {}
           } catch (_) {
             enter.disabled = false;
             message.textContent = "Penyimpanan sesi tidak tersedia di browser ini.";
