@@ -287,10 +287,10 @@ onAuthStateChanged(auth,async user=>{
   if(!activeRole&&storedRoles.length===1)activeRole=storedRoles[0];
   const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
-  const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
+  const superAdminGuruPreview=storedRoles.some(r=>["developer_admin","super_admin"].includes(r))&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
   if(status!=="aktif")throw new Error("Akun belum aktif.");
   if(activeRole!=="guru"||(!storedRoles.includes("guru")&&!superAdminGuruPreview))throw new Error("Halaman ini hanya tersedia saat mode Guru aktif.");
-  roles=["guru"];
+  roles=superAdminGuruPreview?storedRoles:["guru"];
   $("accountInfo").textContent=profil.namaLengkap||profil["Nama lengkap "]||user.email||"Pengguna";
   await loadClasses();await loadMaterials();
  }catch(e){console.error(e);message("Akses tidak dapat dimuat: "+(e.code||e.message));$("kelas").innerHTML='<option value="">Akses tidak tersedia</option>';}
