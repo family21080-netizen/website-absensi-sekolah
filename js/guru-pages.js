@@ -410,8 +410,8 @@ async function init(user){
   let selectedRole="";try{selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
   const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
-  const superAdminGuruPreview=storedRoles.includes("super_admin")&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
-  const activeRole=storedRoles.includes(selectedRole)?selectedRole:(superAdminGuruPreview?"guru":(storedRoles.length===1?storedRoles[0]:""));
+  const managerGuruPreview=storedRoles.some(r=>["developer_admin","super_admin"].includes(r))&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
+  const activeRole=storedRoles.includes(selectedRole)?selectedRole:(managerGuruPreview?"guru":(storedRoles.length===1?storedRoles[0]:""));
   if(activeRole!=="guru"){
     if(activeRole==="admin")location.replace("./dashboard-admin.html");
     else if(activeRole==="super_admin"||activeRole==="developer_admin")location.replace("./dashboard-pengelola.html");
@@ -419,11 +419,11 @@ async function init(user){
     else throw new Error("Pilih mode Guru melalui Tukar Peran terlebih dahulu.");
     return;
   }
-  if(!storedRoles.includes("guru")&&!superAdminGuruPreview)throw new Error("Akun ini tidak memiliki peran Guru yang sah.");
+  if(!storedRoles.includes("guru")&&!managerGuruPreview)throw new Error("Akun ini tidak memiliki peran Guru yang sah.");
   // Mode Guru untuk Pengelola adalah pratinjau operasional, bukan perubahan
   // jabatan akun. Pertahankan peran asli agar cakupan kelas dan Firestore
   // tetap mengikuti hak Pengelola; Guru biasa tetap dibatasi ke kelas tugasnya.
-  state.roles=superAdminGuruPreview?storedRoles:["guru"];
+  state.roles=managerGuruPreview?storedRoles:["guru"];
   state.profile={...state.profile,peran:state.roles};
   const ref=collection(db,"sekolah","utama","kelas");
   let docs=[];
