@@ -84,7 +84,7 @@ async function saveRoles(){
  const checks=[...editor.querySelectorAll('input[type="checkbox"]')];
  let next=checks.filter(c=>c.checked).map(c=>c.value);
  for(const protectedRole of ["developer_admin"]){if(old.includes(protectedRole)&&!next.includes(protectedRole))next.push(protectedRole);}
- if(old.includes("super_admin")&&!next.includes("super_admin"))next.push("super_admin");
+ if(old.includes("super_admin")&&!next.includes("super_admin")&&!operatorRoles.includes("developer_admin"))next.push("super_admin");
  if(!operatorRoles.includes("developer_admin"))next=next.filter(r=>r!=="developer_admin"&&(!(!old.includes("super_admin")&&r==="super_admin")));
  if(!next.length){msg.textContent="Minimal satu peran harus dipertahankan.";return;}
  const elevatedTarget=next.includes("super_admin")||next.includes("developer_admin");
