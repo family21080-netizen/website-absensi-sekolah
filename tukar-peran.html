@@ -25,7 +25,7 @@ main{max-width:960px;margin:30px auto;padding:0 18px}
 </style>
 </head>
 <body>
-<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
+<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html" id="backManager"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
 <main>
 <section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
 <div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
@@ -36,6 +36,9 @@ import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 const grid=document.getElementById("roleGrid");
+document.getElementById("backManager")?.addEventListener("click",()=>{
+ try{["absensi.activeRole.v1","absensi.previewMode","absensi.previewUserUid","absensi.previewClassId"].forEach(key=>sessionStorage.removeItem(key));}catch(_){}
+});
 const routes={developer_admin:"./dashboard-pengelola.html",super_admin:"./dashboard-pengelola.html",admin:"./dashboard-admin.html",guru:"./dashboard-guru.html",siswa:"./dashboard-siswa.html"};
 const labels={developer_admin:["Pengembang","fa-code","Akses pemeliharaan sistem"],super_admin:["Pengelola Utama","fa-user-shield","Pengelolaan sekolah"],admin:["Admin","fa-user-gear","Administrasi sekolah"],guru:["Guru","fa-chalkboard-user","Ruang dan aktivitas kelas"],siswa:["Siswa","fa-user-graduate","Kelas dan pembelajaran"]};
 onAuthStateChanged(auth,async user=>{
