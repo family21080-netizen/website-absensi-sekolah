@@ -944,6 +944,8 @@
               </a>
             </div>
 
+            <a href="./dashboard-pengelola.html" class="quick-link hidden" id="managerBackLink"><i class="fa-solid fa-arrow-left"></i><strong>Kembali ke Dashboard Pengelola</strong><span>Kembali ke panel Pengelola Utama.</span></a>
+
             <a href="./tukar-peran.html" class="quick-link" id="quickRoleSwitch">
               <i class="fa-solid fa-repeat"></i>
               <strong>Pilih Peran</strong>
@@ -1643,6 +1645,17 @@
         const superAdminPreview = akunPengelolaPreview
           && previewMode === "super_admin"
           && previewUid === user.uid;
+        const managerBackLink = document.getElementById("managerBackLink");
+        if (managerBackLink) {
+          managerBackLink.classList.toggle("hidden", !superAdminPreview);
+          managerBackLink.addEventListener("click", event => {
+            event.preventDefault();
+            try {
+              ["absensi.activeRole.v1","absensi.previewMode","absensi.previewUserUid","absensi.previewClassId"].forEach(key => sessionStorage.removeItem(key));
+            } catch (_) {}
+            window.location.href = "./dashboard-pengelola.html";
+          }, { once: true });
+        }
         const activeRole = adminUtama
           ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
           : pengembang
