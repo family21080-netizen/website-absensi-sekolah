@@ -619,6 +619,7 @@
           </div>
 
           <div class="quick-links">
+            <a href="./dashboard-pengelola.html" class="quick-link" id="managerBackLink" style="display:none"><i class="fa-solid fa-arrow-left"></i><strong>Kembali ke Dashboard Pengelola</strong><span>Kembali ke panel Pengelola Utama.</span></a>
             <a href="./ruang-kelas-guru.html" class="quick-link">
               <i class="fa-solid fa-door-open"></i>
               <strong>Ruang Kelas</strong>
@@ -1004,6 +1005,8 @@
         // Dua jabatan tertinggi dapat meninjau seluruh kelas dalam mode Guru.
         const superAdminPreview = (adminUtama || pengembang)
           && previewMode === "super_admin" && previewUid === user.uid;
+        const managerBackLink = document.getElementById("managerBackLink");
+        if (managerBackLink) managerBackLink.style.display = superAdminPreview ? "block" : "none";
         const activeRole = adminUtama
           ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
           : pengembang
