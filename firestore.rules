@@ -1617,7 +1617,7 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas == 'pengaturan_sekolah_diubah'
-              && punyaPeran(['admin'])
+              && (punyaPeran(['admin']) || pengelolaUtama())
             )
             || (
               request.resource.data.jenisAktivitas in [
