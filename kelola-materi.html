@@ -164,6 +164,7 @@ const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 let userAktif=null, profil=null, roles=[], kelasList=[];
 const manager=()=>roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
+const pengelolaUtama=()=>roles.some(r=>["developer_admin","super_admin"].includes(r));
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function message(text,type="error"){const el=$("notice");el.textContent=text;el.className="notice show "+type;}
 function clearMessage(){$("notice").className="notice";$("notice").textContent="";}
@@ -203,7 +204,7 @@ async function loadClasses(){
   ]);docs=[...a.docs,...b.docs];
  }
  const map=new Map();docs.forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
- kelasList=[...map.values()].filter(k=>String(k.statusKelas||"").trim().toLowerCase()==="aktif"&&(manager()||k.guruPengampu===userAktif.uid||k.dibuatOleh===userAktif.uid));
+ kelasList=[...map.values()].filter(k=>(pengelolaUtama()||String(k.statusKelas||"").trim().toLowerCase()==="aktif")&&(manager()||k.guruPengampu===userAktif.uid||k.dibuatOleh===userAktif.uid));
  $("kelas").innerHTML='<option value="">Pilih kelas</option>'+kelasList.map(k=>'<option value="'+safe(k.id)+'">'+safe(k.namaKelas||k.id)+'</option>').join("");
  if(!kelasList.length)$("kelas").innerHTML='<option value="">Belum ada kelas aktif</option>';
 }
@@ -284,13 +285,16 @@ onAuthStateChanged(auth,async user=>{
   const storedRoles=Array.isArray(profil.peran)?profil.peran:[];
   const status=String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase();
   let activeRole="";try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
-  if(!activeRole&&storedRoles.length===1)activeRole=storedRoles[0];
+  if(!activeRole){if(storedRoles.length===1)activeRole=storedRoles[0];else if(storedRoles.includes("developer_admin"))activeRole="developer_admin";else if(storedRoles.includes("super_admin"))activeRole="super_admin";}
   const previewMode=(()=>{try{return sessionStorage.getItem("absensi.previewMode")||"";}catch(_){return "";}})();
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
-  const superAdminGuruPreview=storedRoles.some(r=>["developer_admin","super_admin"].includes(r))&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
+  const topManager=storedRoles.some(r=>["developer_admin","super_admin"].includes(r));
+  const superAdminGuruPreview=topManager&&previewMode==="super_admin"&&previewUid===user.uid&&activeRole==="guru";
+  const directManagerAccess=["admin","developer_admin","super_admin"].includes(activeRole)&&storedRoles.includes(activeRole);
+  const directGuruAccess=activeRole==="guru"&&storedRoles.includes("guru");
   if(status!=="aktif")throw new Error("Akun belum aktif.");
-  if(activeRole!=="guru"||(!storedRoles.includes("guru")&&!superAdminGuruPreview))throw new Error("Halaman ini hanya tersedia saat mode Guru aktif.");
-  roles=superAdminGuruPreview?storedRoles:["guru"];
+  if(!directManagerAccess&&!directGuruAccess&&!superAdminGuruPreview)throw new Error("Halaman ini hanya tersedia untuk Guru, Admin, atau Pengelola Utama.");
+  roles=(directManagerAccess||superAdminGuruPreview)?storedRoles:["guru"];
   $("accountInfo").textContent=profil.namaLengkap||profil["Nama lengkap "]||user.email||"Pengguna";
   await loadClasses();await loadMaterials();
  }catch(e){console.error(e);message("Akses tidak dapat dimuat: "+(e.code||e.message));$("kelas").innerHTML='<option value="">Akses tidak tersedia</option>';}
