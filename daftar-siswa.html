@@ -720,6 +720,10 @@ async function submitRegistration(event) {
         throw new Error("Kapasitas kelas tidak valid.");
       }
 
+      if (!Number.isInteger(currentFilled) || currentFilled < 0) {
+        throw new Error("Jumlah siswa terisi pada kelas tidak valid. Hubungi Pengelola sebelum mendaftar.");
+      }
+
       if (currentFilled >= currentCapacity) {
         throw new Error("Kapasitas kelas sudah penuh.");
       }
