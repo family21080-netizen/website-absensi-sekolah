@@ -35,6 +35,10 @@ function loadGoogleIdentity() {
  // Dengan begitu, permintaan token saat tombol Drive ditekan tidak perlu
  // menunggu unduhan skrip eksternal terlebih dahulu.
 export function prepareDriveConnection() {
+  // Jangan memuat skrip Google jika OAuth Client ID belum dikonfigurasi.
+  if (!GOOGLE_OAUTH_CLIENT_ID || GOOGLE_OAUTH_CLIENT_ID.includes("ISI_CLIENT_ID")) {
+    return Promise.resolve(false);
+  }
   return loadGoogleIdentity();
 }
 
