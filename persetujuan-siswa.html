@@ -990,6 +990,9 @@
 
         const classData = classSnap.data();
         const terisi = Number(classData.jumlahTerisi || 0);
+        if (!Number.isInteger(terisi) || terisi < 1) {
+          throw new Error("Jumlah siswa terisi tidak konsisten. Periksa data kelas sebelum menolak pengajuan.");
+        }
 
         // Penolakan hanya boleh dilanjutkan jika kunci nomor benar-benar
         // ada dan cocok. Ini mencegah jumlah terisi berkurang sementara
@@ -1023,7 +1026,7 @@
         });
 
         transaction.update(classRef, {
-          jumlahTerisi: Math.max(0, terisi - 1),
+          jumlahTerisi: terisi - 1,
           ultimaOperasiSiswa: {
             uid: item.id,
             jenis: "penolakan",
