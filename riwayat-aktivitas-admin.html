@@ -1623,22 +1623,22 @@ function positionRecordMenu(menu) {
       if(!body) return;
       try {
         const snap=await getDocs(collection(db,"riwayatAktivitas"));
-        const sekarang=Date.now();
+        // Cocokkan tipe dan urutan fallback dengan fungsi riwayatSudahKedaluwarsa di Firestore Rules.
+        const sekarang=Date.now()-(5*60*1000);
         const batasUmur=sekarang-(30*24*60*60*1000);
-        const keMillis=(nilai)=>{
-          if(nilai && typeof nilai.toMillis==="function") return nilai.toMillis();
-          if(nilai instanceof Date) return nilai.getTime();
-          if(typeof nilai==="number" && Number.isFinite(nilai)) return nilai;
-          const hasil=Date.parse(nilai);
-          return Number.isFinite(hasil)?hasil:null;
-        };
-        // Dokumen baru memakai hapusPada; dokumen lama diperiksa dari tanggal pembuatannya.
+        const timestampMillis=nilai=>nilai&&typeof nilai.toMillis==="function"?nilai.toMillis():null;
         const kedaluwarsa=snap.docs.filter(d=>{
           const data=d.data();
-          const waktuHapus=keMillis(data.hapusPada);
+          const waktuHapus=timestampMillis(data.hapusPada);
           if(waktuHapus!==null) return waktuHapus<=sekarang;
-          const waktuBuat=keMillis(data.dibuatPada||data.waktu||data.timestamp);
-          return waktuBuat!==null && waktuBuat<=batasUmur;
+          const waktuBuat=timestampMillis(data.dibuatPada);
+          if(waktuBuat!==null) return waktuBuat<=batasUmur;
+          if(data.dibuatPada!==undefined&&data.dibuatPada!==null) return false;
+          const waktuLama=timestampMillis(data.waktu);
+          if(waktuLama!==null) return waktuLama<=batasUmur;
+          if(data.waktu!==undefined&&data.waktu!==null) return false;
+          const timestampLama=timestampMillis(data.timestamp);
+          return timestampLama!==null&&timestampLama<=batasUmur;
         });
         const berhasilDihapus=new Set();
         for(let awal=0;awal<kedaluwarsa.length;awal+=400){
