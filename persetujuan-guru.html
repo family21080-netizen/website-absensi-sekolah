@@ -1219,6 +1219,12 @@
   async function approveApplication(id) {
     if (!currentUser) return;
 
+    const item = findApplication(id);
+    if (!item) {
+      showToast("Data pengajuan tidak ditemukan. Muat ulang daftar terlebih dahulu.");
+      return;
+    }
+
     const confirmed = confirm(
       "Setujui pengajuan ini? Akun akan dibuat sebagai Guru aktif."
     );
