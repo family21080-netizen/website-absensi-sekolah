@@ -187,7 +187,8 @@
           previewUid = sessionStorage.getItem("absensi.previewUserUid") || "";
         } catch (_) {}
 
-        const previewValid = peran.includes("super_admin")
+        const pengelolaUtama = peran.includes("super_admin") || peran.includes("developer_admin");
+        const previewValid = pengelolaUtama
           && previewMode === "super_admin"
           && previewUid === user.uid
           && ["guru", "siswa"].includes(requestedRole);
@@ -200,7 +201,7 @@
             sessionStorage.removeItem("absensi.previewClassId");
           } catch (_) {}
         }
-        const perluPreviewPengelola = peran.includes("super_admin")
+        const perluPreviewPengelola = pengelolaUtama
           && ["guru", "siswa"].includes(requestedRole);
         if (requestedRole
             && ((!peran.includes(requestedRole) && !previewValid)
