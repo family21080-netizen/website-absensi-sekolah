@@ -318,6 +318,7 @@ document.addEventListener("click",e=>{
 const requestedTab=new URLSearchParams(window.location.search).get("tab");
 if(["ringkasan","materi","tugas","pengumpulan","jadwal","pengumuman","anggota","status"].includes(requestedTab))state.tab=requestedTab;
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
+const pengelolaUtama=()=>state.roles.some(r=>["developer_admin","super_admin"].includes(r));
 const isTeacher=()=>state.roles.includes("guru");
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const show=(msg,type="info")=>{const el=$("toast");el.textContent=msg;el.style.background=type==="error"?"#8d3030":type==="success"?"#176b56":"#233a5b";el.classList.add("show");clearTimeout(show.timer);show.timer=setTimeout(()=>el.classList.remove("show"),4200);};
@@ -641,7 +642,7 @@ async function loadClasses(){
   [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
  }
  const map=new Map(docs.map(x=>[x.id,x]));
- state.classes=[...map.values()].filter(c=>String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
+ state.classes=[...map.values()].filter(c=>pengelolaUtama()||String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
  const select=$("classSelect");
  select.disabled=false;
  select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
