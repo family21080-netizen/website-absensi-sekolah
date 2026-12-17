@@ -1574,7 +1574,7 @@ service cloud.firestore {
           && (
             (
               request.resource.data.jenisAktivitas in ['siswa_disetujui', 'siswa_ditolak']
-              && punyaPeran(['admin'])
+              && petugasSiswa()
             )
             || (
               request.resource.data.jenisAktivitas == 'siswa_mendaftar_kelas'
