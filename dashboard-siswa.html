@@ -1201,6 +1201,16 @@
         }
         if (tersimpan && daftarKelas.some(item => item.id === tersimpan)) {
           select.value = tersimpan;
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1","siswa");
+            sessionStorage.setItem("absensi.previewClassId",tersimpan);
+            sessionStorage.setItem("absensi.previewMode","super_admin");
+            sessionStorage.setItem("absensi.previewUserUid",penggunaAktif.uid);
+          } catch (_) {
+            message.textContent = "Pilihan kelas ditemukan, tetapi sesi browser tidak dapat dipulihkan. Izinkan penyimpanan situs lalu pilih kelas kembali.";
+            select.value = "";
+            return;
+          }
           terapkanKelasKeDashboard(tersimpan);
           message.textContent = "Kelas tersimpan sudah diterapkan. Kamu dapat mengganti kelas atau membuka tab Ruang Kelas.";
         } else {
