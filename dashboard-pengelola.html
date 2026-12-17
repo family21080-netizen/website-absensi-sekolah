@@ -390,29 +390,34 @@ function openOperationalDashboard(role,event){
 async function bersihkanRiwayatKedaluwarsa(){
  try{
   const snapshot=await getDocs(collection(db,"riwayatAktivitas"));
-  const sekarang=Date.now();
+  // Sedikit toleransi waktu mencegah jam perangkat yang maju mengajukan hapus terlalu awal.
+  const sekarang=Date.now()-(5*60*1000);
   const batasUmur=sekarang-(30*24*60*60*1000);
-  const keMillis=nilai=>{
-   if(nilai&&typeof nilai.toMillis==="function")return nilai.toMillis();
-   if(nilai instanceof Date)return nilai.getTime();
-   if(typeof nilai==="number"&&Number.isFinite(nilai))return nilai;
-   if(typeof nilai==="string"){const hasil=Date.parse(nilai);return Number.isFinite(hasil)?hasil:null;}
-   return null;
-  };
+  const timestampMillis=nilai=>nilai&&typeof nilai.toMillis==="function"?nilai.toMillis():null;
   const kedaluwarsa=snapshot.docs.filter(d=>{
    const data=d.data();
-   const waktuHapus=keMillis(data.hapusPada);
+   const waktuHapus=timestampMillis(data.hapusPada);
    if(waktuHapus!==null)return waktuHapus<=sekarang;
-   const waktuBuat=keMillis(data.dibuatPada??data.waktu??data.timestamp);
-   return waktuBuat!==null&&waktuBuat<=batasUmur;
+   const waktuBuat=timestampMillis(data.dibuatPada);
+   if(waktuBuat!==null)return waktuBuat<=batasUmur;
+   if(data.dibuatPada!==undefined&&data.dibuatPada!==null)return false;
+   const waktuLama=timestampMillis(data.waktu);
+   if(waktuLama!==null)return waktuLama<=batasUmur;
+   if(data.waktu!==undefined&&data.waktu!==null)return false;
+   const timestampLama=timestampMillis(data.timestamp);
+   return timestampLama!==null&&timestampLama<=batasUmur;
   });
   let jumlahTerhapus=0;
   for(let awal=0;awal<kedaluwarsa.length;awal+=400){
    const bagian=kedaluwarsa.slice(awal,awal+400);
    const batch=writeBatch(db);
    bagian.forEach(d=>batch.delete(d.ref));
-   await batch.commit();
-   jumlahTerhapus+=bagian.length;
+   try{
+    await batch.commit();
+    jumlahTerhapus+=bagian.length;
+   }catch(gagalHapus){
+    console.warn("Pembersihan sebagian riwayat kedaluwarsa gagal:",gagalHapus);
+   }
   }
   if(jumlahTerhapus)console.info("Riwayat aktivitas kedaluwarsa dihapus:",jumlahTerhapus);
   return jumlahTerhapus;
