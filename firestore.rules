@@ -1489,7 +1489,7 @@ service cloud.firestore {
         )
         || (
           // Catatan pembuatan kelas oleh Admin atau Guru.
-          (punyaPeran(['admin']) || punyaPeran(['guru']))
+          (pengelolaUtama() || punyaPeran(['admin']) || punyaPeran(['guru']))
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
             'namaPelaku', 'targetNama', 'idKelas', 'keterangan', 'dibuatPada', 'hapusPada'
@@ -1517,7 +1517,7 @@ service cloud.firestore {
           ).data.dibuatOleh == request.auth.uid
           && (
             (
-              punyaPeran(['admin'])
+              (punyaPeran(['admin']) || pengelolaUtama())
               && get(
                 /databases/$(database)/documents/sekolah/utama/kelas/$(request.resource.data.idKelas)
               ).data.guruPengampu == null
@@ -1598,7 +1598,7 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas == 'guru_ditugaskan_ke_kelas'
-              && punyaPeran(['admin'])
+              && pengelolaUtama()
               && exists(kelasPath(request.resource.data.idKelas))
               && (
                 request.resource.data.statusBaru == 'tidak_ditugaskan'
