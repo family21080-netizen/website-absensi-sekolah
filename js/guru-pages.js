@@ -28,6 +28,7 @@ document.addEventListener("click",e=>{
   });
 });
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
+const pengelolaUtama = () => state.roles.some(r => ["developer_admin","super_admin"].includes(r));
 async function auditActivity(type,action,targetName,detail="",targetUid="",status=""){
  return await catatAktivitas(db,state.user,{jenisAktivitas:type,aktivitas:action,namaPelaku:state.profile?.namaLengkap||state.user?.displayName||state.user?.email||"Guru",targetNama:targetName,targetUid,idKelas:state.classId,keterangan:detail,statusBaru:status});
 }
@@ -437,7 +438,7 @@ async function init(user){
     docs=[...a.docs,...b.docs].map(d=>({id:d.id,...d.data()}));
   }
   const map=new Map(docs.map(c=>[c.id,c]));
-  state.classes=[...map.values()].filter(c=>String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
+  state.classes=[...map.values()].filter(c=>pengelolaUtama()||String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
   $("account").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
   $("classSelect").innerHTML=state.classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.namaKelas||c.id)+'</option>').join("")||'<option value="">Tidak ada kelas</option>';
   $("classSelect").disabled=!state.classes.length;
