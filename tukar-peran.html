@@ -25,7 +25,7 @@ main{max-width:960px;margin:30px auto;padding:0 18px}
 </style>
 </head>
 <body>
-<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html" id="backManager"><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
+<header><strong><i class="fa-solid fa-school"></i> Absensi Sekolah</strong><a href="./dashboard-pengelola.html" id="backManager" hidden><i class="fa-solid fa-arrow-left"></i> Dashboard Pengelola</a></header>
 <main>
 <section class="intro"><h1>Tukar Peran</h1><p>Pilih mode kerja yang tersedia pada akun. Pergantian ini hanya mengubah halaman yang dibuka; jabatan asli tetap tersimpan di Firestore.</p></section>
 <div id="roleGrid" class="grid"><div class="state">Memeriksa akun dan daftar peran...</div></div>
@@ -51,6 +51,8 @@ onAuthStateChanged(auth,async user=>{
   const isSuperAdmin=roles.includes("super_admin");
   const isDeveloper=roles.includes("developer_admin");
   const isTopManager=isSuperAdmin||isDeveloper;
+   const backManager=document.getElementById("backManager");
+   if(backManager)backManager.hidden=!isTopManager;
   // Hanya dua jabatan tertinggi yang boleh memakai mode operasional sementara.
   const choices=[...new Set([
    ...roles.filter(role=>routes[role]&&labels[role]&&!(isTopManager&&role==="admin")),
