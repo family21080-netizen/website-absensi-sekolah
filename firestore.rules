@@ -1594,7 +1594,7 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas in ['guru_disetujui', 'guru_ditolak', 'undangan_guru_dibuat']
-              && punyaPeran(['admin'])
+              && pengelolaUtama()
             )
             || (
               request.resource.data.jenisAktivitas == 'guru_ditugaskan_ke_kelas'
