@@ -1,7 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { initRecordMenus } from "./record-menu.js";
 import { getProfilSesi } from "./session-akun.js";
-import { catatAktivitas } from "./activity-log.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -29,9 +28,6 @@ document.addEventListener("click",e=>{
 });
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
 const pengelolaUtama = () => state.roles.some(r => ["developer_admin","super_admin"].includes(r));
-async function auditActivity(type,action,targetName,detail="",targetUid="",status=""){
- return await catatAktivitas(db,state.user,{jenisAktivitas:type,aktivitas:action,namaPelaku:state.profile?.namaLengkap||state.user?.displayName||state.user?.email||"Guru",targetNama:targetName,targetUid,idKelas:state.classId,keterangan:detail,statusBaru:status});
-}
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const asDate = v => {
   if (v?.toDate) return v.toDate();
@@ -99,8 +95,7 @@ async function saveAttendance(member,status,reason=""){
   const newRef=doc(db,"absensi",attendanceId(member.uid));
   await setDoc(newRef,{...data,dibuatPada:serverTimestamp()});
  }
- const audit=await auditActivity(existing?"absensi_diubah":"absensi_dicatat",existing?"Mengubah absensi":"Mencatat absensi",data.namaSiswa,"Status "+(previousStatus||"belum ada")+" → "+status,member.uid,status);
- message(audit.ok?"Absensi "+data.namaSiswa+" disimpan: "+status+" dan dicatat di riwayat.":"Absensi tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),!audit.ok);
+ message("Absensi "+data.namaSiswa+" berhasil disimpan: "+status+".");
  await render();
 }
 async function changeMemberStatus(member,status){
@@ -111,8 +106,7 @@ async function changeMemberStatus(member,status){
  batch.update(doc(db,"anggotaKelas",member.memberId),{statusKeanggotaan:status});
  if(member.profileId)batch.update(doc(db,"profilAnggotaKelas",member.profileId),{statusKeanggotaan:status});
  await batch.commit();
- const audit=await auditActivity("anggota_status_diubah","Mengubah status anggota",member.namaLengkap||member.namaSiswa||"Siswa","Status keanggotaan diubah menjadi "+status,member.uid,status);
- message(audit.ok?"Status siswa berhasil diperbarui dan dicatat di riwayat.":"Status berubah, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),!audit.ok);
+ message("Status keanggotaan siswa berhasil diperbarui.");
  await render();
 }
 
@@ -159,8 +153,7 @@ async function reviewLeaveRequest(req,status){
   }
  }
  await batch.commit();
- const audit=await auditActivity("permohonan_izin_ditinjau",status==="disetujui"?"Menyetujui permohonan izin":"Menolak permohonan izin",req.namaSiswa||"Siswa","Tanggal: "+req.tanggalIzin+"; jenis: "+req.jenisIzin+"; keputusan: "+status,req.uidSiswa||"",status);
- message(audit.ok?(status==="disetujui"?"Permohonan disetujui dan dicatat pada absensi serta riwayat.":"Permohonan izin ditolak dan dicatat di riwayat."):"Permohonan diproses, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),!audit.ok);
+ message(status==="disetujui"?"Permohonan disetujui dan dicatat pada absensi.":"Permohonan izin ditolak.");
  await render();
 }
 function renderLeaveRequests(requests){
@@ -341,9 +334,7 @@ async function renderStandaloneFeature(){
   if(page==="jadwal"&&v.end<=v.start){message("Jam selesai harus setelah jam mulai.",true);b.disabled=false;return;}
   try{
    await cfg.save(v);
-   const auditTypes={materi:"materi_dibuat",tugas:"tugas_dibuat",pengumpulan:"folder_pengumpulan_dibuat",jadwal:"jadwal_dibuat",pengumuman:"pengumuman_dibuat"};
-   const audit=await auditActivity(auditTypes[page]||"materi_dibuat","Menyimpan "+cfg.title,v.title||cfg.title,"Data baru ditambahkan ke kelas "+(c.namaKelas||c.id)+".");
-   message(audit.ok?"Data berhasil disimpan dan dicatat di riwayat.":"Data tersimpan, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),!audit.ok);
+   message("Data berhasil disimpan.");
    $("featureForm").reset();if(page==="pengumuman")$("fStart").value=localInputDate();await list();}
   catch(err){console.error(err);message("Gagal menyimpan: "+(err.code||err.message),true);}finally{b.disabled=false;}
  });
@@ -357,10 +348,7 @@ async function renderStandaloneFeature(){
    if(!b.dataset.id||!confirm(page==="jadwal"?"Hapus jadwal pelajaran ini dari Firestore?":"Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
    b.disabled=true;
    try{const ref=doc(db,cfg.collection,b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang dipilih.");await deleteDoc(ref);
-   const deleteTypes={materi:"materi_dihapus",tugas:"tugas_dihapus",pengumpulan:"folder_pengumpulan_dihapus",jadwal:"jadwal_dihapus",pengumuman:"pengumuman_dihapus"};
-   const title=snap.data().judulMateri||snap.data().judulTugas||snap.data().judulFolder||snap.data().namaMataPelajaran||snap.data().Judul_pengumuman||"Data";
-   const audit=await auditActivity(deleteTypes[page]||"materi_dihapus","Menghapus "+cfg.title,title,"Data dihapus dari Firestore.");
-   message(audit.ok?(page==="jadwal"?"Jadwal berhasil dihapus dari Firestore dan dicatat di riwayat.":"Catatan dihapus dari Firestore dan dicatat di riwayat. File Google Drive tetap ada."):"Data terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),!audit.ok);
+   message(page==="jadwal"?"Jadwal berhasil dihapus dari Firestore.":"Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.");
    await list();}
    catch(err){message("Gagal menghapus: "+(err.code||err.message),true);b.disabled=false;}
   }
