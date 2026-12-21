@@ -1745,6 +1745,11 @@ service cloud.firestore {
     // ==========================================
 
     match /riwayatAktivitasGuru/{id} {
+      function riwayatGuruKedaluwarsa() {
+        return resource.data.hapusPada is timestamp
+          && resource.data.hapusPada <= request.time;
+      }
+
       // Guru hanya membaca catatan aktivitas miliknya sendiri.
       // Pengelola tetap dapat melakukan audit lintas akun.
       allow read: if pengelolaUtama()
@@ -1774,8 +1779,12 @@ service cloud.firestore {
           && request.resource.data.hapusPada is timestamp
         );
 
-      // Riwayat bersifat append-only.
-      allow update, delete: if false;
+      // Hanya catatan kedaluwarsa yang boleh dibersihkan otomatis.
+      allow delete: if riwayatGuruKedaluwarsa()
+        && (pengelolaUtama()
+          || (punyaPeran(['guru'])
+            && resource.data.pelakuUid == request.auth.uid));
+      allow update: if false;
     }
 
     // ==========================================
