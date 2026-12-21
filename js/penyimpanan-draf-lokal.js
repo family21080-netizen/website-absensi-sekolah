@@ -3,15 +3,13 @@ import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 const PREFIX = "absensi:draf-lokal:v1:";
-const restored = new WeakSet();
 let activeUser = auth.currentUser?.uid || "guest";
 let ready = false;
+let started = false;
+let observer = null;
 
-function halamanKey() {
-  return location.pathname.replace(/\/+$/, "") || "/";
-}
 function storageKey() {
-  return PREFIX + encodeURIComponent(activeUser) + ":" + encodeURIComponent(halamanKey());
+  return PREFIX + encodeURIComponent(activeUser) + ":" + encodeURIComponent(location.pathname);
 }
 function layakDisimpan(el) {
   if (!(el instanceof HTMLElement) || el.matches("[data-no-local-draft]")) return false;
@@ -19,29 +17,36 @@ function layakDisimpan(el) {
   if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return false;
   if (el.disabled || el.readOnly) return false;
   if (el instanceof HTMLInputElement && ["password","file","hidden","submit","button","reset","image"].includes(el.type)) return false;
-  if (el.autocomplete === "current-password" || el.autocomplete === "new-password" || el.autocomplete === "one-time-code") return false;
+  if (["current-password","new-password","one-time-code"].includes(el.autocomplete)) return false;
   if (el.closest("[data-no-local-draft], [data-sensitive-form]")) return false;
   return true;
 }
 function identitas(el) {
+  if (el instanceof HTMLInputElement && el.type === "radio" && el.name) {
+    const form = el.closest("form");
+    return "radio:" + (form ? [...document.forms].indexOf(form) : "page") + ":" + el.name;
+  }
   if (el.dataset.localDraftKey) return "custom:" + el.dataset.localDraftKey;
   if (el.id) return "id:" + el.id;
   const form = el.closest("form");
-  const scope = form ? "form:" + ([...document.forms].indexOf(form)) : "page";
+  const scope = form ? "form:" + [...document.forms].indexOf(form) : "page";
   const fields = [...(form || document).querySelectorAll("input,textarea,select,[contenteditable=true]")].filter(layakDisimpan);
-  const index = fields.indexOf(el);
   const name = el.getAttribute("name");
   if (name) {
     const same = fields.filter(x => x.getAttribute("name") === name);
     return scope + ":name:" + name + (same.length > 1 ? ":" + same.indexOf(el) : "");
   }
-  return scope + ":field:" + index;
+  return scope + ":field:" + fields.indexOf(el);
 }
-function ambilNilai(el) {
-  if (el instanceof HTMLInputElement && el.type === "checkbox") return { kind:"checked", value:el.checked };
-  if (el instanceof HTMLInputElement && el.type === "radio") return { kind:"checked", value:el.checked };
-  if (el.isContentEditable) return { kind:"text", value:el.innerHTML };
-  return { kind:"value", value:el.value };
+function nilai(el) {
+  if (el instanceof HTMLInputElement && el.type === "checkbox") return {kind:"checked",value:el.checked};
+  if (el instanceof HTMLInputElement && el.type === "radio") {
+    const form = el.closest("form");
+    const group = [...(form || document).querySelectorAll('input[type="radio"]')].filter(x => x.name === el.name);
+    return {kind:"radio",value:group.find(x => x.checked)?.value ?? null};
+  }
+  if (el.isContentEditable) return {kind:"text",value:el.innerHTML};
+  return {kind:"value",value:el.value};
 }
 function baca() {
   try { return JSON.parse(localStorage.getItem(storageKey()) || "{}"); }
@@ -51,7 +56,7 @@ function simpan(el) {
   if (!ready || !layakDisimpan(el)) return;
   try {
     const data = baca();
-    data[identitas(el)] = ambilNilai(el);
+    data[identitas(el)] = nilai(el);
     localStorage.setItem(storageKey(), JSON.stringify(data));
   } catch (error) {
     console.warn("Draf lokal tidak dapat disimpan:", error);
@@ -63,17 +68,13 @@ function pulihkan(root = document) {
   if (root.querySelectorAll) fields.push(...root.querySelectorAll("input,textarea,select,[contenteditable=true]"));
   const data = baca();
   fields.forEach(el => {
-    if (restored.has(el) || !layakDisimpan(el)) return;
-    restored.add(el);
-    const item = data[identitas(el)];
+    if (!layakDisimpan(el)) return;
+    const key = identitas(el);
+    const item = data[key];
     if (!item) return;
-    if (item.kind === "checked" && (el.type === "checkbox" || el.type === "radio")) {
-      if (el.type === "radio" && item.value && el.value !== data[identitas(el)]?.radioValue && el.name) {
-        const group = [...document.querySelectorAll('input[type="radio"]')].filter(x => x.name === el.name);
-        const selected = group.find(x => data[identitas(x)]?.value === true);
-        if (selected) selected.checked = selected === el;
-      } else el.checked = Boolean(item.value);
-    } else if (item.kind === "text" && el.isContentEditable) el.innerHTML = item.value;
+    if (item.kind === "checked" && el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(item.value);
+    else if (item.kind === "radio" && el instanceof HTMLInputElement && el.type === "radio") el.checked = item.value !== null && el.value === item.value;
+    else if (item.kind === "text" && el.isContentEditable) el.innerHTML = item.value;
     else if (item.kind === "value" && "value" in el) {
       if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === item.value)) return;
       el.value = item.value;
@@ -93,17 +94,23 @@ document.addEventListener("reset", event => {
 }, true);
 
 function mulai() {
+  if (started) return;
+  started = true;
   ready = true;
   pulihkan();
-  const observer = new MutationObserver(records => {
-    records.forEach(record => record.addedNodes.forEach(node => {
-      if (node instanceof Element) pulihkan(node);
-    }));
-  });
-  observer.observe(document.documentElement, { childList:true, subtree:true });
+  observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+    if (node instanceof Element) pulihkan(node);
+  })));
+  observer.observe(document.documentElement, {childList:true,subtree:true});
 }
 onAuthStateChanged(auth, user => {
-  activeUser = user?.uid || "guest";
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai, { once:true });
+  const nextUser = user?.uid || "guest";
+  if (nextUser !== activeUser && started) {
+    ready = false;
+    started = false;
+    observer?.disconnect();
+  }
+  activeUser = nextUser;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai, {once:true});
   else mulai();
 });
