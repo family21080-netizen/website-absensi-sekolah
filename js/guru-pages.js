@@ -21,12 +21,6 @@ const titles = {
   anggota: ["Anggota Kelas", "Daftar siswa aktif pada kelas yang diampu."]
 };
 const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
-document.addEventListener("click",e=>{
-  const current=e.target.closest("details.attendance-menu,details.member-menu,details.record-menu");
-  document.querySelectorAll("details.attendance-menu[open],details.member-menu[open],details.record-menu[open]").forEach(menu=>{
-    if(menu!==current&&!menu.contains(e.target))menu.open=false;
-  });
-});
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
 const pengelolaUtama = () => state.roles.some(r => ["developer_admin","super_admin"].includes(r));
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
