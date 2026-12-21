@@ -27,27 +27,41 @@ function positionRecordMenu(menu) {
   const panel = menu.querySelector(":scope > div");
   if (!summary || !panel) return;
 
+  const margin = 12;
+  const gap = 6;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+
+  // Ukur panel dalam keadaan tersembunyi, tanpa mengubah posisi tombol pemicu.
   panel.style.position = "fixed";
   panel.style.left = "0px";
   panel.style.top = "0px";
   panel.style.right = "auto";
   panel.style.visibility = "hidden";
+  panel.style.maxHeight = "none";
+  panel.style.overflowY = "auto";
 
   const anchor = summary.getBoundingClientRect();
-  const bounds = panel.getBoundingClientRect();
-  const margin = 12;
-  const gap = 6;
-  const width = Math.min(Math.max(bounds.width, 180), window.innerWidth - margin * 2);
-  const left = Math.max(margin, Math.min(anchor.right - width, window.innerWidth - width - margin));
-  let top = anchor.bottom + gap;
-  if (top + bounds.height > window.innerHeight - margin) {
-    top = anchor.top - bounds.height - gap;
-  }
-  top = Math.max(margin, Math.min(top, window.innerHeight - bounds.height - margin));
+  const naturalHeight = panel.scrollHeight;
+  const belowSpace = Math.max(0, viewportHeight - margin - anchor.bottom - gap);
+  const aboveSpace = Math.max(0, anchor.top - gap - margin);
+
+  // Pilih sisi yang menyediakan ruang lebih besar agar panel tidak menimpa tombol.
+  const placeBelow = belowSpace >= aboveSpace;
+  const availableHeight = placeBelow ? belowSpace : aboveSpace;
+  const panelMaxHeight = Math.max(0, Math.min(naturalHeight, availableHeight));
+  panel.style.maxHeight = panelMaxHeight + "px";
+
+  const width = Math.min(Math.max(panel.getBoundingClientRect().width, 180), viewportWidth - margin * 2);
+  const left = Math.max(margin, Math.min(anchor.right - width, viewportWidth - width - margin));
+  const measuredHeight = panel.getBoundingClientRect().height;
+  const top = placeBelow
+    ? anchor.bottom + gap
+    : anchor.top - measuredHeight - gap;
 
   panel.style.width = width + "px";
   panel.style.left = left + "px";
-  panel.style.top = top + "px";
+  panel.style.top = Math.max(margin, top) + "px";
   panel.style.visibility = "visible";
 }
 
