@@ -547,6 +547,7 @@ async function simpanAbsensiSiswa(member,status){
  }else{
   await setDoc(doc(db,"absensi",canonicalId),{...payload,dibuatPada:serverTimestamp()});
  }
+ await logTeacherAction("absensi_dicatat","Mencatat absensi siswa",member.namaLengkap||"Siswa",tanggal+" · "+status,status,member.uid);
  show("Absensi "+safe(member.namaLengkap||"siswa")+" berhasil disimpan: "+status+".","success");
  await loadAttendance();
 }
@@ -560,6 +561,8 @@ async function ubahStatusAnggota(uid,profileId,status){
  const batch=writeBatch(db);
  batch.update(doc(db,"anggotaKelas",uid),{statusKeanggotaan:status});
  if(profileId)batch.update(doc(db,"profilAnggotaKelas",profileId),{statusKeanggotaan:status});
+ await batch.commit();
+ await logTeacherAction("status_anggota_diubah","Mengubah status keanggotaan siswa",member.namaLengkap||"Siswa","Status keanggotaan siswa diperbarui.",status,uid);
  await batch.commit();
  show(status==="aktif"?"Siswa diaktifkan kembali.":status==="nonaktif_sementara"?"Siswa dinonaktifkan sementara.":"Siswa dinonaktifkan permanen.","success");
  await loadAttendance();
