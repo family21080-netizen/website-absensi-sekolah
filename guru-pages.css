@@ -12,7 +12,12 @@ body{background:linear-gradient(180deg,#f7faff 0%,#f1f5fb 100%)}
 .btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #3977d52b}
 .content{border-radius:16px;padding:clamp(15px,2vw,24px);box-shadow:0 10px 30px #203d6508;min-height:240px}
 .item,.stat,.profile-field{border-radius:13px;background:#fff;transition:border-color .15s,transform .15s}
+.item{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--g-line);min-width:0}
+.item-content{flex:1;min-width:0}
+.item-content>strong{display:block;overflow-wrap:anywhere}
+.item-content p{overflow-wrap:anywhere;white-space:pre-wrap}
 .item:hover{border-color:#cbdaf0;transform:translateY(-1px)}
+
 .stats{gap:12px}
 .stat span,.profile-field span{letter-spacing:.2px}
 .stat strong{color:var(--g-navy)}
@@ -63,9 +68,11 @@ a{color:var(--g-blue)}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:#8fb2e6;box-shadow:0 0 0 3px #3977d51a}
 .field textarea{min-height:90px;resize:vertical}
 .field.full{grid-column:1/-1}
-.record-menu{position:relative;flex:0 0 auto;margin-left:auto;align-self:flex-start}
-.record-menu summary{list-style:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--g-line);border-radius:9px;background:#fff;color:#61738d;cursor:pointer}
-.record-menu summary::-webkit-details-marker{display:none}
+.record-menu{position:relative;display:block;flex:0 0 36px;width:36px;min-width:36px;margin-left:auto;align-self:flex-start}
+.record-menu>summary{list-style:none;display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid var(--g-line);border-radius:9px;background:#fff;color:#61738d;cursor:pointer;line-height:1}
+.record-menu>summary i{display:block;font-size:14px;line-height:1}
+.record-menu>summary::-webkit-details-marker{display:none}
+.record-menu>summary::marker{content:""}
 .record-menu>div{position:absolute;right:0;top:39px;z-index:50;display:grid;gap:3px;min-width:175px;padding:6px;background:#fff;border:1px solid var(--g-line);border-radius:10px;box-shadow:0 8px 24px #20416e18}
 .record-menu button{width:100%;border:0;background:#fff;text-align:left;padding:10px;border-radius:7px;color:var(--g-text);font:inherit;font-size:11px;cursor:pointer}
 .record-menu button:hover{background:#f1f6ff}
