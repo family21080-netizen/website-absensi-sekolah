@@ -1741,6 +1741,44 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // 16A. RIWAYAT AKTIVITAS GURU (TERPISAH)
+    // ==========================================
+
+    match /riwayatAktivitasGuru/{id} {
+      // Guru hanya membaca catatan aktivitas miliknya sendiri.
+      // Pengelola tetap dapat melakukan audit lintas akun.
+      allow read: if pengelolaUtama()
+        || (punyaPeran(['guru'])
+          && resource.data.pelakuUid == request.auth.uid);
+
+      // Catatan Guru hanya dapat dibuat oleh pelaku sendiri dan
+      // hanya untuk kelas yang benar-benar ditugaskan/dibuat olehnya.
+      allow create: if pengelolaUtama()
+        || (
+          punyaPeran(['guru'])
+          && request.resource.data.keys().hasAll([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'namaKelas', 'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'namaKelas', 'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
+          ])
+          && request.resource.data.idAudit == id
+          && request.resource.data.pelakuUid == request.auth.uid
+          && request.resource.data.idKelas is string
+          && guruUntukKelas(request.resource.data.idKelas)
+          && request.resource.data.dibuatPada == request.time
+          && request.resource.data.hapusPada is timestamp
+        );
+
+      // Riwayat bersifat append-only.
+      allow update, delete: if false;
+    }
+
+    // ==========================================
     // 20. RIWAYAT JABATAN
     // ==========================================
 
