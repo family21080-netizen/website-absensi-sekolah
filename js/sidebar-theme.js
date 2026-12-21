@@ -233,7 +233,7 @@ if (sidebar) {
     const menuGuru = [
       ["Dashboard","dashboard-guru.html","fa-house"],["Ruang Kelas","ruang-kelas-guru.html","fa-door-open"],
       ["Manajemen Kelas","kelola-kelas.html","fa-users"],["Kelola Materi","kelola-materi.html","fa-book-open"],
-      ["Tugas","tugas-guru.html","fa-file-pen"],["Materi","materi-guru.html","fa-book"],
+      ["Tugas","tugas-guru.html","fa-file-pen"],
       ["Pengumpulan Tugas","pengumpulan-guru.html","fa-folder-open"],["Pengumuman","pengumuman-guru.html","fa-bullhorn"],
       ["Anggota Kelas","anggota-guru.html","fa-users"],["Absensi","absensi-guru.html","fa-calendar-check"],["Data Absensi","data-absensi-guru.html","fa-table-list"],
       ["Jadwal Pelajaran","jadwal-guru.html","fa-calendar-days"],["Riwayat Kehadiran","riwayat-guru.html","fa-clock"],["Riwayat Aktivitas","riwayat-aktivitas-guru.html","fa-clock-rotate-left"]
