@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { initRecordMenus } from "./record-menu.js";
+import { catatAktivitasGuru } from "./guru-activity-log.js";
 import { getProfilSesi } from "./session-akun.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -53,6 +54,15 @@ async function getClassRows(name){
   return snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
 }
 function activeClass(){return state.classes.find(c=>c.id===state.classId);}
+async function logGuruActivity(jenisAktivitas, aktivitas, targetNama="", keterangan="", statusBaru="", targetUid=""){
+ const c=activeClass();
+ const result=await catatAktivitasGuru(db,state.user,state.profile,{
+  jenisAktivitas,aktivitas,targetNama,targetUid,idKelas:state.classId,
+  namaKelas:c?.namaKelas||state.classId,keterangan,statusBaru
+ });
+ if(!result.ok)console.warn("Riwayat aktivitas Guru tidak tercatat:",result.error);
+}
+
 async function getClassMembers(includeInactive=false){
   if(!state.classId) return [];
   const [profileSnap,memberSnap]=await Promise.all([
@@ -95,6 +105,7 @@ async function saveAttendance(member,status,reason=""){
   const newRef=doc(db,"absensi",attendanceId(member.uid));
   await setDoc(newRef,{...data,dibuatPada:serverTimestamp()});
  }
+ await logGuruActivity("absensi_dicatat","Mencatat absensi siswa",data.namaSiswa,date+" · "+status,status,member.uid);
  message("Absensi "+data.namaSiswa+" berhasil disimpan: "+status+".");
  await render();
 }
@@ -106,6 +117,7 @@ async function changeMemberStatus(member,status){
  batch.update(doc(db,"anggotaKelas",member.memberId),{statusKeanggotaan:status});
  if(member.profileId)batch.update(doc(db,"profilAnggotaKelas",member.profileId),{statusKeanggotaan:status});
  await batch.commit();
+ await logGuruActivity("status_anggota_diubah","Mengubah status keanggotaan siswa",member.namaLengkap||member.namaSiswa||"Siswa", "Status anggota kelas diperbarui.",status,member.uid);
  message("Status keanggotaan siswa berhasil diperbarui.");
  await render();
 }
@@ -153,6 +165,7 @@ async function reviewLeaveRequest(req,status){
   }
  }
  await batch.commit();
+ await logGuruActivity("permohonan_izin_ditinjau",status==="disetujui"?"Menyetujui permohonan izin":"Menolak permohonan izin",req.namaSiswa||"Siswa",req.tanggalIzin||"",status,req.uidSiswa||"");
  message(status==="disetujui"?"Permohonan disetujui dan dicatat pada absensi.":"Permohonan izin ditolak.");
  await render();
 }
@@ -334,6 +347,9 @@ async function renderStandaloneFeature(){
   if(page==="jadwal"&&v.end<=v.start){message("Jam selesai harus setelah jam mulai.",true);b.disabled=false;return;}
   try{
    await cfg.save(v);
+   const activityNames={materi:["materi_dibuat","Membuat materi"],tugas:["tugas_dibuat","Membuat tugas"],pengumpulan:["folder_pengumpulan_dibuat","Membuat folder pengumpulan"],jadwal:["jadwal_dibuat","Membuat jadwal pelajaran"],pengumuman:["pengumuman_dibuat","Membuat pengumuman"]};
+   const [activityType,activityLabel]=activityNames[page]||["data_dibuat","Membuat data kelas"];
+   await logGuruActivity(activityType,activityLabel,v.title||v.folderTitle||"—",v.desc||"");
    message("Data berhasil disimpan.");
    $("featureForm").reset();if(page==="pengumuman")$("fStart").value=localInputDate();await list();}
   catch(err){console.error(err);message("Gagal menyimpan: "+(err.code||err.message),true);}finally{b.disabled=false;}
@@ -348,6 +364,7 @@ async function renderStandaloneFeature(){
    if(!b.dataset.id||!confirm(page==="jadwal"?"Hapus jadwal pelajaran ini dari Firestore?":"Hapus catatan dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
    b.disabled=true;
    try{const ref=doc(db,cfg.collection,b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang dipilih.");await deleteDoc(ref);
+   await logGuruActivity("data_dihapus","Menghapus "+(page==="jadwal"?"jadwal pelajaran":page==="materi"?"materi":page==="tugas"?"tugas":page==="pengumpulan"?"folder pengumpulan":"pengumuman"),snap.data().judulMateri||snap.data().judulTugas||snap.data().judulFolder||snap.data().Judul_pengumuman||snap.data().judulPengumuman||"Data kelas");
    message(page==="jadwal"?"Jadwal berhasil dihapus dari Firestore.":"Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.");
    await list();}
    catch(err){message("Gagal menghapus: "+(err.code||err.message),true);b.disabled=false;}
