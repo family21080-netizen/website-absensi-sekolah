@@ -1677,17 +1677,12 @@
         const superAdminPreview = akunPengelolaPreview
           && previewMode === "super_admin"
           && previewUid === user.uid;
+        // Akses Cepat Dashboard Siswa hanya berisi fitur operasional Siswa.
+        // Pintasan Pengelola dan Pilih Peran tetap dikelola dari Dashboard Pengelola.
         const managerBackLink = document.getElementById("managerBackLink");
-        if (managerBackLink) {
-          managerBackLink.classList.toggle("hidden", !superAdminPreview);
-          managerBackLink.addEventListener("click", event => {
-            event.preventDefault();
-            try {
-              ["absensi.activeRole.v1","absensi.previewMode","absensi.previewUserUid","absensi.previewClassId"].forEach(key => sessionStorage.removeItem(key));
-            } catch (_) {}
-            window.location.href = "./dashboard-pengelola.html";
-          }, { once: true });
-        }
+        if (managerBackLink) managerBackLink.classList.add("hidden");
+        const quickRoleSwitch = document.getElementById("quickRoleSwitch");
+        if (quickRoleSwitch) quickRoleSwitch.classList.add("hidden");
         const activeRole = adminUtama
           ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
           : pengembang
