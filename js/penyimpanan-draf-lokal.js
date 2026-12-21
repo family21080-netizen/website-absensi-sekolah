@@ -70,10 +70,9 @@ function pulihkan(root = document) {
   const data = baca();
   fields.forEach(el => {
     if (restored.has(el) || !layakDisimpan(el)) return;
-    restored.add(el);
     const key = identitas(el);
     const item = data[key];
-    if (!item) return;
+    if (!item) { restored.add(el); return; }
     if (item.kind === "checked" && el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(item.value);
     else if (item.kind === "radio" && el instanceof HTMLInputElement && el.type === "radio") el.checked = item.value !== null && el.value === item.value;
     else if (item.kind === "text" && el.isContentEditable) el.textContent = item.value;
@@ -81,9 +80,18 @@ function pulihkan(root = document) {
       if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === item.value)) return;
       el.value = item.value;
     }
+    restored.add(el);
   });
 }
 document.addEventListener("input", event => simpan(event.target), true);
+document.addEventListener("focusout", event => simpan(event.target), true);
+function simpanSemua() {
+  if (!ready) return;
+  document.querySelectorAll("input,textarea,select,[contenteditable=true]").forEach(simpan);
+}
+window.addEventListener("pagehide", simpanSemua);
+window.addEventListener("beforeunload", simpanSemua);
+window.addEventListener("pageshow", () => pulihkan());
 document.addEventListener("change", event => simpan(event.target), true);
 document.addEventListener("reset", event => {
   const form = event.target;
