@@ -1,5 +1,10 @@
 const MENU_SELECTOR = "details.record-menu,details.member-menu,details.attendance-menu";
 
+function menuElement(target) {
+  const element = target instanceof Element ? target : target?.parentElement;
+  return element?.closest(MENU_SELECTOR) || null;
+}
+
 function closeRecordMenus(except = null) {
   document.querySelectorAll(MENU_SELECTOR + "[open]").forEach(menu => {
     if (menu === except) return;
@@ -9,6 +14,7 @@ function closeRecordMenus(except = null) {
       panel.style.removeProperty("left");
       panel.style.removeProperty("top");
       panel.style.removeProperty("right");
+      panel.style.removeProperty("width");
       panel.style.removeProperty("visibility");
       panel.style.removeProperty("position");
     }
@@ -31,7 +37,7 @@ function positionRecordMenu(menu) {
   const bounds = panel.getBoundingClientRect();
   const margin = 12;
   const gap = 6;
-  const width = Math.min(bounds.width, Math.max(160, window.innerWidth - margin * 2));
+  const width = Math.min(Math.max(bounds.width, 180), window.innerWidth - margin * 2);
   const left = Math.max(margin, Math.min(anchor.right - width, window.innerWidth - width - margin));
   let top = anchor.bottom + gap;
   if (top + bounds.height > window.innerHeight - margin) {
@@ -42,32 +48,47 @@ function positionRecordMenu(menu) {
   panel.style.width = width + "px";
   panel.style.left = left + "px";
   panel.style.top = top + "px";
-  panel.style.visibility = "";
+  panel.style.visibility = "visible";
 }
 
 export function initRecordMenus() {
   if (document.documentElement.dataset.recordMenusReady === "true") return;
   document.documentElement.dataset.recordMenusReady = "true";
 
+  // Delegasi berlaku juga untuk daftar yang dirender ulang dari Firestore.
   document.addEventListener("click", event => {
-    const summary = event.target.closest("summary");
-    const menu = summary?.parentElement?.matches(MENU_SELECTOR) ? summary.parentElement : null;
+    const menu = menuElement(event.target);
+    const summary = event.target instanceof Element ? event.target.closest("summary") : null;
 
-    if (menu) {
+    if (menu && summary && summary.parentElement === menu) {
       closeRecordMenus(menu);
-      requestAnimationFrame(() => {
-        if (menu.open) positionRecordMenu(menu);
-      });
       return;
     }
 
-    const insideMenu = event.target.closest(MENU_SELECTOR);
-    if (insideMenu) {
-      closeRecordMenus();
+    if (menu) {
+      requestAnimationFrame(() => closeRecordMenus());
       return;
     }
 
     closeRecordMenus();
+  }, true);
+
+  // Toggle terjadi setelah browser mengubah status <details>.
+  document.addEventListener("toggle", event => {
+    const menu = event.target;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.matches(MENU_SELECTOR)) return;
+    if (menu.open) requestAnimationFrame(() => positionRecordMenu(menu));
+    else {
+      const panel = menu.querySelector(":scope > div");
+      if (panel) {
+        panel.style.removeProperty("left");
+        panel.style.removeProperty("top");
+        panel.style.removeProperty("right");
+        panel.style.removeProperty("width");
+        panel.style.removeProperty("visibility");
+        panel.style.removeProperty("position");
+      }
+    }
   }, true);
 
   document.addEventListener("keydown", event => {
