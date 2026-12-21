@@ -17,6 +17,8 @@ function closeRecordMenus(except = null) {
       panel.style.removeProperty("width");
       panel.style.removeProperty("visibility");
       panel.style.removeProperty("position");
+      panel.style.removeProperty("max-height");
+      panel.style.removeProperty("overflow-y");
     }
   });
 }
@@ -42,17 +44,24 @@ function positionRecordMenu(menu) {
   panel.style.overflowY = "auto";
 
   const anchor = summary.getBoundingClientRect();
+  const width = Math.min(Math.max(panel.getBoundingClientRect().width, 180), viewportWidth - margin * 2);
+  panel.style.width = width + "px";
+
+  // Ukur tinggi setelah lebar final diterapkan agar pembungkusan teks akurat.
   const naturalHeight = panel.scrollHeight;
   const belowSpace = Math.max(0, viewportHeight - margin - anchor.bottom - gap);
   const aboveSpace = Math.max(0, anchor.top - gap - margin);
 
-  // Pilih sisi yang menyediakan ruang lebih besar agar panel tidak menimpa tombol.
-  const placeBelow = belowSpace >= aboveSpace;
+  // Prioritaskan bawah jika panel muat penuh. Pindah ke atas hanya jika perlu.
+  const placeBelow = naturalHeight <= belowSpace
+    ? true
+    : naturalHeight <= aboveSpace
+      ? false
+      : belowSpace >= aboveSpace;
   const availableHeight = placeBelow ? belowSpace : aboveSpace;
   const panelMaxHeight = Math.max(0, Math.min(naturalHeight, availableHeight));
   panel.style.maxHeight = panelMaxHeight + "px";
 
-  const width = Math.min(Math.max(panel.getBoundingClientRect().width, 180), viewportWidth - margin * 2);
   const left = Math.max(margin, Math.min(anchor.right - width, viewportWidth - width - margin));
   const measuredHeight = panel.getBoundingClientRect().height;
   const top = placeBelow
@@ -113,6 +122,17 @@ export function initRecordMenus() {
     openMenu.querySelector(":scope > summary")?.focus();
   });
 
-  window.addEventListener("scroll", () => closeRecordMenus(), true);
-  window.addEventListener("resize", () => closeRecordMenus());
+  // Scroll di dalam panel tidak boleh menutup panel itu sendiri.
+  window.addEventListener("scroll", event => {
+    const openMenu = document.querySelector(MENU_SELECTOR + "[open]");
+    const panel = openMenu?.querySelector(":scope > div");
+    if (panel && (event.target === panel || panel.contains(event.target))) return;
+    closeRecordMenus();
+  }, true);
+
+  // Perubahan viewport hanya menghitung ulang posisi; tidak menutup/membuka ulang menu.
+  window.addEventListener("resize", () => {
+    const openMenu = document.querySelector(MENU_SELECTOR + "[open]");
+    if (openMenu) requestAnimationFrame(() => positionRecordMenu(openMenu));
+  });
 }
