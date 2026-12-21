@@ -1,5 +1,21 @@
 const MENU_SELECTOR = "details.record-menu,details.member-menu,details.attendance-menu";
 
+// position:fixed berubah acuan jika induk memakai transform.
+// Netralisasi transform pada rantai induk selama menu terbuka.
+function stabilizeMenuAncestors() {
+  if (document.getElementById("record-menu-viewport-fix")) return;
+  const style = document.createElement("style");
+  style.id = "record-menu-viewport-fix";
+  style.textContent = `
+    *:has(details.record-menu[open]),
+    *:has(details.member-menu[open]),
+    *:has(details.attendance-menu[open]) {
+      transform: none !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function menuElement(target) {
   const element = target instanceof Element ? target : target?.parentElement;
   return element?.closest(MENU_SELECTOR) || null;
@@ -77,6 +93,7 @@ function positionRecordMenu(menu) {
 export function initRecordMenus() {
   if (document.documentElement.dataset.recordMenusReady === "true") return;
   document.documentElement.dataset.recordMenusReady = "true";
+  stabilizeMenuAncestors();
 
   // Delegasi berlaku juga untuk daftar yang dirender ulang dari Firestore.
   document.addEventListener("click", event => {
