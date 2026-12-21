@@ -1,4 +1,4 @@
-import "./penyimpanan-draf-lokal.js";
+import "./penyimpanan-draf-lokal.js?v=20261221-2";
 // Perlindungan ringan untuk gangguan koneksi dan error halaman.
 // Tidak mengulang operasi Firestore secara otomatis agar penulisan data tidak ganda.
 const STYLE_ID = "absensi-ketahanan-style";
