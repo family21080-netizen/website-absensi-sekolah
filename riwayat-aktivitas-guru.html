@@ -53,7 +53,7 @@ th{color:#63758e;background:#f8faff}.activity-type{font-weight:700;color:#315f9f
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import {collection,getDocs,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import {initRecordMenus} from "./js/record-menu.js";initRecordMenus();
 const $=id=>document.getElementById(id),state={user:null,profile:null,rows:[],classes:[]};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -64,7 +64,9 @@ function render(){const q=$("activitySearch").value.trim().toLocaleLowerCase("id
  $("sourceNote").textContent="Sumber: "+state.rows.length+" dokumen pada koleksi riwayatAktivitasGuru.";
 }
 async function load(){const snap=await getDocs(query(collection(db,"riwayatAktivitasGuru"),where("pelakuUid","==",state.user.uid)));
- state.rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));render();}
+ const now=Date.now(),expired=snap.docs.filter(d=>(d.data().hapusPada?.toMillis?.()||Infinity)<=now),deleted=new Set();
+ for(let i=0;i<expired.length;i+=400){const part=expired.slice(i,i+400),batch=writeBatch(db);part.forEach(d=>batch.delete(d.ref));try{await batch.commit();part.forEach(d=>deleted.add(d.id));}catch(e){console.warn("Pembersihan riwayat Guru kedaluwarsa gagal:",e);}}
+ state.rows=snap.docs.filter(d=>!deleted.has(d.id)).map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));render();}
 $("activitySearch").addEventListener("input",render);$("classFilter").addEventListener("change",render);
 $("refresh").addEventListener("click",async()=>{ $("refresh").disabled=true;try{await load();$("message").textContent="Riwayat berhasil diperbarui.";}catch(e){$("message").textContent="Gagal memuat: "+(e.code||e.message);$("message").className="message error";}finally{$("refresh").disabled=false;}});
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("./index.html");return;}state.user=user;
@@ -72,11 +74,17 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("./index.html");
  if(!roles.includes("guru")&&!roles.some(r=>["developer_admin","super_admin"].includes(r)))throw new Error("Halaman ini khusus akun Guru.");
  if(String(state.profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun tidak aktif.");
  $("account").textContent=state.profile.namaLengkap||user.email||"Guru";
- const [assignedA,assignedB]=await Promise.all([
- getDocs(query(collection(db,"sekolah","utama","kelas"),where("guruPengampu","==",user.uid))),
- getDocs(query(collection(db,"sekolah","utama","kelas"),where("dibuatOleh","==",user.uid)))
- ]);
- const map=new Map([...assignedA.docs,...assignedB.docs].map(d=>[d.id,{id:d.id,...d.data()}]));
+ let classDocs=[];
+ if(roles.some(r=>["developer_admin","super_admin"].includes(r))){
+  const all=await getDocs(collection(db,"sekolah","utama","kelas"));classDocs=all.docs;
+ }else{
+  const [assignedA,assignedB]=await Promise.all([
+   getDocs(query(collection(db,"sekolah","utama","kelas"),where("guruPengampu","==",user.uid))),
+   getDocs(query(collection(db,"sekolah","utama","kelas"),where("dibuatOleh","==",user.uid)))
+  ]);
+  classDocs=[...assignedA.docs,...assignedB.docs];
+ }
+ const map=new Map(classDocs.map(d=>[d.id,{id:d.id,...d.data()}]));
  state.classes=[...map.values()];$("classFilter").innerHTML='<option value="semua">Semua kelas</option>'+state.classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.namaKelas||c.id)+'</option>').join("");
  await load();
  }catch(e){$("activityRows").innerHTML='<tr><td colspan="5">Riwayat tidak dapat dimuat: '+esc(e.code||e.message)+'</td></tr>';$("message").textContent=e.code||e.message;$("message").className="message error";}
