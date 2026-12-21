@@ -331,12 +331,7 @@ async function logTeacherAction(jenisAktivitas,aktivitas,targetNama="",keteranga
  if(!result.ok)console.warn("Riwayat aktivitas Guru tidak tercatat:",result.error);
 }
 
-document.addEventListener("click",e=>{
- const current=e.target.closest("details.member-menu,details.attendance-menu,details.record-menu");
- document.querySelectorAll("details.member-menu[open],details.attendance-menu[open],details.record-menu[open]").forEach(menu=>{
-  if(menu!==current&&!menu.contains(e.target))menu.open=false;
- });
-});
+
 const requestedTab=new URLSearchParams(window.location.search).get("tab");
 if(["ringkasan","materi","tugas","pengumpulan","jadwal","pengumuman","anggota","status"].includes(requestedTab))state.tab=requestedTab;
 const manager=()=>state.roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
