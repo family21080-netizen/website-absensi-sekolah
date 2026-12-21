@@ -7,6 +7,7 @@ let activeUser = auth.currentUser?.uid || "guest";
 let ready = false;
 let started = false;
 let observer = null;
+let restored = new WeakSet();
 
 function storageKey() {
   return PREFIX + encodeURIComponent(activeUser) + ":" + encodeURIComponent(location.pathname);
@@ -68,7 +69,8 @@ function pulihkan(root = document) {
   if (root.querySelectorAll) fields.push(...root.querySelectorAll("input,textarea,select,[contenteditable=true]"));
   const data = baca();
   fields.forEach(el => {
-    if (!layakDisimpan(el)) return;
+    if (restored.has(el) || !layakDisimpan(el)) return;
+    restored.add(el);
     const key = identitas(el);
     const item = data[key];
     if (!item) return;
@@ -109,6 +111,7 @@ onAuthStateChanged(auth, user => {
     ready = false;
     started = false;
     observer?.disconnect();
+    restored = new WeakSet();
   }
   activeUser = nextUser;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai, {once:true});
