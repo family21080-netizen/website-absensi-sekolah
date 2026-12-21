@@ -46,7 +46,7 @@ function nilai(el) {
     const group = [...(form || document).querySelectorAll('input[type="radio"]')].filter(x => x.name === el.name);
     return {kind:"radio",value:group.find(x => x.checked)?.value ?? null};
   }
-  if (el.isContentEditable) return {kind:"text",value:el.innerHTML};
+  if (el.isContentEditable) return {kind:"text",value:el.textContent};
   return {kind:"value",value:el.value};
 }
 function baca() {
@@ -76,7 +76,7 @@ function pulihkan(root = document) {
     if (!item) return;
     if (item.kind === "checked" && el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(item.value);
     else if (item.kind === "radio" && el instanceof HTMLInputElement && el.type === "radio") el.checked = item.value !== null && el.value === item.value;
-    else if (item.kind === "text" && el.isContentEditable) el.innerHTML = item.value;
+    else if (item.kind === "text" && el.isContentEditable) el.textContent = item.value;
     else if (item.kind === "value" && "value" in el) {
       if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === item.value)) return;
       el.value = item.value;
