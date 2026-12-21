@@ -16,7 +16,7 @@ body{background:linear-gradient(180deg,#f7faff 0%,#f1f5fb 100%)}
 .item-content{flex:1;min-width:0}
 .item-content>strong{display:block;overflow-wrap:anywhere}
 .item-content p{overflow-wrap:anywhere;white-space:pre-wrap}
-.item:hover{border-color:#cbdaf0;transform:translateY(-1px)}
+.item:hover{border-color:#cbdaf0}
 
 .stats{gap:12px}
 .stat span,.profile-field span{letter-spacing:.2px}
