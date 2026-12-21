@@ -193,15 +193,16 @@ a{color:inherit;text-decoration:none}
 .record-menu > div,
 .member-menu > div,
 .attendance-menu > div {
-  position: fixed !important;
-  top: 0;
-  left: 0;
-  right: auto !important;
+  position: absolute !important;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
   z-index: 3000 !important;
   display: grid;
   gap: 4px;
   min-width: 180px;
-  max-width: calc(100vw - 24px);
+  width: max-content;
+  max-width: min(240px, calc(100vw - 24px));
   max-height: min(60vh, 420px);
   overflow-y: auto;
   padding: 6px;
@@ -209,6 +210,18 @@ a{color:inherit;text-decoration:none}
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 10px 30px rgba(28,53,82,.16);
+}
+.record-menu.menu-open-up > div,
+.member-menu.menu-open-up > div,
+.attendance-menu.menu-open-up > div {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.record-menu.menu-align-left > div,
+.member-menu.menu-align-left > div,
+.attendance-menu.menu-align-left > div {
+  right: auto;
+  left: 0;
 }
 .record-menu > div button,
 .member-menu > div button,
