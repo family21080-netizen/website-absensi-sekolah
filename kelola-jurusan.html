@@ -131,10 +131,11 @@ async function removeJurusan(id){
    linkedDocs=linked.docs;
   }else{
    const [byTeacher,byCreator]=await Promise.all([
-    getDocs(query(kelasRef,where("idJurusan","==",id),where("guruPengampu","==",user.uid))),
-    getDocs(query(kelasRef,where("idJurusan","==",id),where("dibuatOleh","==",user.uid)))
+    getDocs(query(kelasRef,where("guruPengampu","==",user.uid))),
+    getDocs(query(kelasRef,where("dibuatOleh","==",user.uid)))
    ]);
-   linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()];
+   linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()]
+    .filter(d=>d.data().idJurusan===id);
   }
   if(linkedDocs.length)throw new Error("Jurusan masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari jurusan terlebih dahulu.");
   await deleteDoc(doc(jurusanRef,id));message("Jurusan berhasil dihapus.","success");await load();
