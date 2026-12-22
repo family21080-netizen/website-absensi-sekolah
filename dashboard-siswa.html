@@ -1781,7 +1781,23 @@
           [activityDot,navDot,quickDot].forEach(el=>el?.classList.add("hidden"));
           if(activityDescription)activityDescription.textContent="Aktivitas jurusan sudah dibuka.";
         };
-        activityCard?.addEventListener("click",tandaiDibaca,{once:true});
+        activityCard?.addEventListener("click",event=>{
+          event.preventDefault();
+          if(!idKelas||!idJurusan)return;
+          try{
+            sessionStorage.setItem("absensi.studentActiveClass.v1",idKelas);
+            sessionStorage.setItem("absensi.studentActiveJurusan.v1",idJurusan);
+            sessionStorage.setItem("absensi.studentActiveJurusanName.v1",namaJurusan);
+            sessionStorage.setItem("absensi.activeRole.v1","siswa");
+          }catch(storageError){
+            console.error("Konteks jurusan tidak dapat disimpan:",storageError);
+            if(activityDescription)activityDescription.textContent="Konteks jurusan gagal diterapkan. Izinkan penyimpanan sesi browser.";
+            return;
+          }
+          tandaiDibaca();
+          if(activityDescription)activityDescription.textContent="Jurusan diterapkan. Membuka Ruang Kelas...";
+          window.location.href="./ruang-kelas.html";
+        });
         const navLink=document.getElementById("jurusanNavLink");
         navLink?.addEventListener("click",tandaiDibaca,{once:true});
         const quickLink=document.getElementById("jurusanQuickLink");
