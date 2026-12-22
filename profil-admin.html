@@ -1007,7 +1007,7 @@ body.record-modal-open { overflow: hidden; }
               <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="adminEditName" required maxlength="100" autocomplete="name" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text)"></label>
               <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="adminEditPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Opsional" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text)"></label>
               <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="adminEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text);resize:vertical"></textarea></label>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="adminProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="adminProfileSaveStatus" role="status" style="font-size:11px;color:var(--muted)"></span></div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="adminProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="adminProfileSaveStatus" role="status" style="font-size:11px;color:var(--muted)"></span></div>
             </form>
           </div>
         </article>
@@ -1101,6 +1101,7 @@ body.record-modal-open { overflow: hidden; }
       document.getElementById("adminEditName").value = nama;
       document.getElementById("adminEditPhone").value = data.nomorTelepon || "";
       document.getElementById("adminEditAddress").value = data.alamat || "";
+      updateAdminProfileSaveVisibility();
 
       const avatar = document.getElementById("sidebarAvatar");
       const foto = data.fotoProfil || user.photoURL || "";
@@ -1115,6 +1116,18 @@ body.record-modal-open { overflow: hidden; }
         avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
       }
     }
+
+    function updateAdminProfileSaveVisibility(){
+      const data=currentAdminProfile||{},user=currentAdminUser;
+      const name=document.getElementById("adminEditName").value.trim();
+      const phone=document.getElementById("adminEditPhone").value.trim();
+      const address=document.getElementById("adminEditAddress").value.trim();
+      const originalName=String(data.namaLengkap||data["Nama lengkap "]||user?.displayName||"").trim();
+      const changed=name!==originalName||phone!==String(data.nomorTelepon||"").trim()||address!==String(data.alamat||"").trim();
+      document.getElementById("adminProfileSave").style.display=changed?"inline-flex":"none";
+    }
+    document.getElementById("adminProfileEditForm").addEventListener("input",updateAdminProfileSaveVisibility);
+    document.getElementById("adminProfileEditForm").addEventListener("change",updateAdminProfileSaveVisibility);
 
     document.getElementById("adminProfileEditForm").addEventListener("submit", async event => {
       event.preventDefault();
