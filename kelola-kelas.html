@@ -738,8 +738,6 @@ $("classForm").addEventListener("submit", async event => {
       $("kapasitas").value = 50;
     }
 
-    await loadJurusan();
-    await loadJurusan();
     await loadClasses();
 
   } catch (error) {
@@ -945,7 +943,6 @@ async function ubahAksesSiswa(id) {
     });
     const audit=await auditClass("akses_drive_diubah","Mengubah akses Google Drive",item,"Akses siswa diubah menjadi "+(next==="writer"?"Editor":"Pembaca")+".");
     showMessage(audit.ok?"Akses siswa diperbarui dan dicatat di riwayat. "+result.updated+" izin diubah, "+result.created+" izin baru dibuat.":"Akses siswa diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
-    await loadJurusan();
     await loadClasses();
   } catch (error) {
     console.error(error);
