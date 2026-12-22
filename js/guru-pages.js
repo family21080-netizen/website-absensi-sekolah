@@ -368,7 +368,7 @@ async function renderStandaloneFeature(){
 
 async function render(){
  const c=activeClass();
- if(page==="profil"){renderProfile();return;}
+ if(page==="profil"){await renderProfile();return;}
  if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
  $("className").textContent=c.namaKelas||c.id;
  if(["anggota","materi","pengumuman","pengumpulan","tugas","jadwal"].includes(page)){
@@ -390,14 +390,32 @@ async function render(){
   renderEmpty("Periksa izin Firestore untuk koleksi yang digunakan dan pastikan kelas sudah ditugaskan.");
  }
 }
-function renderProfile(){
+async function renderProfile(){
   const p=state.profile||{},u=state.user;
+  let jurusan=[];
+  try{
+    const snap=await getDocs(query(
+      collection(db,"sekolah","utama","jurusan"),
+      where("guruUid","==",u.uid)
+    ));
+    jurusan=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>String(a.namaJurusan||"").localeCompare(String(b.namaJurusan||""),"id"));
+  }catch(error){
+    console.error("Gagal memuat jurusan pada profil Guru:",error);
+  }
+  const ownedClasses=state.classes.filter(c=>c.guruPengampu===u.uid||c.dibuatOleh===u.uid);
   const fields=[
     ["Email",u.email||"—"],["UID akun",u.uid||"—"],
     ["Peran",(Array.isArray(p.peran)?p.peran:[]).join(", ")||"—"],
     ["Status akun",p.statusAkun||p["Status akun "]||"—"],
-    ["Kelas",state.classes.map(c=>c.namaKelas||c.id).join(", ")||"Belum ditugaskan"]
+    ["Jumlah jurusan",String(jurusan.length)],
+    ["Jumlah ruang kelas",String(ownedClasses.length)]
   ];
+  const jurusanHtml=jurusan.length?jurusan.map(j=>{
+    const linked=ownedClasses.filter(c=>c.idJurusan===j.id);
+    return '<article class="item"><strong>'+esc(j.namaJurusan||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>'+linked.length+' ruang kelas · '+esc(linked.map(c=>c.namaKelas||c.id).join(", ")||"Belum memiliki ruang kelas")+'</small></article>';
+  }).join(""):'<div class="empty">Belum ada jurusan yang dibuat oleh akun ini. <a href="./kelola-jurusan.html">Buat jurusan</a>.</div>';
+  const legacy=ownedClasses.filter(c=>!c.idJurusan);
   $("content").innerHTML=
     '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
     '<form id="teacherProfileForm" class="profile-edit-form">'+
@@ -405,7 +423,9 @@ function renderProfile(){
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
-    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
+    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
+    '<section class="item" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Jurusan dan Ruang Kelas Milik Saya</strong><a class="btn" href="./kelola-jurusan.html" style="text-decoration:none">Kelola Jurusan</a></div><div style="margin-top:12px">'+jurusanHtml+'</div>'+
+    (legacy.length?'<p class="hint">Kelas belum terhubung ke jurusan: '+esc(legacy.map(c=>c.namaKelas||c.id).join(", "))+'. Hubungkan melalui Manajemen Kelas.</p>':'')+'</section>';
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
