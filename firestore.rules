@@ -556,12 +556,10 @@ service cloud.firestore {
         );
 
       allow create: if (
-          punyaPeran(['guru'])
-          && request.resource.data.guruUid == request.auth.uid
-          && request.resource.data.dibuatOleh == request.auth.uid
-        )
-        || (
-          pengelolaMateri()
+          (
+            punyaPeran(['guru'])
+            || pengelolaMateri()
+          )
           && request.resource.data.guruUid == request.auth.uid
           && request.resource.data.dibuatOleh == request.auth.uid
         )
@@ -578,17 +576,19 @@ service cloud.firestore {
         && request.resource.data.dibuatPada == request.time
         && request.resource.data.diperbaruiPada == request.time;
 
-      allow update: if pengelolaMateri()
-        || (
-          punyaPeran(['guru'])
-          && resource.data.guruUid == request.auth.uid
-          && request.resource.data.guruUid == resource.data.guruUid
-          && request.resource.data.dibuatOleh == resource.data.dibuatOleh
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly([
-              'namaJurusan', 'deskripsi', 'statusJurusan', 'diperbaruiPada'
-            ])
+      allow update: if (
+          pengelolaMateri()
+          || (
+            punyaPeran(['guru'])
+            && resource.data.guruUid == request.auth.uid
+          )
         )
+        && request.resource.data.guruUid == resource.data.guruUid
+        && request.resource.data.dibuatOleh == resource.data.dibuatOleh
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'namaJurusan', 'deskripsi', 'statusJurusan', 'diperbaruiPada'
+          ])
         && request.resource.data.namaJurusan is string
         && request.resource.data.namaJurusan.size() >= 2
         && request.resource.data.namaJurusan.size() <= 80
