@@ -1392,7 +1392,11 @@
           alamat,
           diperbaruiPada: serverTimestamp()
         });
-        await updateProfile(penggunaAktif, { displayName: namaLengkap });
+        try {
+          await updateProfile(penggunaAktif, { displayName: namaLengkap });
+        } catch (authError) {
+          console.warn("Nama profil tersimpan di Firestore, tetapi sinkronisasi nama Firebase Auth gagal:", authError);
+        }
         profilAktif = { ...profilAktif, namaLengkap, nomorTelepon, alamat };
         document.getElementById("welcomeName").textContent = namaLengkap;
         document.getElementById("sidebarName").textContent = namaLengkap;
