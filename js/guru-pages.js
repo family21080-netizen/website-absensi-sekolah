@@ -404,9 +404,23 @@ function renderProfile(){
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
-    '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
+    '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
-  $("teacherProfileForm").addEventListener("submit",saveTeacherProfile);
+  const form=$("teacherProfileForm");
+  form.addEventListener("input",updateTeacherProfileSaveVisibility);
+  form.addEventListener("change",updateTeacherProfileSaveVisibility);
+  updateTeacherProfileSaveVisibility();
+  form.addEventListener("submit",saveTeacherProfile);
+}
+function updateTeacherProfileSaveVisibility(){
+  const name=$("teacherEditName")?.value.trim()||"";
+  const phone=$("teacherEditPhone")?.value.trim()||"";
+  const address=$("teacherEditAddress")?.value.trim()||"";
+  const p=state.profile||{},u=state.user;
+  const originalName=String(p.namaLengkap||p["Nama lengkap "]||u?.displayName||"").trim();
+  const changed=name!==originalName||phone!==String(p.nomorTelepon||"").trim()||address!==String(p.alamat||"").trim();
+  const button=$("teacherProfileSave");
+  if(button)button.style.display=changed?"inline-flex":"none";
 }
 async function saveTeacherProfile(event){
   event.preventDefault();
