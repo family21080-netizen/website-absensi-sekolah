@@ -668,6 +668,8 @@ service cloud.firestore {
             request.resource.data.idJurusan,
             request.auth.uid
           )
+          && request.resource.data.namaJurusan
+            == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
         );
 
       allow delete: if pengelolaMateri()
@@ -684,6 +686,8 @@ service cloud.firestore {
               request.resource.data.idJurusan is string
               && exists(jurusanPath(request.resource.data.idJurusan))
               && get(jurusanPath(request.resource.data.idJurusan)).data.statusJurusan == 'aktif'
+              && request.resource.data.namaJurusan
+                == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
             )
           )
           && request.resource.data.diff(resource.data)
@@ -718,9 +722,13 @@ service cloud.firestore {
             == resource.data.guruPengampu
           && (
             !('idJurusan' in request.resource.data)
-            || jurusanMilikGuru(
-              request.resource.data.idJurusan,
-              request.auth.uid
+            || (
+              jurusanMilikGuru(
+                request.resource.data.idJurusan,
+                request.auth.uid
+              )
+              && request.resource.data.namaJurusan
+                == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
             )
           )
           && request.resource.data.diff(resource.data)
