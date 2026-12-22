@@ -125,8 +125,18 @@ async function removeJurusan(id){
  const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;
  if(!confirm('Hapus jurusan "'+(x.namaJurusan||"")+'"?'))return;
  try{
-  const linked=await getDocs(query(kelasRef,where("idJurusan","==",id)));
-  if(!linked.empty)throw new Error("Jurusan masih digunakan oleh "+linked.size+" ruang kelas. Lepaskan kelas dari jurusan terlebih dahulu.");
+  let linkedDocs=[];
+  if(isManager()){
+   const linked=await getDocs(query(kelasRef,where("idJurusan","==",id)));
+   linkedDocs=linked.docs;
+  }else{
+   const [byTeacher,byCreator]=await Promise.all([
+    getDocs(query(kelasRef,where("idJurusan","==",id),where("guruPengampu","==",user.uid))),
+    getDocs(query(kelasRef,where("idJurusan","==",id),where("dibuatOleh","==",user.uid)))
+   ]);
+   linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()];
+  }
+  if(linkedDocs.length)throw new Error("Jurusan masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari jurusan terlebih dahulu.");
   await deleteDoc(doc(jurusanRef,id));message("Jurusan berhasil dihapus.","success");await load();
  }catch(error){console.error(error);message("Jurusan tidak dihapus: "+(error.code||error.message))}
 }
