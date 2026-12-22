@@ -143,3 +143,15 @@ a{color:var(--g-blue)}
 .profile-edit-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .profile-edit-actions .btn{max-width:100%}
 @media(min-width:900px){.profile-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-edit-form label:last-of-type{grid-column:1/-1}.profile-edit-actions{grid-column:1/-1}}
+
+
+/* Final override: informasi selalu di atas, area ketik memenuhi lebar kartu */
+#content .profile-edit-card{display:block!important;grid-column:1/-1!important;float:none!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#content .profile-edit-card .profile-edit-heading{display:block!important;width:100%!important;max-width:none!important;float:none!important;margin:0 0 16px!important}
+#content .profile-edit-card .profile-edit-heading strong,
+#content .profile-edit-card .profile-edit-heading p{display:block!important;width:100%!important;max-width:none!important}
+#content .profile-edit-card .profile-edit-form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;width:100%!important;max-width:none!important;min-width:0!important}
+#content .profile-edit-card .profile-edit-form>label,
+#content .profile-edit-card .profile-edit-form>div{display:grid;grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+#content .profile-edit-card .profile-edit-form input,
+#content .profile-edit-card .profile-edit-form textarea{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
