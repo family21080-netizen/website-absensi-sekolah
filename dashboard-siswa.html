@@ -1373,16 +1373,19 @@
         data.namaLengkap || data["Nama lengkap "] || penggunaAktif?.displayName || "";
       document.getElementById("editProfilePhone").value = data.nomorTelepon || "";
       document.getElementById("editProfileAddress").value = data.alamat || "";
+      const form=document.getElementById("studentProfileForm");
+      form.dataset.originalName=document.getElementById("editProfileName").value.trim();
+      form.dataset.originalPhone=document.getElementById("editProfilePhone").value.trim();
+      form.dataset.originalAddress=document.getElementById("editProfileAddress").value.trim();
       perbaruiVisibilitasSimpanProfilSiswa();
     }
 
     function perbaruiVisibilitasSimpanProfilSiswa() {
-      const data=profilAktif||{};
-      const nama=document.getElementById("editProfileName").value.trim();
-      const telepon=document.getElementById("editProfilePhone").value.trim();
-      const alamat=document.getElementById("editProfileAddress").value.trim();
-      const namaAwal=String(data.namaLengkap||data["Nama lengkap "]||penggunaAktif?.displayName||"").trim();
-      const berubah=nama!==namaAwal||telepon!==String(data.nomorTelepon||"").trim()||alamat!==String(data.alamat||"").trim();
+      const form=document.getElementById("studentProfileForm");
+      const berubah=
+        document.getElementById("editProfileName").value.trim()!==form.dataset.originalName||
+        document.getElementById("editProfilePhone").value.trim()!==form.dataset.originalPhone||
+        document.getElementById("editProfileAddress").value.trim()!==form.dataset.originalAddress;
       document.getElementById("saveStudentProfile").style.display=berubah?"inline-flex":"none";
     }
 
