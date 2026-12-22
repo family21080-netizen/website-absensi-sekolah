@@ -19,6 +19,17 @@ service cloud.firestore {
       return /databases/$(database)/documents/sekolah/utama/kelas/$(idKelas);
     }
 
+    function jurusanPath(idJurusan) {
+      return /databases/$(database)/documents/sekolah/utama/jurusan/$(idJurusan);
+    }
+
+    function jurusanMilikGuru(idJurusan, uid) {
+      return idJurusan is string
+        && exists(jurusanPath(idJurusan))
+        && get(jurusanPath(idJurusan)).data.guruUid == uid
+        && get(jurusanPath(idJurusan)).data.statusJurusan == 'aktif';
+    }
+
     function pengajuanSiswaPath(uid) {
       return /databases/$(database)/documents/pengajuanSiswa/$(uid);
     }
@@ -553,6 +564,11 @@ service cloud.firestore {
         || (
           punyaPeran(['guru'])
           && resource.data.guruUid == request.auth.uid
+        )
+        || (
+          punyaPeran(['siswa'])
+          && akunAktif()
+          && resource.data.statusJurusan == 'aktif'
         );
 
       allow create: if (
@@ -647,6 +663,11 @@ service cloud.firestore {
           && request.resource.data.kapasitasSiswa >= 1
           && request.resource.data.kapasitasSiswa <= 50
           && request.resource.data.jumlahTerisi == 0
+          && request.resource.data.idJurusan is string
+          && jurusanMilikGuru(
+            request.resource.data.idJurusan,
+            request.auth.uid
+          )
         );
 
       allow delete: if pengelolaMateri()
@@ -685,11 +706,20 @@ service cloud.firestore {
             == resource.data.dibuatOleh
           && request.resource.data.guruPengampu
             == resource.data.guruPengampu
+          && (
+            !('idJurusan' in request.resource.data)
+            || jurusanMilikGuru(
+              request.resource.data.idJurusan,
+              request.auth.uid
+            )
+          )
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
               'namaKelas',
               'kapasitasSiswa',
               'statusKelas',
+              'idJurusan',
+              'namaJurusan',
               'diperbaruiPada'
             ])
           && request.resource.data.namaKelas is string
