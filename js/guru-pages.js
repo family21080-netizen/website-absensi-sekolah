@@ -407,18 +407,20 @@ function renderProfile(){
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
   const form=$("teacherProfileForm");
+  form.dataset.originalName=$("teacherEditName").value.trim();
+  form.dataset.originalPhone=$("teacherEditPhone").value.trim();
+  form.dataset.originalAddress=$("teacherEditAddress").value.trim();
   form.addEventListener("input",updateTeacherProfileSaveVisibility);
   form.addEventListener("change",updateTeacherProfileSaveVisibility);
   updateTeacherProfileSaveVisibility();
   form.addEventListener("submit",saveTeacherProfile);
 }
 function updateTeacherProfileSaveVisibility(){
-  const name=$("teacherEditName")?.value.trim()||"";
-  const phone=$("teacherEditPhone")?.value.trim()||"";
-  const address=$("teacherEditAddress")?.value.trim()||"";
-  const p=state.profile||{},u=state.user;
-  const originalName=String(p.namaLengkap||p["Nama lengkap "]||u?.displayName||"").trim();
-  const changed=name!==originalName||phone!==String(p.nomorTelepon||"").trim()||address!==String(p.alamat||"").trim();
+  const form=$("teacherProfileForm");
+  if(!form)return;
+  const changed=$("teacherEditName").value.trim()!==form.dataset.originalName
+    ||$("teacherEditPhone").value.trim()!==form.dataset.originalPhone
+    ||$("teacherEditAddress").value.trim()!==form.dataset.originalAddress;
   const button=$("teacherProfileSave");
   if(button)button.style.display=changed?"inline-flex":"none";
 }
