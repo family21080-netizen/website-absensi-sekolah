@@ -129,3 +129,17 @@ a{color:var(--g-blue)}
 }
 .record-menu > div button:hover,.member-menu > div button:hover,.attendance-menu > div button:hover { background: #f1f6ff; }
 .record-menu > div button.danger,.member-menu > div button.danger,.attendance-menu > div button.danger { color: #bd4545; }
+
+
+/* Form edit profil: tata letak satu kolom agar tidak terjepit oleh gaya .item */
+.profile-edit-card{display:block!important;width:100%;min-width:0;padding:18px;border:1px solid var(--g-line);border-radius:14px;background:#fff;margin:0 0 16px}
+.profile-edit-card .profile-edit-heading{display:block;margin:0 0 16px}
+.profile-edit-card .profile-edit-heading strong{display:block;font-size:15px;color:var(--g-navy);margin-bottom:6px}
+.profile-edit-card .profile-edit-heading p{display:block;margin:0;color:var(--g-muted);font-size:11px;line-height:1.65;white-space:normal}
+.profile-edit-form{display:grid!important;grid-template-columns:minmax(0,1fr);gap:13px;width:100%;min-width:0}
+.profile-edit-form label{display:grid;gap:7px;min-width:0;font-size:11px;font-weight:700;color:var(--g-navy)}
+.profile-edit-form input,.profile-edit-form textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--g-line);border-radius:10px;background:#fff;color:var(--g-navy);font:inherit;font-size:12px;box-sizing:border-box}
+.profile-edit-form textarea{min-height:92px;resize:vertical}
+.profile-edit-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-edit-actions .btn{max-width:100%}
+@media(min-width:900px){.profile-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-edit-form label:last-of-type{grid-column:1/-1}.profile-edit-actions{grid-column:1/-1}}
