@@ -624,6 +624,13 @@
       visibility:visible !important;
       opacity:1 !important;
     }
+    .student-profile-edit{border-top:1px solid var(--border);margin-top:18px;padding-top:17px;display:block;width:100%;min-width:0}
+    .student-profile-edit-form{display:grid!important;grid-template-columns:minmax(0,1fr);gap:13px;width:100%;min-width:0;margin-top:12px}
+    .student-profile-edit-form label{display:grid;gap:7px;min-width:0;font-size:11px;font-weight:700;color:var(--text)}
+    .student-profile-edit-form input,.student-profile-edit-form textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:12px;box-sizing:border-box}
+    .student-profile-edit-form textarea{min-height:92px;resize:vertical}
+    .student-profile-edit-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    @media(min-width:900px){.student-profile-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}.student-profile-edit-form label:last-of-type,.student-profile-edit-actions{grid-column:1/-1}}
   </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
@@ -800,9 +807,9 @@
         </div>
         <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini dan perbarui foto.</p>
 
-        <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:17px">
+        <div class="student-profile-edit">
           <div class="panel-header"><h3>Ubah Informasi Profil</h3><span>Data pribadi</span></div>
-          <form id="studentProfileForm" style="display:grid;gap:12px">
+          <form id="studentProfileForm" class="student-profile-edit-form">
             <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap
               <input id="editProfileName" type="text" maxlength="100" autocomplete="name" required style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text)">
             </label>
@@ -812,7 +819,7 @@
             <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat
               <textarea id="editProfileAddress" maxlength="250" rows="3" autocomplete="street-address" placeholder="Alamat tempat tinggal (opsional)" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text);resize:vertical"></textarea>
             </label>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="student-profile-edit-actions">
               <button type="submit" id="saveStudentProfile" class="btn" style="border:0;cursor:pointer"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
               <span id="studentProfileMessage" role="status" style="font-size:10px;color:var(--muted)"></span>
             </div>
