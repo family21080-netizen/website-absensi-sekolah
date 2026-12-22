@@ -399,12 +399,12 @@ function renderProfile(){
     ["Kelas",state.classes.map(c=>c.namaKelas||c.id).join(", ")||"Belum ditugaskan"]
   ];
   $("content").innerHTML=
-    '<section class="item" style="margin-bottom:14px"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p>'+
-    '<form id="teacherProfileForm" style="display:grid;gap:12px;margin-top:14px">'+
+    '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
+    '<form id="teacherProfileForm" class="profile-edit-form">'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
-    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="teacherProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
+    '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
   $("teacherProfileForm").addEventListener("submit",saveTeacherProfile);
 }
