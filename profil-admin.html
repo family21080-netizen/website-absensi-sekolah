@@ -999,7 +999,17 @@ body.record-modal-open { overflow: hidden; }
           <div class="module-heading"><span class="stat-icon green"><i class="fa-solid fa-user"></i></span></div>
           <h3>Profil Saya</h3>
           <p>Ringkasan identitas akun Admin yang sedang digunakan.</p>
-          <div class="profile-preview"><div><small>Nama</small><strong id="adminProfileName">Akan dimuat setelah pemeriksaan akun</strong></div><div><small>Peran</small><strong>Admin</strong></div><div><small>Email</small><strong id="adminProfileEmail">—</strong></div><div><small>Status</small><strong>Aktif</strong></div></div>
+          <div class="profile-preview"><div><small>Nama</small><strong id="adminProfileName">Akan dimuat setelah pemeriksaan akun</strong></div><div><small>Peran</small><strong id="adminProfileRole">Admin</strong></div><div><small>Email</small><strong id="adminProfileEmail">—</strong></div><div><small>Status</small><strong id="adminProfileStatus">Aktif</strong></div></div>
+          <div class="profile-edit-admin" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+            <h4 style="margin:0 0 6px;color:var(--text)">Edit Informasi Profil</h4>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 13px">Ubah nama, nomor telepon, dan alamat. Email, peran, serta status akun tetap dilindungi.</p>
+            <form id="adminProfileEditForm" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:680px">
+              <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="adminEditName" required maxlength="100" autocomplete="name" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text)"></label>
+              <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="adminEditPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Opsional" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text)"></label>
+              <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="adminEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--text);resize:vertical"></textarea></label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="adminProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="adminProfileSaveStatus" role="status" style="font-size:11px;color:var(--muted)"></span></div>
+            </form>
+          </div>
         </article>
       </section>
 
@@ -1021,7 +1031,8 @@ body.record-modal-open { overflow: hidden; }
     import { ubahStatusAkunAdmin } from "./js/admin-status-akun.js";
 
     import {
-      onAuthStateChanged
+      onAuthStateChanged,
+      updateProfile
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
     import {
@@ -1032,6 +1043,7 @@ body.record-modal-open { overflow: hidden; }
       query,
       where,
       setDoc,
+      updateDoc,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -1084,6 +1096,11 @@ body.record-modal-open { overflow: hidden; }
       document.getElementById("sidebarRole").textContent = namaPeran(peran);
       document.getElementById("adminProfileName").textContent = nama;
       document.getElementById("adminProfileEmail").textContent = user.email || data.email || "—";
+      document.getElementById("adminProfileRole").textContent = peran.map(namaPeran).join(", ") || "—";
+      document.getElementById("adminProfileStatus").textContent = data.statusAkun || data["Status akun "] || "—";
+      document.getElementById("adminEditName").value = nama;
+      document.getElementById("adminEditPhone").value = data.nomorTelepon || "";
+      document.getElementById("adminEditAddress").value = data.alamat || "";
 
       const avatar = document.getElementById("sidebarAvatar");
       const foto = data.fotoProfil || user.photoURL || "";
@@ -1098,6 +1115,29 @@ body.record-modal-open { overflow: hidden; }
         avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
       }
     }
+
+    document.getElementById("adminProfileEditForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button=document.getElementById("adminProfileSave");
+      const status=document.getElementById("adminProfileSaveStatus");
+      const namaLengkap=document.getElementById("adminEditName").value.trim();
+      const nomorTelepon=document.getElementById("adminEditPhone").value.trim();
+      const alamat=document.getElementById("adminEditAddress").value.trim();
+      if(namaLengkap.length<2){status.textContent="Nama minimal 2 karakter.";return;}
+      if(nomorTelepon&&!/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)){status.textContent="Format nomor telepon tidak valid.";return;}
+      if(!currentAdminUser?.uid){status.textContent="Sesi akun tidak ditemukan.";return;}
+      button.disabled=true;status.textContent="Menyimpan...";
+      try{
+        await updateDoc(doc(db,"sekolah","utama","pengguna",currentAdminUser.uid),{namaLengkap,nomorTelepon,alamat,diperbaruiPada:serverTimestamp()});
+        try{await updateProfile(currentAdminUser,{displayName:namaLengkap});}catch(authError){console.warn("Sinkronisasi nama Auth gagal:",authError);}
+        currentAdminProfile={...currentAdminProfile,namaLengkap,nomorTelepon,alamat};
+        tampilkanProfil(currentAdminProfile,currentAdminUser);
+        status.textContent="Profil berhasil diperbarui.";
+      }catch(error){
+        console.error("Gagal memperbarui profil admin:",error);
+        status.textContent=error.code==="permission-denied"?"Ditolak Firestore Rules. Publikasikan Rules profil terbaru.":(error.message||"Gagal menyimpan profil.");
+      }finally{button.disabled=false;}
+    });
 
     async function periksaAkses(user) {
       try {
