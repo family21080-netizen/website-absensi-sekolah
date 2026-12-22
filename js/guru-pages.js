@@ -2,8 +2,8 @@ import { auth, db } from "./firebase.js";
 import { initRecordMenus } from "./record-menu.js";
 import { catatAktivitasGuru } from "./guru-activity-log.js";
 import { getProfilSesi } from "./session-akun.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, updateDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 initRecordMenus();
@@ -393,13 +393,49 @@ async function render(){
 function renderProfile(){
   const p=state.profile||{},u=state.user;
   const fields=[
-    ["Nama lengkap",p.namaLengkap||p["Nama lengkap "]||u.displayName||"—"],
     ["Email",u.email||"—"],["UID akun",u.uid||"—"],
     ["Peran",(Array.isArray(p.peran)?p.peran:[]).join(", ")||"—"],
     ["Status akun",p.statusAkun||p["Status akun "]||"—"],
     ["Kelas",state.classes.map(c=>c.namaKelas||c.id).join(", ")||"Belum ditugaskan"]
   ];
-  $("content").innerHTML='<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div><p class="hint">Halaman ini bersifat baca-saja. Perubahan identitas dan peran akun tetap dilakukan melalui proses pengelolaan akun yang sudah tersedia.</p>';
+  $("content").innerHTML=
+    '<section class="item" style="margin-bottom:14px"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p>'+
+    '<form id="teacherProfileForm" style="display:grid;gap:12px;margin-top:14px">'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
+    '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="teacherProfileSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
+    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
+  $("teacherProfileForm").addEventListener("submit",saveTeacherProfile);
+}
+async function saveTeacherProfile(event){
+  event.preventDefault();
+  const button=$("teacherProfileSave"),status=$("teacherProfileStatus");
+  const namaLengkap=$("teacherEditName").value.trim();
+  const nomorTelepon=$("teacherEditPhone").value.trim();
+  const alamat=$("teacherEditAddress").value.trim();
+  if(namaLengkap.length<2){status.textContent="Nama lengkap minimal 2 karakter.";return;}
+  if(nomorTelepon&&!/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)){status.textContent="Format nomor telepon belum benar.";return;}
+  button.disabled=true;status.textContent="Menyimpan...";
+  try{
+    await updateDoc(doc(db,"sekolah","utama","pengguna",state.user.uid),{
+      namaLengkap,nomorTelepon,alamat,diperbaruiPada:serverTimestamp()
+    });
+    try{await updateProfile(state.user,{displayName:namaLengkap});}
+    catch(authError){console.warn("Sinkronisasi nama Firebase Auth gagal:",authError);}
+    state.profile={...state.profile,namaLengkap,nomorTelepon,alamat};
+    status.textContent="Profil berhasil diperbarui.";
+    message("Informasi profil berhasil disimpan.");
+    renderProfile();
+    $("teacherProfileStatus").textContent="Profil berhasil diperbarui.";
+  }catch(error){
+    console.error("Gagal menyimpan profil guru:",error);
+    status.textContent=error.code==="permission-denied"
+      ?"Ditolak Firestore Rules. Pastikan Rules terbaru sudah dipublikasikan."
+      :(error.message||"Gagal menyimpan profil.");
+  }finally{
+    button.disabled=false;
+  }
 }
 async function init(user){
   state.user=user;
