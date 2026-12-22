@@ -799,6 +799,26 @@
           <button type="button" id="refreshGooglePhoto" style="border:0;border-radius:9px;background:#eaf1fb;color:#17345f;padding:11px 14px;font-size:11px;font-weight:700"><i class="fa-solid fa-rotate"></i> Perbarui Foto di Website</button>
         </div>
         <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini dan perbarui foto.</p>
+
+        <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:17px">
+          <div class="panel-header"><h3>Ubah Informasi Profil</h3><span>Data pribadi</span></div>
+          <form id="studentProfileForm" style="display:grid;gap:12px">
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap
+              <input id="editProfileName" type="text" maxlength="100" autocomplete="name" required style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text)">
+            </label>
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon
+              <input id="editProfilePhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Contoh: 08xxxxxxxxxx" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text)">
+            </label>
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat
+              <textarea id="editProfileAddress" maxlength="250" rows="3" autocomplete="street-address" placeholder="Alamat tempat tinggal (opsional)" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text);resize:vertical"></textarea>
+            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button type="submit" id="saveStudentProfile" class="btn" style="border:0;cursor:pointer"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
+              <span id="studentProfileMessage" role="status" style="font-size:10px;color:var(--muted)"></span>
+            </div>
+          </form>
+          <p style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Email, peran, kelas, nomor absen, dan status akun dikelola sistem sehingga tidak dapat diubah dari formulir ini.</p>
+        </div>
       </section>
 
       <section class="status-panel">
@@ -1037,7 +1057,9 @@
       getDoc,
       getDocs,
       query,
-      where
+      where,
+      updateDoc,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const loadingScreen = document.getElementById("loadingScreen");
@@ -1306,6 +1328,7 @@
 
       profilAktif = data;
       penggunaAktif = user;
+      isiFormProfilSiswa(data);
       document.getElementById("profileDisplayName").textContent = nama;
       tampilkanFotoGoogle(user.photoURL || "");
     }
@@ -1331,6 +1354,59 @@
           target.innerHTML = '<i class="fa-solid fa-user"></i>';
         }
       });
+    }
+
+    function isiFormProfilSiswa(data) {
+      document.getElementById("editProfileName").value =
+        data.namaLengkap || data["Nama lengkap "] || penggunaAktif?.displayName || "";
+      document.getElementById("editProfilePhone").value = data.nomorTelepon || "";
+      document.getElementById("editProfileAddress").value = data.alamat || "";
+    }
+
+    async function simpanProfilSiswa(event) {
+      event.preventDefault();
+      const form = document.getElementById("studentProfileForm");
+      const button = document.getElementById("saveStudentProfile");
+      const message = document.getElementById("studentProfileMessage");
+      const namaLengkap = document.getElementById("editProfileName").value.trim();
+      const nomorTelepon = document.getElementById("editProfilePhone").value.trim();
+      const alamat = document.getElementById("editProfileAddress").value.trim();
+      if (namaLengkap.length < 2) {
+        message.textContent = "Nama lengkap minimal 2 karakter.";
+        return;
+      }
+      if (nomorTelepon && !/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)) {
+        message.textContent = "Format nomor telepon belum benar.";
+        return;
+      }
+      if (!penggunaAktif?.uid) {
+        message.textContent = "Sesi akun tidak ditemukan. Silakan login kembali.";
+        return;
+      }
+      button.disabled = true;
+      message.textContent = "Menyimpan perubahan...";
+      try {
+        await updateDoc(doc(db, "sekolah", "utama", "pengguna", penggunaAktif.uid), {
+          namaLengkap,
+          nomorTelepon,
+          alamat,
+          diperbaruiPada: serverTimestamp()
+        });
+        await updateProfile(penggunaAktif, { displayName: namaLengkap });
+        profilAktif = { ...profilAktif, namaLengkap, nomorTelepon, alamat };
+        document.getElementById("welcomeName").textContent = namaLengkap;
+        document.getElementById("sidebarName").textContent = namaLengkap;
+        document.getElementById("infoName").textContent = namaLengkap;
+        document.getElementById("profileDisplayName").textContent = namaLengkap;
+        message.textContent = "Profil berhasil diperbarui.";
+      } catch (error) {
+        console.error("Gagal menyimpan profil siswa:", error);
+        message.textContent = error.code === "permission-denied"
+          ? "Perubahan ditolak oleh Firestore Rules. Pastikan aturan profil terbaru sudah dipublikasikan."
+          : (error.message || "Profil gagal disimpan. Coba lagi.");
+      } finally {
+        button.disabled = false;
+      }
     }
 
     async function perbaruiFotoGoogle() {
@@ -1844,6 +1920,7 @@
     }
 
     document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
+    document.getElementById("studentProfileForm").addEventListener("submit", simpanProfilSiswa);
 
     document.addEventListener("visibilitychange", async () => {
       if (!document.hidden && document.getElementById("profilePanel") && !document.getElementById("profilePanel").classList.contains("hidden")) {
