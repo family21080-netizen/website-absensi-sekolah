@@ -509,6 +509,22 @@ service cloud.firestore {
         || (
           sudahLogin()
           && request.auth.uid == uid
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly([
+              'namaLengkap', 'nomorTelepon', 'alamat', 'diperbaruiPada'
+            ])
+          && request.resource.data.namaLengkap is string
+          && request.resource.data.namaLengkap.size() >= 2
+          && request.resource.data.namaLengkap.size() <= 100
+          && request.resource.data.nomorTelepon is string
+          && request.resource.data.nomorTelepon.size() <= 25
+          && request.resource.data.alamat is string
+          && request.resource.data.alamat.size() <= 250
+          && request.resource.data.diperbaruiPada == request.time
+        )
+        || (
+          sudahLogin()
+          && request.auth.uid == uid
           && emailTerverifikasi()
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly(['email'])
