@@ -318,6 +318,14 @@ th {color:var(--muted);font-weight:bold}
         </div>
 
         <div>
+          <label for="jurusanSelect">Jurusan / Mata Pelajaran</label>
+          <select id="jurusanSelect">
+            <option value="">Memuat jurusan...</option>
+          </select>
+          <small id="jurusanHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih jurusan yang menaungi ruang kelas ini.</small>
+        </div>
+
+        <div>
           <button id="submitButton" type="submit">
             <i class="fa-solid fa-plus"></i> Buat Kelas
           </button>
@@ -396,6 +404,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
+const jurusanRef = collection(db, "sekolah", "utama", "jurusan");
 
 // Siapkan Google Identity Services sebelum guru menekan tombol Drive.
 prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
@@ -405,6 +414,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let currentRole = [];
 let kelasData = [];
+let jurusanData = [];
 let editId = null;
 
 const isManager = () =>
@@ -444,6 +454,30 @@ function canManage(item) {
   return currentRole.includes("guru") &&
     (item.guruPengampu === currentUser.uid ||
      item.dibuatOleh === currentUser.uid);
+}
+
+async function loadJurusan() {
+  const select = $("jurusanSelect");
+  try {
+    const snapshot = isManager()
+      ? await getDocs(jurusanRef)
+      : await getDocs(query(jurusanRef, where("guruUid", "==", currentUser.uid)));
+    jurusanData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
+      .filter(x => x.statusJurusan !== "nonaktif")
+      .sort((a,b) => String(a.namaJurusan||"").localeCompare(String(b.namaJurusan||""),"id"));
+    select.innerHTML = '<option value="">Pilih jurusan...</option>' +
+      jurusanData.map(x => '<option value="' + safeText(x.id) + '">' + safeText(x.namaJurusan || "Tanpa nama") + '</option>').join("");
+    const guruBiasa = currentRole.includes("guru") && !isManager();
+    select.required = guruBiasa;
+    $("jurusanHint").textContent = guruBiasa
+      ? (jurusanData.length ? "Guru wajib memilih jurusan miliknya sebelum membuat ruang kelas." : "Buat jurusan terlebih dahulu melalui menu Jurusan / Mata Pelajaran.")
+      : "Hubungkan kelas dengan jurusan yang sesuai. Kelas lama tetap dapat dikelola tanpa perubahan.";
+  } catch(error) {
+    console.error("Gagal memuat jurusan:", error);
+    select.innerHTML = '<option value="">Jurusan gagal dimuat</option>';
+    $("jurusanHint").textContent = "Tidak dapat membaca jurusan. Periksa Firestore Rules.";
+    throw error;
+  }
 }
 
 async function loadClasses() {
@@ -511,7 +545,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText(item.namaJurusan || "Belum terhubung jurusan")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -566,6 +600,7 @@ function startEdit(id) {
   editId = id;
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
+  $("jurusanSelect").value = item.idJurusan || "";
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -578,6 +613,7 @@ function cancelEdit() {
   editId = null;
   $("classForm").reset();
   $("kapasitas").value = 50;
+  $("jurusanSelect").value = "";
   $("formTitle").textContent = "Buat Ruang Kelas Baru";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-plus"></i> Buat Kelas';
@@ -592,6 +628,8 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
+  const idJurusan = $("jurusanSelect").value;
+  const jurusanTerpilih = jurusanData.find(x => x.id === idJurusan);
 
   if (!namaKelas) {
     showMessage("Nama kelas wajib diisi.");
@@ -601,6 +639,15 @@ $("classForm").addEventListener("submit", async event => {
   if (!Number.isInteger(kapasitasSiswa) ||
       kapasitasSiswa < 1 || kapasitasSiswa > 50) {
     showMessage("Kapasitas harus berupa angka 1 sampai 50.");
+    return;
+  }
+
+  if (currentRole.includes("guru") && !isManager() && !jurusanTerpilih) {
+    showMessage("Pilih jurusan milikmu terlebih dahulu. Jika belum ada, buat jurusan melalui menu Jurusan / Mata Pelajaran.");
+    return;
+  }
+  if (idJurusan && !jurusanTerpilih) {
+    showMessage("Jurusan yang dipilih tidak tersedia atau tidak dapat diakses.");
     return;
   }
 
@@ -621,6 +668,7 @@ $("classForm").addEventListener("submit", async event => {
       await updateDoc(doc(kelasRef, editId), {
         namaKelas,
         kapasitasSiswa,
+        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {idJurusan:null, namaJurusan:null}),
         diperbaruiPada: serverTimestamp()
       });
       const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
@@ -641,6 +689,7 @@ $("classForm").addEventListener("submit", async event => {
         statusKelas: "aktif",
         kapasitasSiswa,
         jumlahTerisi: 0,
+        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {}),
         dibuatOleh: currentUser.uid,
         guruPengampu: currentRole.includes("guru") && !isManager()
           ? currentUser.uid
@@ -894,6 +943,7 @@ async function ubahAksesSiswa(id) {
     });
     const audit=await auditClass("akses_drive_diubah","Mengubah akses Google Drive",item,"Akses siswa diubah menjadi "+(next==="writer"?"Editor":"Pembaca")+".");
     showMessage(audit.ok?"Akses siswa diperbarui dan dicatat di riwayat. "+result.updated+" izin diubah, "+result.created+" izin baru dibuat.":"Akses siswa diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
+    await loadJurusan();
     await loadClasses();
   } catch (error) {
     console.error(error);
