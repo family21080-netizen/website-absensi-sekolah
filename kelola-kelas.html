@@ -1199,6 +1199,7 @@ onAuthStateChanged(auth, async user => {
       user.email ||
       "Pengguna";
 
+    await loadJurusan();
     await loadClasses();
 
   } catch (error) {
