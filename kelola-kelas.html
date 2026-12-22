@@ -668,7 +668,7 @@ $("classForm").addEventListener("submit", async event => {
       await updateDoc(doc(kelasRef, editId), {
         namaKelas,
         kapasitasSiswa,
-        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {idJurusan:null, namaJurusan:null}),
+        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {}),
         diperbaruiPada: serverTimestamp()
       });
       const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
