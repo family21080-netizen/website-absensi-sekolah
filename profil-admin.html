@@ -1101,6 +1101,10 @@ body.record-modal-open { overflow: hidden; }
       document.getElementById("adminEditName").value = nama;
       document.getElementById("adminEditPhone").value = data.nomorTelepon || "";
       document.getElementById("adminEditAddress").value = data.alamat || "";
+      const form=document.getElementById("adminProfileEditForm");
+      form.dataset.originalName=document.getElementById("adminEditName").value.trim();
+      form.dataset.originalPhone=document.getElementById("adminEditPhone").value.trim();
+      form.dataset.originalAddress=document.getElementById("adminEditAddress").value.trim();
       updateAdminProfileSaveVisibility();
 
       const avatar = document.getElementById("sidebarAvatar");
@@ -1118,12 +1122,11 @@ body.record-modal-open { overflow: hidden; }
     }
 
     function updateAdminProfileSaveVisibility(){
-      const data=currentAdminProfile||{},user=currentAdminUser;
-      const name=document.getElementById("adminEditName").value.trim();
-      const phone=document.getElementById("adminEditPhone").value.trim();
-      const address=document.getElementById("adminEditAddress").value.trim();
-      const originalName=String(data.namaLengkap||data["Nama lengkap "]||user?.displayName||"").trim();
-      const changed=name!==originalName||phone!==String(data.nomorTelepon||"").trim()||address!==String(data.alamat||"").trim();
+      const form=document.getElementById("adminProfileEditForm");
+      const changed=
+        document.getElementById("adminEditName").value.trim()!==form.dataset.originalName||
+        document.getElementById("adminEditPhone").value.trim()!==form.dataset.originalPhone||
+        document.getElementById("adminEditAddress").value.trim()!==form.dataset.originalAddress;
       document.getElementById("adminProfileSave").style.display=changed?"inline-flex":"none";
     }
     document.getElementById("adminProfileEditForm").addEventListener("input",updateAdminProfileSaveVisibility);
