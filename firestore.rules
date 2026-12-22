@@ -678,11 +678,21 @@ service cloud.firestore {
 
         || (
           punyaPeran(['admin'])
+          && (
+            !('idJurusan' in request.resource.data)
+            || (
+              request.resource.data.idJurusan is string
+              && exists(jurusanPath(request.resource.data.idJurusan))
+              && get(jurusanPath(request.resource.data.idJurusan)).data.statusJurusan == 'aktif'
+            )
+          )
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
               'namaKelas',
               'kapasitasSiswa',
               'statusKelas',
+              'idJurusan',
+              'namaJurusan',
               'diperbaruiPada'
             ])
           && request.resource.data.namaKelas is string
