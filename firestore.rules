@@ -545,7 +545,66 @@ service cloud.firestore {
     }
 
     // ==========================================
-    // 6. DATA KELAS
+    // 6. DATA JURUSAN / MATA PELAJARAN
+    // ==========================================
+
+    match /sekolah/utama/jurusan/{idJurusan} {
+      allow get, list: if pengelolaMateri()
+        || (
+          punyaPeran(['guru'])
+          && resource.data.guruUid == request.auth.uid
+        );
+
+      allow create: if (
+          punyaPeran(['guru'])
+          && request.resource.data.guruUid == request.auth.uid
+          && request.resource.data.dibuatOleh == request.auth.uid
+        )
+        || (
+          pengelolaMateri()
+          && request.resource.data.guruUid == request.auth.uid
+          && request.resource.data.dibuatOleh == request.auth.uid
+        )
+        && request.resource.data.keys().hasOnly([
+          'namaJurusan', 'deskripsi', 'guruUid', 'dibuatOleh',
+          'statusJurusan', 'dibuatPada', 'diperbaruiPada'
+        ])
+        && request.resource.data.namaJurusan is string
+        && request.resource.data.namaJurusan.size() >= 2
+        && request.resource.data.namaJurusan.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusJurusan == 'aktif'
+        && request.resource.data.dibuatPada == request.time
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow update: if pengelolaMateri()
+        || (
+          punyaPeran(['guru'])
+          && resource.data.guruUid == request.auth.uid
+          && request.resource.data.guruUid == resource.data.guruUid
+          && request.resource.data.dibuatOleh == resource.data.dibuatOleh
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'namaJurusan', 'deskripsi', 'statusJurusan', 'diperbaruiPada'
+            ])
+        )
+        && request.resource.data.namaJurusan is string
+        && request.resource.data.namaJurusan.size() >= 2
+        && request.resource.data.namaJurusan.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusJurusan in ['aktif', 'nonaktif'];
+
+      allow delete: if pengelolaMateri()
+        || (
+          punyaPeran(['guru'])
+          && resource.data.guruUid == request.auth.uid
+        );
+    }
+
+    // ==========================================
+    // 7. DATA KELAS
     // ==========================================
 
     match /sekolah/utama/kelas/{idKelas} {
