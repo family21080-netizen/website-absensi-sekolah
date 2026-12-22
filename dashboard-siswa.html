@@ -413,6 +413,7 @@
     .jurusan-activity-section{margin-top:2px}
     .jurusan-activity-card{position:relative;display:flex;align-items:center;gap:11px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--text);text-decoration:none;transition:.2s}
     .jurusan-activity-card:hover{border-color:#b7d1f5;background:#f8fbff;transform:translateY(-1px)}
+    .jurusan-activity-card.disabled{opacity:.55;pointer-events:none;cursor:default}
     .jurusan-activity-card .jurusan-summary-copy strong{font-size:12px}
     .jurusan-activity-card .jurusan-summary-copy small{font-size:10px}
     .jurusan-activity-card .jurusan-new-dot{margin-left:auto}
@@ -1705,10 +1706,9 @@
 
     function waktuTerbaru(item, jenis) {
       const candidates = jenis === "pengumuman"
-        ? [item.waktuPublikasi,item.dibuatPada,item.createdAt,item.tanggalDibuat]
-        : [item.dibuatPada,item.createdAt,item.tanggalDibuat,item.waktuDibuat];
-      for (const value of candidates) { const ms=waktuData(value); if(ms) return ms; }
-      return 0;
+        ? [item.waktuPublikasi,item.dibuatPada,item.createdAt,item.tanggalDibuat,item.diperbaruiPada,item.updatedAt,item.waktuDiperbarui]
+        : [item.dibuatPada,item.createdAt,item.tanggalDibuat,item.waktuDibuat,item.diperbaruiPada,item.updatedAt,item.waktuDiperbarui];
+      return candidates.reduce((latest,value)=>Math.max(latest,waktuData(value)),0);
     }
 
     async function muatRingkasanJurusan(idKelas, kelasData) {
