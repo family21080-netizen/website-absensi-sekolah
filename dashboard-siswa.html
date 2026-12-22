@@ -1424,6 +1424,11 @@
           console.warn("Nama profil tersimpan di Firestore, tetapi sinkronisasi nama Firebase Auth gagal:", authError);
         }
         profilAktif = { ...profilAktif, namaLengkap, nomorTelepon, alamat };
+        const profileForm=document.getElementById("studentProfileForm");
+        profileForm.dataset.originalName=namaLengkap;
+        profileForm.dataset.originalPhone=nomorTelepon;
+        profileForm.dataset.originalAddress=alamat;
+        perbaruiVisibilitasSimpanProfilSiswa();
         document.getElementById("welcomeName").textContent = namaLengkap;
         document.getElementById("sidebarName").textContent = namaLengkap;
         document.getElementById("infoName").textContent = namaLengkap;
