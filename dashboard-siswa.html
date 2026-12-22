@@ -825,7 +825,7 @@
               <textarea id="editProfileAddress" maxlength="250" rows="3" autocomplete="street-address" placeholder="Alamat tempat tinggal (opsional)" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text);resize:vertical"></textarea>
             </label>
             <div class="student-profile-edit-actions">
-              <button type="submit" id="saveStudentProfile" class="btn" style="border:0;cursor:pointer"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
+              <button type="submit" id="saveStudentProfile" class="btn" style="border:0;cursor:pointer;display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
               <span id="studentProfileMessage" role="status" style="font-size:10px;color:var(--muted)"></span>
             </div>
           </form>
@@ -1373,6 +1373,17 @@
         data.namaLengkap || data["Nama lengkap "] || penggunaAktif?.displayName || "";
       document.getElementById("editProfilePhone").value = data.nomorTelepon || "";
       document.getElementById("editProfileAddress").value = data.alamat || "";
+      perbaruiVisibilitasSimpanProfilSiswa();
+    }
+
+    function perbaruiVisibilitasSimpanProfilSiswa() {
+      const data=profilAktif||{};
+      const nama=document.getElementById("editProfileName").value.trim();
+      const telepon=document.getElementById("editProfilePhone").value.trim();
+      const alamat=document.getElementById("editProfileAddress").value.trim();
+      const namaAwal=String(data.namaLengkap||data["Nama lengkap "]||penggunaAktif?.displayName||"").trim();
+      const berubah=nama!==namaAwal||telepon!==String(data.nomorTelepon||"").trim()||alamat!==String(data.alamat||"").trim();
+      document.getElementById("saveStudentProfile").style.display=berubah?"inline-flex":"none";
     }
 
     async function simpanProfilSiswa(event) {
@@ -1936,6 +1947,8 @@
     }
 
     document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
+    document.getElementById("studentProfileForm").addEventListener("input", perbaruiVisibilitasSimpanProfilSiswa);
+    document.getElementById("studentProfileForm").addEventListener("change", perbaruiVisibilitasSimpanProfilSiswa);
     document.getElementById("studentProfileForm").addEventListener("submit", simpanProfilSiswa);
 
     document.addEventListener("visibilitychange", async () => {
