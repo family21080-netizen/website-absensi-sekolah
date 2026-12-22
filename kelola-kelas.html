@@ -476,7 +476,7 @@ async function loadJurusan() {
     console.error("Gagal memuat jurusan:", error);
     select.innerHTML = '<option value="">Jurusan gagal dimuat</option>';
     $("jurusanHint").textContent = "Tidak dapat membaca jurusan. Periksa Firestore Rules.";
-    throw error;
+    // Jangan memblokir daftar kelas lama ketika aturan jurusan belum dipublikasikan.
   }
 }
 
@@ -738,6 +738,7 @@ $("classForm").addEventListener("submit", async event => {
       $("kapasitas").value = 50;
     }
 
+    await loadJurusan();
     await loadClasses();
 
   } catch (error) {
