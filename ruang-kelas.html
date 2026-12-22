@@ -769,7 +769,7 @@
             RUANG KELAS SISWA
           </div>
           <h1 id="classTitle">Memuat Kelas...</h1>
-          <p>Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
+          <p id="classJurusanSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
         </div>
         <div class="banner-icon">
           <i class="fa-solid fa-graduation-cap"></i>
@@ -2194,6 +2194,22 @@
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);
+        let jurusanAktifId="",jurusanAktifNama="",kelasAktifId="";
+        try{
+          jurusanAktifId=sessionStorage.getItem("absensi.studentActiveJurusan.v1")||"";
+          jurusanAktifNama=sessionStorage.getItem("absensi.studentActiveJurusanName.v1")||"";
+          kelasAktifId=sessionStorage.getItem("absensi.studentActiveClass.v1")||"";
+        }catch(_){}
+        const subtitle=document.getElementById("classJurusanSubtitle");
+        if(subtitle){
+          if(kelasAktifId===idKelasAkses&&jurusanAktifId&&kelas.idJurusan===jurusanAktifId){
+            subtitle.textContent="Jurusan aktif: "+(jurusanAktifNama||kelas.namaJurusan||"Jurusan kelas")+". Aktivitas pembelajaran ditampilkan untuk kelas ini.";
+          }else{
+            subtitle.textContent=kelas.namaJurusan
+              ?"Jurusan: "+kelas.namaJurusan+". Informasi kelas dan kegiatan pembelajaran ditampilkan di sini."
+              :"Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.";
+          }
+        }
         isi("infoStudentCount",jumlahSiswa);
         isi("infoClassStatus","Aktif");
         isi("teacherName",namaGuru);
