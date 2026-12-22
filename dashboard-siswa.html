@@ -1716,7 +1716,12 @@
       const idJurusan=kelasData?.idJurusan||"";
       if(!idJurusan){
         select.innerHTML='<option value="">Jurusan belum dihubungkan ke kelas</option>';
-        select.disabled=true;
+        select.disabled=false;
+        select.onchange=()=>{
+          if(select.value!==idJurusan){
+            select.value=idJurusan;
+          }
+        };
         status.textContent="Belum terhubung";
         desc.textContent="Kelas ini belum memiliki jurusan. Hubungi Guru atau pengelola untuk menghubungkan kelas ke jurusan.";
         ["jurusanAnnouncementCount","jurusanMaterialCount","jurusanTaskCount"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="Belum tersedia";});
