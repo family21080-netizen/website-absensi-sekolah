@@ -1258,6 +1258,7 @@
         const kelas = daftarKelas.find(item => item.id === idKelas);
         if (!kelas) return false;
         const namaKelas = kelas.namaKelas || "Kelas tanpa nama";
+        muatRingkasanJurusan(idKelas,kelas);
         document.getElementById("infoClass").textContent = namaKelas;
         document.getElementById("statClass").textContent = namaKelas;
         document.getElementById("infoNumber").textContent = "—";
