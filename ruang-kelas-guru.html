@@ -593,22 +593,41 @@ async function loadAttendance(){
  }catch(e){$("attendanceData").innerHTML=empty("Gagal memuat absensi",e.code||e.message,"fa-triangle-exclamation");}
 }
 async function loadClasses(){
+ const select=$("classSelect");
+ select.disabled=true;
+ select.innerHTML='<option value="">Memuat daftar kelas...</option>';
+ $("infoClass").textContent="Memuat data...";
+ $("infoTeacher").textContent=state.profile?.namaLengkap||state.user?.displayName||"Memuat data Guru...";
  const docs=[];
- if(manager()){const s=await getDocs(kelasRef);s.docs.forEach(d=>docs.push({id:d.id,...d.data()}));}
- else{
-  const [a,b]=await Promise.all([getDocs(query(kelasRef,where("guruPengampu","==",state.user.uid))),getDocs(query(kelasRef,where("dibuatOleh","==",state.user.uid)))]);
-  [...a.docs,...b.docs].forEach(d=>docs.push({id:d.id,...d.data()}));
+ if(manager()){
+  const snap=await getDocs(kelasRef);
+  snap.docs.forEach(d=>docs.push({id:d.id,...d.data()}));
+ }else{
+  // Rules Firestore mengizinkan daftar kelas aktif bagi akun login.
+  // Ambil kelas aktif, lalu saring penugasan berdasarkan UID Guru.
+  const snap=await getDocs(query(kelasRef,where("statusKelas","==","aktif")));
+  snap.docs.forEach(d=>{
+   const data=d.data();
+   if(data.guruPengampu===state.user.uid||data.dibuatOleh===state.user.uid)docs.push({id:d.id,...data});
+  });
  }
  const map=new Map(docs.map(x=>[x.id,x]));
  state.classes=[...map.values()].filter(c=>pengelolaUtama()||String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
- const select=$("classSelect");
  select.disabled=false;
  select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
- if(!state.classes.length){state.classId="";$("classTitle").textContent="Belum ada kelas";$("infoClass").textContent="Belum ada kelas";$("infoTeacher").textContent=state.profile.namaLengkap||"—";$("statStudents").textContent="0";$("statMaterials").textContent="0";$("statTasks").textContent="0";$("tabContent").innerHTML=empty("Kelas belum ditentukan","Akun ini belum memiliki kelas yang ditugaskan. Hubungi Pengelola untuk menetapkan kelas.");return;}
+ if(!state.classes.length){
+  state.classId="";
+  $("classTitle").textContent="Belum ada kelas";
+  $("infoClass").textContent="Belum ada kelas";
+  $("infoTeacher").textContent=state.profile.namaLengkap||state.user.displayName||"—";
+  $("statStudents").textContent="0";$("statMaterials").textContent="0";$("statTasks").textContent="0";
+  $("tabContent").innerHTML=empty("Kelas belum ditentukan","Belum ada kelas aktif yang ditugaskan kepada akun ini. Pastikan Pengelola telah menetapkan Guru Pengampu pada data kelas.");
+  return;
+ }
  const requestedClass=new URLSearchParams(window.location.search).get("kelas");
  state.classId=state.classes.some(x=>x.id===requestedClass)?requestedClass:state.classes[0].id;
  select.value=state.classId;
- select.addEventListener("change",async()=>{state.classId=select.value;await refreshClass();});
+ select.onchange=async()=>{state.classId=select.value;await refreshClass();};
  await refreshClass();
 }
 async function refreshClass(){
@@ -635,7 +654,17 @@ onAuthStateChanged(auth,async user=>{
   if(!state.roles.some(r=>["developer_admin","super_admin","admin","guru"].includes(r)))throw new Error("Akun tidak memiliki akses Ruang Kelas Guru.");
   $("accountInfo").textContent=state.profile.namaLengkap||state.profile["Nama lengkap "]||user.email||"Guru";
   await loadClasses();
- }catch(e){console.error(e);show("Gagal memuat ruang kelas: "+(e.code||e.message),"error");$("tabContent").innerHTML=empty("Akses tidak tersedia",e.code||e.message,"fa-triangle-exclamation");}
+ }catch(e){
+  console.error("Gagal memuat Ruang Kelas Guru:",e);
+  const detail=e.code||e.message||"Kesalahan tidak diketahui";
+  $("classSelect").disabled=true;
+  $("classSelect").innerHTML='<option value="">Gagal memuat daftar kelas</option>';
+  $("classTitle").textContent="Ruang Kelas belum dapat dimuat";
+  $("infoClass").textContent="Gagal memuat";
+  $("infoTeacher").textContent=state.profile?.namaLengkap||state.user?.displayName||"—";
+  $("tabContent").innerHTML=empty("Gagal memuat ruang kelas",detail+" Periksa koneksi, status akun, dan izin baca koleksi kelas pada Firestore.","fa-triangle-exclamation");
+  show("Gagal memuat ruang kelas: "+detail,"error");
+ }
 });
 </script>
   <script type="module" src="./js/sidebar-theme.js"></script>
