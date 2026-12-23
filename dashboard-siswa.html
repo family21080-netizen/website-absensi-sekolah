@@ -701,7 +701,7 @@
 
         <a href="#jurusanPanel" class="nav-link" id="jurusanNavLink">
           <i class="fa-solid fa-layer-group"></i>
-          <span>Jurusan / Mata Pelajaran</span>
+          <span>Mata Pelajaran</span>
           <span class="jurusan-nav-dot hidden" id="jurusanNavDot" aria-label="Ada informasi baru"></span>
         </a>
 
@@ -929,22 +929,22 @@
 
       <section class="panel" id="jurusanPanel" style="margin-bottom:20px">
         <div class="panel-header">
-          <h3>Jurusan / Mata Pelajaran</h3>
-          <span id="jurusanPanelStatus">Memuat data jurusan...</span>
+          <h3>Mata Pelajaran</h3>
+          <span id="jurusanPanelStatus">Memuat mata pelajaran...</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:13px">
           <div>
-            <label for="studentJurusanSelect" style="display:block;font-size:11px;font-weight:700;margin-bottom:7px">Jurusan kelas terdaftar</label>
+            <label for="studentJurusanSelect" style="display:block;font-size:11px;font-weight:700;margin-bottom:7px">Mata pelajaran kelas</label>
             <select id="studentJurusanSelect" disabled style="width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:12px">
               <option value="">Menunggu data kelas...</option>
             </select>
-            <p id="studentJurusanDescription" style="font-size:10px;color:var(--muted);line-height:1.6;margin:8px 0 0">Informasi jurusan mengikuti kelas resmi pada profil dan tidak mengubah kelas atau nomor absen.</p>
+            <p id="studentJurusanDescription" style="font-size:10px;color:var(--muted);line-height:1.6;margin:8px 0 0">Informasi mata pelajaran mengikuti kelas resmi pada profil dan tidak mengubah kelas atau nomor absen.</p>
           </div>
           <section class="jurusan-activity-section" aria-labelledby="jurusanActivityHeading">
             <div class="section-heading" style="margin:4px 0 11px">
               <div>
                 <h3 id="jurusanActivityHeading">Aktivitas Akademik</h3>
-                <p>Aktivitas terbaru dari jurusan kelas terdaftar.</p>
+                <p>Aktivitas terbaru dari kelas dan mata pelajarannya.</p>
               </div>
             </div>
             <a href="./ruang-kelas.html" class="jurusan-activity-card" id="jurusanActivityCard" aria-label="Buka aktivitas jurusan">
@@ -1082,8 +1082,8 @@
 
             <a href="#jurusanPanel" class="quick-link" id="jurusanQuickLink">
               <i class="fa-solid fa-layer-group"></i>
-              <strong>Jurusan / Mata Pelajaran</strong>
-              <span>Ringkasan pengumuman, materi, dan tugas jurusan</span>
+              <strong>Mata Pelajaran</strong>
+              <span>Ringkasan pengumuman, materi, dan tugas kelas</span>
               <span class="jurusan-new-dot hidden" id="jurusanQuickDot" aria-label="Ada informasi baru"></span>
             </a>
 
@@ -1722,92 +1722,89 @@
       const navDot=document.getElementById("jurusanNavDot");
       const quickDot=document.getElementById("jurusanQuickDot");
       if(!select||!status)return;
-      const idJurusan=kelasData?.idJurusan||"";
+      const ids=Array.isArray(kelasData?.mataPelajaranIds)
+        ? kelasData.mataPelajaranIds
+        : (kelasData?.idMataPelajaran ? [kelasData.idMataPelajaran] : []);
       const setActivityState=(name,message,hasNew=false)=>{
         if(activityName)activityName.textContent=name;
         if(activityDescription)activityDescription.textContent=message;
         activityDot?.classList.toggle("hidden",!hasNew);
-        activityCard?.classList.toggle("disabled",!idJurusan);
-        if(activityCard)activityCard.setAttribute("aria-disabled",String(!idJurusan));
+        activityCard?.classList.toggle("disabled",!idKelas);
+        if(activityCard)activityCard.setAttribute("aria-disabled",String(!idKelas));
       };
-      if(!idJurusan){
-        select.innerHTML='<option value="">Jurusan belum dihubungkan ke kelas</option>';
-        select.disabled=true;
+      select.multiple=true;
+      select.size= Math.min(Math.max(ids.length,3),6);
+      select.disabled=true;
+      select.innerHTML="";
+      if(!ids.length){
+        select.innerHTML='<option value="">Belum ada mata pelajaran yang dihubungkan</option>';
         status.textContent="Belum terhubung";
-        desc.textContent="Kelas ini belum memiliki jurusan. Hubungi Guru atau pengelola untuk menghubungkan kelas ke jurusan.";
-        setActivityState("Jurusan belum terhubung","Belum ada aktivitas yang dapat ditampilkan.");
+        desc.textContent="Guru atau pengelola dapat menghubungkan beberapa mata pelajaran melalui Manajemen Kelas.";
+        setActivityState("Aktivitas Kelas","Buka ruang kelas untuk melihat materi, tugas, dan pengumuman.");
         [navDot,quickDot].forEach(el=>el?.classList.add("hidden"));
-        return;
+      }else{
+        try{
+          const subjectSnaps=await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
+          const subjects=subjectSnaps.filter(s=>s.exists()).map(s=>({id:s.id,...s.data()}));
+          subjects.forEach(subject=>{
+            const option=document.createElement("option");
+            option.value=subject.id;
+            option.textContent=subject.namaMataPelajaran||"Mata Pelajaran";
+            select.appendChild(option);
+          });
+          if(!subjects.length)select.innerHTML='<option value="">Data mata pelajaran tidak ditemukan</option>';
+          status.textContent=subjects.length+" mata pelajaran terhubung";
+          desc.textContent="Daftar mata pelajaran yang dipelajari di kelas "+(kelasData.namaKelas||"ini")+".";
+          setActivityState("Aktivitas Kelas", "Pengumuman, materi, dan tugas ditampilkan berdasarkan kelas.");
+        }catch(error){
+          console.error("Gagal memuat mata pelajaran siswa:",error);
+          status.textContent="Data belum dapat dimuat";
+          desc.textContent="Tidak dapat membaca daftar mata pelajaran. Periksa koneksi dan Firestore Rules.";
+          setActivityState("Aktivitas Kelas","Buka ruang kelas untuk melihat kegiatan pembelajaran.");
+        }
       }
       try{
-        const [jurusanSnap,annSnap,matSnap,taskSnap]=await Promise.all([
-          getDoc(doc(db,"sekolah","utama","jurusan",idJurusan)),
+        const [annSnap,matSnap,taskSnap]=await Promise.all([
           getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
           getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
           getDocs(query(collection(db,"tugas"),where("idKelas","==",idKelas)))
         ]);
-        if(!jurusanSnap.exists())throw new Error("Dokumen jurusan tidak ditemukan.");
-        const jurusan=jurusanSnap.data();
-        const namaJurusan=jurusan.namaJurusan||kelasData.namaJurusan||"Jurusan kelas";
-        select.innerHTML="";
-        const option=document.createElement("option");
-        option.value=idJurusan;
-        option.textContent=namaJurusan;
-        select.appendChild(option);
-        select.value=idJurusan;
-        select.disabled=true;
-        status.textContent="Jurusan kelas aktif";
-        desc.textContent=(jurusan.deskripsi||"Jurusan yang terhubung dengan kelas "+(kelasData.namaKelas||"siswa"))+". Pemilihan ini tidak mengubah kelas, keanggotaan, atau nomor absen.";
         const now=Date.now();
         const records=[
           ...annSnap.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{
             const pub=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman");
-            const end=waktuData(x.waktuHapus);
-            return (!pub||pub<=now)&&(!end||end>now)&&String(x.statusPengumuman||"aktif").trim().toLowerCase()!=="nonaktif";
+            const finish=waktuData(x.waktuHapus);
+            return (!pub||pub<=now)&&(!finish||finish>now)&&String(x.statusPengumuman||"aktif").trim().toLowerCase()!=="nonaktif";
           }),
           ...matSnap.docs.map(d=>({jenis:"materi",...d.data()})).filter(x=>String(x.statusMateri||"aktif").trim().toLowerCase()!=="nonaktif"),
           ...taskSnap.docs.map(d=>({jenis:"tugas",...d.data()})).filter(x=>String(x.statusTugas||"aktif").trim().toLowerCase()!=="nonaktif")
         ];
         const latestActivity=records.reduce((latest,item)=>Math.max(latest,waktuTerbaru(item,item.jenis)),0);
-        const storageKey="absensi.jurusanSeen.v2."+penggunaAktif.uid+"."+idJurusan;
+        const storageKey="absensi.mataPelajaranSeen.v1."+penggunaAktif.uid+"."+idKelas;
         let seenAt=0;
         try{seenAt=Number(localStorage.getItem(storageKey))||0;}catch(_){}
         const anyUnread=latestActivity>seenAt;
-        setActivityState(namaJurusan,anyUnread?"Ada aktivitas akademik baru. Buka jurusan untuk melihat pembaruan.":"Tidak ada aktivitas akademik baru.",anyUnread);
+        activityDot?.classList.toggle("hidden",!anyUnread);
         navDot?.classList.toggle("hidden",!anyUnread);
         quickDot?.classList.toggle("hidden",!anyUnread);
+        if(anyUnread&&activityDescription)activityDescription.textContent="Ada aktivitas pembelajaran baru di kelas.";
         const tandaiDibaca=()=>{
           try{localStorage.setItem(storageKey,String(Date.now()));}catch(_){}
           [activityDot,navDot,quickDot].forEach(el=>el?.classList.add("hidden"));
-          if(activityDescription)activityDescription.textContent="Aktivitas jurusan sudah dibuka.";
+          if(activityDescription)activityDescription.textContent="Aktivitas kelas sudah dibuka.";
         };
         activityCard?.addEventListener("click",event=>{
           event.preventDefault();
-          if(!idKelas||!idJurusan)return;
           try{
             sessionStorage.setItem("absensi.studentActiveClass.v1",idKelas);
-            sessionStorage.setItem("absensi.studentActiveJurusan.v1",idJurusan);
-            sessionStorage.setItem("absensi.studentActiveJurusanName.v1",namaJurusan);
             sessionStorage.setItem("absensi.activeRole.v1","siswa");
-          }catch(storageError){
-            console.error("Konteks jurusan tidak dapat disimpan:",storageError);
-            if(activityDescription)activityDescription.textContent="Konteks jurusan gagal diterapkan. Izinkan penyimpanan sesi browser.";
-            return;
-          }
+          }catch(storageError){console.error("Konteks kelas tidak dapat disimpan:",storageError);return;}
           tandaiDibaca();
-          if(activityDescription)activityDescription.textContent="Jurusan diterapkan. Membuka Ruang Kelas...";
           window.location.href="./ruang-kelas.html";
         });
-        const navLink=document.getElementById("jurusanNavLink");
-        navLink?.addEventListener("click",tandaiDibaca,{once:true});
-        const quickLink=document.getElementById("jurusanQuickLink");
-        quickLink?.addEventListener("click",tandaiDibaca,{once:true});
-      }catch(error){
-        console.error("Ringkasan jurusan gagal dimuat:",error);
-        status.textContent="Data belum dapat dimuat";
-        desc.textContent="Tidak dapat membaca jurusan atau aktivitasnya. Periksa Firestore Rules dan koneksi.";
-        setActivityState("Jurusan tidak dapat dimuat","Aktivitas akademik belum dapat diperiksa.");
-      }
+        document.getElementById("jurusanNavLink")?.addEventListener("click",tandaiDibaca,{once:true});
+        document.getElementById("jurusanQuickLink")?.addEventListener("click",tandaiDibaca,{once:true});
+      }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);}
     }
 
     async function periksaKeanggotaan(user, profil) {
