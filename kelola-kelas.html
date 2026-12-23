@@ -518,6 +518,22 @@ const isManager = () =>
     ["developer_admin", "super_admin", "admin"].includes(role)
   );
 
+// Peran aktif menentukan tujuan riwayat saat Pengelola sedang membuka
+// halaman melalui ruang kerja Guru.
+function activeWorkspaceRole() {
+  try {
+    const selected = sessionStorage.getItem("absensi.activeRole.v1") || "";
+    if (selected) return selected;
+  } catch (error) {
+    console.warn("Peran aktif tidak dapat dibaca:", error);
+  }
+  return currentRole.includes("guru") && !isManager() ? "guru" : "";
+}
+
+function isGuruWorkspace() {
+  return activeWorkspaceRole() === "guru";
+}
+
 function showMessage(text, type = "error") {
   const box = $("message");
   box.textContent = text;
@@ -1227,9 +1243,36 @@ async function hapusKelas(id, button) {
       dibuatPada: serverTimestamp(),
       hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
     });
+
+    // Saat Pengelola memilih peran Guru, simpan juga salinan khusus agar
+    // aktivitas ini muncul pada halaman Riwayat Aktivitas Guru.
+    if (isGuruWorkspace()) {
+      const guruAuditRef = doc(collection(db, "riwayatAktivitasGuru"));
+      batch.set(guruAuditRef, {
+        idAudit: guruAuditRef.id,
+        jenisAktivitas: "kelas_dihapus",
+        aktivitas: "Menghapus kelas",
+        pelakuUid: currentUser.uid,
+        namaPelaku: currentUser?.displayName || currentUser?.email || "Pengguna",
+        targetNama: item.namaKelas || "Kelas",
+        targetUid: "",
+        idKelas: id,
+        namaKelas: item.namaKelas || label,
+        keterangan: "Kelas kosong dihapus dari Firestore melalui peran Guru.",
+        statusBaru: "",
+        dibuatPada: serverTimestamp(),
+        hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      });
+    }
+
     await batch.commit();
     if (editId === id) cancelEdit();
-    showMessage("Kelas " + label + " berhasil dihapus dan riwayat aktivitas berhasil dicatat.", "success");
+    showMessage(
+      isGuruWorkspace()
+        ? "Kelas " + label + " berhasil dihapus dan tercatat di Riwayat Guru serta Pengelola."
+        : "Kelas " + label + " berhasil dihapus dan riwayat aktivitas berhasil dicatat.",
+      "success"
+    );
     await loadClasses();
   } catch (error) {
     console.error(error);
