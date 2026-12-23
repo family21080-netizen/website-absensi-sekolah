@@ -1185,8 +1185,7 @@ async function hapusKelas(id, button) {
 
   const label = item.namaKelas || "kelas ini";
   if (!confirm("Hapus kelas " + label + "? Penghapusan hanya diizinkan jika tidak ada siswa, folder Drive, atau data terkait.")) return;
-  const typedName = prompt("Ketik nama kelas persis untuk mengonfirmasi penghapusan:
-" + label);
+  const typedName = prompt("Ketik nama kelas persis untuk mengonfirmasi penghapusan:\n" + label);
   if (typedName === null || typedName.trim() !== label) {
     showMessage("Penghapusan dibatalkan: nama kelas tidak cocok.", "error");
     return;
