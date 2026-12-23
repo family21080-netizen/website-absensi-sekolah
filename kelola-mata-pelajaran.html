@@ -81,6 +81,10 @@ let user=null,roles=[],records=[],editId=null;
 const isManager=()=>roles.some(x=>["developer_admin","super_admin","admin"].includes(x));
 function message(value,type="error"){const el=$("message");el.textContent=value;el.className="message "+type}
 function clearMessage(){$("message").className="message";$("message").textContent=""}
+function normalisasiNamaMataPelajaran(value) {
+  return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu, "");
+}
+
 function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 function canManage(item){return isManager()||item.guruUid===user.uid}
 async function load(){
@@ -107,7 +111,7 @@ $("mataPelajaranForm").addEventListener("submit",async e=>{
  if(deskripsi.length>500){message("Deskripsi maksimal 500 karakter.");return}
  $("saveButton").disabled=true;
  try{
-  const duplicate=records.some(x=>x.id!==editId&&(x.namaMataPelajaran||"").trim().toLowerCase()===namaMataPelajaran.toLowerCase()&&x.guruUid===user.uid);
+  const duplicate=records.some(x=>x.id!==editId&&normalisasiNamaMataPelajaran(x.namaMataPelajaran)===normalisasiNamaMataPelajaran(namaMataPelajaran)&&x.guruUid===user.uid);
   if(duplicate)throw new Error("Kamu sudah memiliki mata pelajaran dengan nama tersebut.");
   if(editId){
    const old=records.find(x=>x.id===editId);if(!old||!canManage(old))throw new Error("Tidak memiliki izin mengubah mata pelajaran ini.");
