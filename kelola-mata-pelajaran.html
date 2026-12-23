@@ -93,7 +93,7 @@ async function load(){
 }
 function render(){
   if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mata pelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
-  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMata Pelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
+  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMataPelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
   document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMata Pelajaran(b.dataset.delete)));
 }
@@ -114,7 +114,7 @@ $("mataPelajaranForm").addEventListener("submit",async e=>{
    await updateDoc(doc(mataPelajaranRef,editId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
    resetForm();message("Mata Pelajaran berhasil diperbarui.","success");
   }else{
-   await addDoc(mataPelajaranRef,{namaMataPelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMata Pelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
+   await addDoc(mataPelajaranRef,{namaMataPelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMataPelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
    $("mataPelajaranForm").reset();message("Mata Pelajaran berhasil dibuat.","success");
   }
   await load();
@@ -127,7 +127,7 @@ async function removeMata Pelajaran(id){
  try{
   let linkedDocs=[];
   if(isManager()){
-   const linked=await getDocs(query(kelasRef,where("idMata Pelajaran","==",id)));
+   const linked=await getDocs(query(kelasRef,where("idMataPelajaran","==",id)));
    linkedDocs=linked.docs;
   }else{
    const [byTeacher,byCreator]=await Promise.all([
@@ -135,7 +135,7 @@ async function removeMata Pelajaran(id){
     getDocs(query(kelasRef,where("dibuatOleh","==",user.uid)))
    ]);
    linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()]
-    .filter(d=>d.data().idMata Pelajaran===id);
+    .filter(d=>d.data().idMataPelajaran===id);
   }
   if(linkedDocs.length)throw new Error("Mata Pelajaran masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari mata pelajaran terlebih dahulu.");
   await deleteDoc(doc(mataPelajaranRef,id));message("Mata Pelajaran berhasil dihapus.","success");await load();
