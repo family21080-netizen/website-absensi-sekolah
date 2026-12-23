@@ -620,6 +620,68 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // 6A. DATA MATA PELAJARAN
+    // ==========================================
+
+    match /sekolah/utama/mataPelajaran/{idMataPelajaran} {
+      allow get, list: if pengelolaMateri()
+        || (
+          punyaPeran(['guru'])
+          && resource.data.guruUid == request.auth.uid
+        )
+        || (
+          punyaPeran(['siswa'])
+          && akunAktif()
+          && resource.data.statusMataPelajaran == 'aktif'
+        );
+
+      allow create: if (
+          (punyaPeran(['guru']) || pengelolaMateri())
+          && request.resource.data.guruUid == request.auth.uid
+          && request.resource.data.dibuatOleh == request.auth.uid
+        )
+        && request.resource.data.keys().hasOnly([
+          'namaMataPelajaran', 'deskripsi', 'guruUid', 'dibuatOleh',
+          'statusMataPelajaran', 'dibuatPada', 'diperbaruiPada'
+        ])
+        && request.resource.data.namaMataPelajaran is string
+        && request.resource.data.namaMataPelajaran.size() >= 2
+        && request.resource.data.namaMataPelajaran.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusMataPelajaran == 'aktif'
+        && request.resource.data.dibuatPada == request.time
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow update: if (
+          pengelolaMateri()
+          || (
+            punyaPeran(['guru'])
+            && resource.data.guruUid == request.auth.uid
+          )
+        )
+        && request.resource.data.guruUid == resource.data.guruUid
+        && request.resource.data.dibuatOleh == resource.data.dibuatOleh
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'namaMataPelajaran', 'deskripsi',
+            'statusMataPelajaran', 'diperbaruiPada'
+          ])
+        && request.resource.data.namaMataPelajaran is string
+        && request.resource.data.namaMataPelajaran.size() >= 2
+        && request.resource.data.namaMataPelajaran.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusMataPelajaran in ['aktif', 'nonaktif'];
+
+      allow delete: if pengelolaMateri()
+        || (
+          punyaPeran(['guru'])
+          && resource.data.guruUid == request.auth.uid
+        );
+    }
+
+    // ==========================================
     // 7. DATA KELAS
     // ==========================================
 
