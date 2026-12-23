@@ -485,7 +485,7 @@ tbody td:last-child{min-width:230px}
 <script type="module">
 import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js";
-import { catatAktivitas } from "./js/activity-log.js";
+import { catatAktivitasGuru } from "./js/guru-activity-log.js?v=20261223-subject-audit";
 import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
 
 import {
@@ -543,12 +543,15 @@ function clearMessage() {
   $("message").textContent = "";
 }
 async function auditClass(type,action,item,detail="",status="") {
-  return await catatAktivitas(db,currentUser,{
-    jenisAktivitas:type,aktivitas:action,
-    namaPelaku:currentUser?.displayName||currentUser?.email||"Pengguna",
-    targetNama:item?.namaKelas||"Kelas",targetUid:"",
-    idKelas:item?.id||"",keterangan:detail,statusBaru:status
-  });
+  return await catatAktivitasGuru(db,currentUser,
+    {namaLengkap:currentUser?.displayName||currentUser?.email||"Pengguna"},
+    {
+      jenisAktivitas:type,aktivitas:action,
+      targetNama:item?.namaKelas||"Kelas",targetUid:"",
+      idKelas:item?.id||"",namaKelas:item?.namaKelas||"",
+      keterangan:detail,statusBaru:status
+    }
+  );
 }
 
 function normalisasiNamaMataPelajaran(value) {
@@ -831,26 +834,17 @@ $("classForm").addEventListener("submit", async event => {
         diperbaruiPada: serverTimestamp()
       });
 
-      // Catat pembuatan kelas ke riwayat aktivitas setelah dokumen kelas berhasil dibuat.
-      let auditError = null;
-      try {
-        const activityRef = doc(collection(db, "riwayatAktivitas"));
-        await setDoc(activityRef, {
-          idAudit: activityRef.id,
-          jenisAktivitas: "kelas_dibuat",
-          aktivitas: "Membuat kelas",
-          pelakuUid: currentUser.uid,
-          namaPelaku: currentUser.displayName || currentUser.email || "Pengguna",
-          targetNama: namaKelas,
-          idKelas: newClass.id,
-          keterangan: "Kelas baru dibuat dengan kapasitas " + kapasitasSiswa + " siswa.",
-          dibuatPada: serverTimestamp(),
-          hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        });
-      } catch (error) {
-        console.error("Riwayat pembuatan kelas gagal disimpan:", error);
-        auditError = error;
-      }
+      // Catat pembuatan kelas pada riwayat aktivitas Guru.
+      const auditResult = await catatAktivitasGuru(db,currentUser,
+        {namaLengkap:currentUser.displayName||currentUser.email||"Pengguna"},
+        {
+          jenisAktivitas:"kelas_dibuat",aktivitas:"Membuat kelas",
+          targetNama:namaKelas,targetUid:"",idKelas:newClass.id,namaKelas,
+          keterangan:"Kelas baru dibuat dengan kapasitas "+kapasitasSiswa+" siswa.",
+          statusBaru:"Aktif"
+        }
+      );
+      const auditError = auditResult.ok ? null : auditResult.error;
 
       if (currentRole.includes("guru") && !isManager()) {
         showMessage(
