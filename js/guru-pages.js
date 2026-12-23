@@ -412,7 +412,7 @@ async function renderProfile(){
     ["Jumlah ruang kelas",String(ownedClasses.length)]
   ];
   const mataPelajaranHtml=mataPelajaran.length?mataPelajaran.map(j=>{
-    const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id);
+    const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id).sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
     const dibuat=j.dibuatPada?.toDate?j.dibuatPada.toDate().toLocaleDateString("id-ID"):"Waktu belum tersedia";
     const visible=j.tampilUntukSiswa!==false;
     return '<article class="item" style="position:relative;margin-bottom:10px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div style="min-width:0;flex:1"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div style="position:relative"><button type="button" data-subject-menu="'+esc(j.id)+'" style="width:36px;height:36px;padding:0;background:#eef3fa;color:#294363;font-size:21px">⋮</button><div data-subject-actions="'+esc(j.id)+'" hidden style="position:absolute;right:0;top:40px;z-index:20;min-width:165px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:9px;box-shadow:0 8px 24px #20395622"><button type="button" data-edit-mataPelajaran="'+esc(j.id)+'" style="display:block;width:100%;background:#fff;color:var(--text);text-align:left;padding:9px">Edit</button><button type="button" data-hide-mataPelajaran="'+esc(j.id)+'" style="display:block;width:100%;background:#fff;color:var(--text);text-align:left;padding:9px">'+(visible?'Sembunyikan dari siswa':'Tampilkan ke siswa')+'</button><button type="button" data-delete-mataPelajaran="'+esc(j.id)+'" style="display:block;width:100%;background:#fff;color:#b33;text-align:left;padding:9px">Hapus</button></div></div></div></article>';
@@ -519,7 +519,7 @@ async function renderProfile(){
     const deskripsi=$("teacherMataPelajaranDescription").value.trim();
     if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){status.textContent="Nama mata pelajaran harus 2–80 karakter.";return;}
     if(deskripsi.length>500){status.textContent="Deskripsi maksimal 500 karakter.";return;}
-    const normalizeSubjectName=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("id").replace(/[^\\p{L}\\p{N}]/gu,"");
+    const normalizeSubjectName=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu,"");
     const duplicate=mataPelajaran.some(x=>x.id!==editingMataPelajaranId&&normalizeSubjectName(x.namaMataPelajaran)===normalizeSubjectName(namaMataPelajaran));
     if(duplicate){status.textContent="Mata pelajaran dengan nama tersebut sudah ada.";return;}
     save.disabled=true;status.textContent="Menyimpan...";
