@@ -769,7 +769,7 @@
             RUANG KELAS SISWA
           </div>
           <h1 id="classTitle">Memuat Kelas...</h1>
-          <p id="classJurusanSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
+          <p id="classMataPelajaranSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
         </div>
         <div class="banner-icon">
           <i class="fa-solid fa-graduation-cap"></i>
@@ -2194,21 +2194,14 @@
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);
-        let jurusanAktifId="",jurusanAktifNama="",kelasAktifId="";
-        try{
-          jurusanAktifId=sessionStorage.getItem("absensi.studentActiveJurusan.v1")||"";
-          jurusanAktifNama=sessionStorage.getItem("absensi.studentActiveJurusanName.v1")||"";
-          kelasAktifId=sessionStorage.getItem("absensi.studentActiveClass.v1")||"";
-        }catch(_){}
-        const subtitle=document.getElementById("classJurusanSubtitle");
+        const namaMataPelajaran = Array.isArray(kelas.mataPelajaranIds)
+          ? (Array.isArray(kelas.namaMataPelajaranList) ? kelas.namaMataPelajaranList : [])
+          : (kelas.namaMataPelajaran ? [kelas.namaMataPelajaran] : []);
+        const subtitle=document.getElementById("classMataPelajaranSubtitle");
         if(subtitle){
-          if(kelasAktifId===idKelasAkses&&jurusanAktifId&&kelas.idJurusan===jurusanAktifId){
-            subtitle.textContent="Jurusan aktif: "+(jurusanAktifNama||kelas.namaJurusan||"Jurusan kelas")+". Aktivitas pembelajaran ditampilkan untuk kelas ini.";
-          }else{
-            subtitle.textContent=kelas.namaJurusan
-              ?"Jurusan: "+kelas.namaJurusan+". Informasi kelas dan kegiatan pembelajaran ditampilkan di sini."
-              :"Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.";
-          }
+          subtitle.textContent=namaMataPelajaran.length
+            ? "Mata pelajaran kelas: "+namaMataPelajaran.join(", ")+". Informasi pembelajaran ditampilkan di sini."
+            : "Belum ada mata pelajaran yang dihubungkan ke kelas ini.";
         }
         isi("infoStudentCount",jumlahSiswa);
         isi("infoClassStatus","Aktif");
