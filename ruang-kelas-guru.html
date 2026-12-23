@@ -241,7 +241,7 @@ a{color:inherit;text-decoration:none}
     </div>
     <div class="info-grid">
      <div class="info-card"><span><i class="fa-solid fa-school"></i> Kelas terpilih</span><strong id="infoClass">Memuat data...</strong></div>
-     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Menunggu koneksi Tahap 2</strong></div>
+     <div class="info-card"><span><i class="fa-solid fa-chalkboard-user"></i> Guru Pengampu</span><strong id="infoTeacher">Memuat data Guru...</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-calendar-check"></i> Jadwal Pelajaran</span><strong>Kelola pada tab Jadwal</strong></div>
      <div class="info-card"><span><i class="fa-solid fa-user-check"></i> Kehadiran Siswa</span><strong>Lihat pada tab Status Siswa</strong></div>
     </div>
@@ -560,7 +560,6 @@ async function ubahStatusAnggota(uid,profileId,status){
  if(profileId)batch.update(doc(db,"profilAnggotaKelas",profileId),{statusKeanggotaan:status});
  await batch.commit();
  await logTeacherAction("status_anggota_diubah","Mengubah status keanggotaan siswa",member.namaLengkap||"Siswa","Status keanggotaan siswa diperbarui.",status,uid);
- await batch.commit();
  show(status==="aktif"?"Siswa diaktifkan kembali.":status==="nonaktif_sementara"?"Siswa dinonaktifkan sementara.":"Siswa dinonaktifkan permanen.","success");
  await loadAttendance();
 }
