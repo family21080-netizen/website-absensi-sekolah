@@ -751,7 +751,11 @@ $("classForm").addEventListener("submit", async event => {
     return;
   }
 
-  if (mataPelajaranIds.length > 10) {\n    showMessage("Maksimal 10 mata pelajaran dapat dihubungkan ke satu kelas.");\n    return;\n  }\n  if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
+  if (mataPelajaranIds.length > 10) {
+    showMessage("Maksimal 10 mata pelajaran dapat dihubungkan ke satu kelas.");
+    return;
+  }
+  if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
     showMessage("Ada mata pelajaran yang tidak dapat diakses. Muat ulang daftar lalu pilih kembali.");
     return;
   }
@@ -1181,7 +1185,8 @@ async function hapusKelas(id, button) {
 
   const label = item.namaKelas || "kelas ini";
   if (!confirm("Hapus kelas " + label + "? Penghapusan hanya diizinkan jika tidak ada siswa, folder Drive, atau data terkait.")) return;
-  const typedName = prompt("Ketik nama kelas persis untuk mengonfirmasi penghapusan:\n" + label);
+  const typedName = prompt("Ketik nama kelas persis untuk mengonfirmasi penghapusan:
+" + label);
   if (typedName === null || typedName.trim() !== label) {
     showMessage("Penghapusan dibatalkan: nama kelas tidak cocok.", "error");
     return;
