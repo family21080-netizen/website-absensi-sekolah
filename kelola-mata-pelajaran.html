@@ -127,8 +127,8 @@ async function removeMataPelajaran(id){
  try{
   let linkedDocs=[];
   if(isManager()){
-   const linked=await getDocs(query(kelasRef,where("idMataPelajaran","==",id)));
-   linkedDocs=linked.docs;
+   const linked=await getDocs(kelasRef);
+   linkedDocs=linked.docs.filter(d=>{const data=d.data();return data.idMataPelajaran===id||(Array.isArray(data.mataPelajaranIds)&&data.mataPelajaranIds.includes(id));});
   }else{
    const [byTeacher,byCreator]=await Promise.all([
     getDocs(query(kelasRef,where("guruPengampu","==",user.uid))),
