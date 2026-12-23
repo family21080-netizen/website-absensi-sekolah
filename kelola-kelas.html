@@ -500,7 +500,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
-const mataPelajaranRef = collection(db, "sekolah", "utama", "mata pelajaran");
+const mataPelajaranRef = collection(db, "sekolah", "utama", "mataPelajaran");
 
 // Siapkan Google Identity Services sebelum guru menekan tombol Drive.
 prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
@@ -575,7 +575,7 @@ async function loadMata Pelajaran() {
       ? await getDocs(mataPelajaranRef)
       : await getDocs(query(mataPelajaranRef, where("guruUid", "==", currentUser.uid)));
     mataPelajaranData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
-      .filter(x => x.statusMata Pelajaran !== "nonaktif")
+      .filter(x => x.statusMataPelajaran !== "nonaktif")
       .sort((a,b) => String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
     $("mataPelajaranOptions").innerHTML = mataPelajaranData
       .map(x => '<option value="' + safeText(x.namaMataPelajaran || "Tanpa nama") + '"></option>').join("");
