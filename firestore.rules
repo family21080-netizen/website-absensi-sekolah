@@ -2017,13 +2017,13 @@ service cloud.firestore {
 
       // Guru hanya membaca catatan aktivitas miliknya sendiri.
       // Pengelola tetap dapat melakukan audit lintas akun.
-      allow read: if pengelolaUtama()
+      allow read: if pengelolaMateri()
         || (punyaPeran(['guru'])
           && resource.data.pelakuUid == request.auth.uid);
 
       // Catatan Guru hanya dapat dibuat oleh pelaku sendiri dan
       // hanya untuk kelas yang benar-benar ditugaskan/dibuat olehnya.
-      allow create: if pengelolaUtama()
+      allow create: if pengelolaMateri()
         || (
           punyaPeran(['guru'])
           && request.resource.data.keys().hasAll([
@@ -2045,7 +2045,7 @@ service cloud.firestore {
 
       // Hanya catatan kedaluwarsa yang boleh dibersihkan otomatis.
       allow delete: if riwayatGuruKedaluwarsa()
-        && (pengelolaUtama()
+        && (pengelolaMateri()
           || (punyaPeran(['guru'])
             && resource.data.pelakuUid == request.auth.uid));
       allow update: if false;
