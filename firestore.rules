@@ -778,7 +778,7 @@ service cloud.firestore {
       allow update: if (
           pengelolaUtama()
           && (
-            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mataPelajaranIds', 'namaMataPelajaranList'])
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mataPelajaranIds', 'namaMataPelajaranList', 'idMataPelajaran', 'namaMataPelajaran'])
             || (daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
               && request.resource.data.namaMataPelajaranList is list
               && request.resource.data.namaMataPelajaranList.size() == request.resource.data.mataPelajaranIds.size())
@@ -838,9 +838,11 @@ service cloud.firestore {
           && request.resource.data.guruPengampu
             == resource.data.guruPengampu
           && (
-            !('mataPelajaranIds' in request.resource.data)
+            !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['mataPelajaranIds', 'namaMataPelajaranList', 'idMataPelajaran', 'namaMataPelajaran'])
             || (
-              daftarMataPelajaranGuruValid(
+              request.resource.data.mataPelajaranIds is list
+              && daftarMataPelajaranGuruValid(
                 request.resource.data.mataPelajaranIds,
                 request.auth.uid
               )
