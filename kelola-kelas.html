@@ -416,7 +416,7 @@ tbody td:last-child{min-width:230px}
         <div>
           <label for="mataPelajaranSelect">Mata pelajaran untuk kelas ini (bisa pilih lebih dari satu)</label>
           <select id="mataPelajaranSelect" multiple size="5" style="width:100%;min-height:120px"></select>
-          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih maksimal 10 mata pelajaran yang diajarkan di kelas ini.</small>
+          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih maksimal 20 mata pelajaran. Nama yang sama tidak boleh dipilih dua kali, meskipun berbeda tanda baca atau spasi.</small>
         </div>
 
         <div>
@@ -549,6 +549,10 @@ async function auditClass(type,action,item,detail="",status="") {
     targetNama:item?.namaKelas||"Kelas",targetUid:"",
     idKelas:item?.id||"",keterangan:detail,statusBaru:status
   });
+}
+
+function normalisasiNamaMataPelajaran(value) {
+  return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu, "");
 }
 
 function safeText(value) {
@@ -751,12 +755,22 @@ $("classForm").addEventListener("submit", async event => {
     return;
   }
 
-  if (mataPelajaranIds.length > 10) {
-    showMessage("Maksimal 10 mata pelajaran dapat dihubungkan ke satu kelas.");
+  if (mataPelajaranIds.length > 20) {
+    showMessage("Maksimal 20 mata pelajaran dapat dihubungkan ke satu kelas.");
     return;
   }
   if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
     showMessage("Ada mata pelajaran yang tidak dapat diakses. Muat ulang daftar lalu pilih kembali.");
+    return;
+  }
+
+  const namaKunci = namaMataPelajaranList.map(normalisasiNamaMataPelajaran);
+  if (namaKunci.some(nama => !nama)) {
+    showMessage("Setiap mata pelajaran harus memiliki nama yang valid.");
+    return;
+  }
+  if (new Set(namaKunci).size !== namaKunci.length) {
+    showMessage("Nama mata pelajaran dalam satu kelas harus berbeda. Nama yang hanya berbeda titik, tanda baca, spasi, atau huruf besar-kecil tetap dianggap sama.");
     return;
   }
 
