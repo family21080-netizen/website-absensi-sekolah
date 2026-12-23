@@ -707,7 +707,8 @@ function startEdit(id) {
   editId = id;
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
-  const selectedIds = Array.isArray(item.mataPelajaranIds) ? item.mataPelajaranIds : (item.idMataPelajaran ? [item.idMataPelajaran] : []);\n  Array.from($("mataPelajaranSelect").options).forEach(option => { option.selected = selectedIds.includes(option.value); });
+  const selectedIds = Array.isArray(item.mataPelajaranIds) ? item.mataPelajaranIds : (item.idMataPelajaran ? [item.idMataPelajaran] : []);
+  Array.from($("mataPelajaranSelect").options).forEach(option => { option.selected = selectedIds.includes(option.value); });
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -1345,7 +1346,7 @@ onAuthStateChanged(auth, async user => {
       user.email ||
       "Pengguna";
 
-    await loadMata Pelajaran();
+    await loadMataPelajaran();
     await loadClasses();
 
   } catch (error) {
