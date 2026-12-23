@@ -41,22 +41,22 @@ button:disabled{opacity:.6;cursor:not-allowed}
   <div class="brand">ABSENSI SEKOLAH</div>
   <a href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
   <a href="dashboard-guru.html" id="homeLink"><i class="fa-solid fa-house"></i> Dashboard</a>
-  <a class="active" href="kelola-mataPelajaran.html"><i class="fa-solid fa-layer-group"></i> Kelola Mata Pelajaran</a>
+  <a class="active" href="kelola-mata-pelajaran.html"><i class="fa-solid fa-layer-group"></i> Kelola Mata Pelajaran</a>
   <a href="kelola-kelas.html"><i class="fa-solid fa-chalkboard"></i> Kelola Kelas</a>
 </aside>
 <main class="main">
   <header class="top">
-    <div><h1>Mata Pelajaran</h1><div class="subtitle">Buat dan kelola mataPelajaran. Mata Pelajaran yang dibuat Guru akan tercatat sebagai milik akun Guru tersebut.</div></div>
+    <div><h1>Mata Pelajaran</h1><div class="subtitle">Buat dan kelola mata pelajaran. Mata Pelajaran yang dibuat Guru akan tercatat sebagai milik akun Guru tersebut.</div></div>
     <div class="account" id="accountInfo">Memeriksa akun...</div>
   </header>
   <div id="message" class="message" role="status"></div>
   <section class="card">
     <h2 id="formTitle">Buat Mata Pelajaran Baru</h2>
     <form id="mataPelajaranForm">
-      <label for="namaMata Pelajaran">Nama mata pelajaran / mata pelajaran</label>
-      <input id="namaMata Pelajaran" maxlength="80" minlength="2" placeholder="Contoh: Matematika" required>
+      <label for="namaMataPelajaran">Nama mata pelajaran / mata pelajaran</label>
+      <input id="namaMataPelajaran" maxlength="80" minlength="2" placeholder="Contoh: Matematika" required>
       <label for="deskripsi">Deskripsi (opsional)</label>
-      <textarea id="deskripsi" maxlength="500" placeholder="Keterangan singkat mataPelajaran atau mata pelajaran"></textarea>
+      <textarea id="deskripsi" maxlength="500" placeholder="Keterangan singkat mata pelajaran atau mata pelajaran"></textarea>
       <div class="actions">
         <button id="saveButton" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
         <button id="cancelButton" class="secondary" type="button" hidden>Batal</button>
@@ -65,7 +65,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   </section>
   <section class="card">
     <h2>Daftar Mata Pelajaran</h2>
-    <div id="mataPelajaranList" class="list"><div class="empty">Memuat data mataPelajaran...</div></div>
+    <div id="mataPelajaranList" class="list"><div class="empty">Memuat data mata pelajaran...</div></div>
   </section>
 </main>
 <script type="module">
@@ -87,43 +87,43 @@ async function load(){
   $("mataPelajaranList").innerHTML='<div class="empty">Memuat data...</div>';
   try{
     const snap=isManager()?await getDocs(mataPelajaranRef):await getDocs(query(mataPelajaranRef,where("guruUid","==",user.uid)));
-    records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.namaMata Pelajaran||"").localeCompare(b.namaMata Pelajaran||"","id"));
+    records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.namaMataPelajaran||"").localeCompare(b.namaMataPelajaran||"","id"));
     render();
-  }catch(error){console.error(error);$("mataPelajaranList").innerHTML='<div class="empty">Gagal memuat mataPelajaran. Periksa Firestore Rules yang sudah dipublikasikan.</div>';message("Gagal membaca mataPelajaran: "+(error.code||error.message))}
+  }catch(error){console.error(error);$("mataPelajaranList").innerHTML='<div class="empty">Gagal memuat mata pelajaran. Periksa Firestore Rules yang sudah dipublikasikan.</div>';message("Gagal membaca mata pelajaran: "+(error.code||error.message))}
 }
 function render(){
-  if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mataPelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
-  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMata Pelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMata Pelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
+  if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mata pelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
+  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMata Pelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
   document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMata Pelajaran(b.dataset.delete)));
 }
-function startEdit(id){const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;editId=id;$("namaMata Pelajaran").value=x.namaMata Pelajaran||"";$("deskripsi").value=x.deskripsi||"";$("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-save"></i> Simpan Perubahan';$("cancelButton").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function startEdit(id){const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;editId=id;$("namaMataPelajaran").value=x.namaMataPelajaran||"";$("deskripsi").value=x.deskripsi||"";$("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-save"></i> Simpan Perubahan';$("cancelButton").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
 function resetForm(){editId=null;$("mataPelajaranForm").reset();$("formTitle").textContent="Buat Mata Pelajaran Baru";$("saveButton").innerHTML='<i class="fa-solid fa-plus"></i> Buat Mata Pelajaran';$("cancelButton").hidden=true}
 $("cancelButton").addEventListener("click",resetForm);
 $("mataPelajaranForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage();
- const namaMata Pelajaran=$("namaMata Pelajaran").value.trim(),deskripsi=$("deskripsi").value.trim();
- if(namaMata Pelajaran.length<2||namaMata Pelajaran.length>80){message("Nama mata pelajaran harus 2–80 karakter.");return}
+ const namaMataPelajaran=$("namaMataPelajaran").value.trim(),deskripsi=$("deskripsi").value.trim();
+ if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){message("Nama mata pelajaran harus 2–80 karakter.");return}
  if(deskripsi.length>500){message("Deskripsi maksimal 500 karakter.");return}
  $("saveButton").disabled=true;
  try{
-  const duplicate=records.some(x=>x.id!==editId&&(x.namaMata Pelajaran||"").trim().toLowerCase()===namaMata Pelajaran.toLowerCase()&&x.guruUid===user.uid);
-  if(duplicate)throw new Error("Kamu sudah memiliki mataPelajaran dengan nama tersebut.");
+  const duplicate=records.some(x=>x.id!==editId&&(x.namaMataPelajaran||"").trim().toLowerCase()===namaMataPelajaran.toLowerCase()&&x.guruUid===user.uid);
+  if(duplicate)throw new Error("Kamu sudah memiliki mata pelajaran dengan nama tersebut.");
   if(editId){
-   const old=records.find(x=>x.id===editId);if(!old||!canManage(old))throw new Error("Tidak memiliki izin mengubah mataPelajaran ini.");
-   await updateDoc(doc(mataPelajaranRef,editId),{namaMata Pelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
+   const old=records.find(x=>x.id===editId);if(!old||!canManage(old))throw new Error("Tidak memiliki izin mengubah mata pelajaran ini.");
+   await updateDoc(doc(mataPelajaranRef,editId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
    resetForm();message("Mata Pelajaran berhasil diperbarui.","success");
   }else{
-   await addDoc(mataPelajaranRef,{namaMata Pelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMata Pelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
+   await addDoc(mataPelajaranRef,{namaMataPelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMata Pelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
    $("mataPelajaranForm").reset();message("Mata Pelajaran berhasil dibuat.","success");
   }
   await load();
- }catch(error){console.error(error);message("Gagal menyimpan mataPelajaran: "+(error.code||error.message))}
+ }catch(error){console.error(error);message("Gagal menyimpan mata pelajaran: "+(error.code||error.message))}
  finally{$("saveButton").disabled=false}
 });
 async function removeMata Pelajaran(id){
  const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;
- if(!confirm('Hapus mataPelajaran "'+(x.namaMata Pelajaran||"")+'"?'))return;
+ if(!confirm('Hapus mata pelajaran "'+(x.namaMataPelajaran||"")+'"?'))return;
  try{
   let linkedDocs=[];
   if(isManager()){
@@ -137,7 +137,7 @@ async function removeMata Pelajaran(id){
    linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()]
     .filter(d=>d.data().idMata Pelajaran===id);
   }
-  if(linkedDocs.length)throw new Error("Mata Pelajaran masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari mataPelajaran terlebih dahulu.");
+  if(linkedDocs.length)throw new Error("Mata Pelajaran masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari mata pelajaran terlebih dahulu.");
   await deleteDoc(doc(mataPelajaranRef,id));message("Mata Pelajaran berhasil dihapus.","success");await load();
  }catch(error){console.error(error);message("Mata Pelajaran tidak dihapus: "+(error.code||error.message))}
 }
