@@ -449,7 +449,7 @@ async function renderProfile(){
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
   $("teacherMataPelajaranList").querySelectorAll("[data-edit-mataPelajaran]").forEach(button=>{
     button.addEventListener("click",()=>{
-      const item=mataPelajaran.find(x=>x.id===button.dataset.editMata Pelajaran);
+      const item=mataPelajaran.find(x=>x.id===button.dataset.editMataPelajaran);
       if(!item)return;
       editingMataPelajaranId=item.id;
       $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
@@ -463,7 +463,7 @@ async function renderProfile(){
   });
   $("teacherMataPelajaranList").querySelectorAll("[data-delete-mataPelajaran]").forEach(button=>{
     button.addEventListener("click",async()=>{
-      const item=mataPelajaran.find(x=>x.id===button.dataset.deleteMata Pelajaran);
+      const item=mataPelajaran.find(x=>x.id===button.dataset.deleteMataPelajaran);
       if(!item)return;
       const linked=ownedClasses.filter(c=>c.idMataPelajaran===item.id);
       if(linked.length){
