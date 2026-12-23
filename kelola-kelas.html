@@ -416,7 +416,7 @@ tbody td:last-child{min-width:230px}
         <div>
           <label for="mataPelajaranSelect">Mata pelajaran untuk kelas ini (bisa pilih lebih dari satu)</label>
           <select id="mataPelajaranSelect" multiple size="5" style="width:100%;min-height:120px"></select>
-          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih satu atau beberapa mata pelajaran yang diajarkan di kelas ini.</small>
+          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih maksimal 10 mata pelajaran yang diajarkan di kelas ini.</small>
         </div>
 
         <div>
@@ -751,7 +751,7 @@ $("classForm").addEventListener("submit", async event => {
     return;
   }
 
-  if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
+  if (mataPelajaranIds.length > 10) {\n    showMessage("Maksimal 10 mata pelajaran dapat dihubungkan ke satu kelas.");\n    return;\n  }\n  if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
     showMessage("Ada mata pelajaran yang tidak dapat diakses. Muat ulang daftar lalu pilih kembali.");
     return;
   }
