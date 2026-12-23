@@ -26,13 +26,17 @@ service cloud.firestore {
     function mataPelajaranMilikGuru(idMataPelajaran, uid) {
       return idMataPelajaran is string
         && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran))
-        && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.guruUid == uid
-        && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.statusMataPelajaran == 'aktif';
+        && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.statusMataPelajaran == 'aktif'
+        && (
+          get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.guruUid == uid
+          || pengelolaUtama()
+          || punyaPeran(['admin'])
+        );
     }
 
     function daftarMataPelajaranValid(ids, uid) {
       return ids is list
-        && ids.size() <= 10
+        && ids.size() <= 20
         && (ids.size() == 0 || mataPelajaranMilikGuru(ids[0], uid))
         && (ids.size() <= 1 || mataPelajaranMilikGuru(ids[1], uid))
         && (ids.size() <= 2 || mataPelajaranMilikGuru(ids[2], uid))
@@ -42,7 +46,17 @@ service cloud.firestore {
         && (ids.size() <= 6 || mataPelajaranMilikGuru(ids[6], uid))
         && (ids.size() <= 7 || mataPelajaranMilikGuru(ids[7], uid))
         && (ids.size() <= 8 || mataPelajaranMilikGuru(ids[8], uid))
-        && (ids.size() <= 9 || mataPelajaranMilikGuru(ids[9], uid));
+        && (ids.size() <= 9 || mataPelajaranMilikGuru(ids[9], uid))
+        && (ids.size() <= 10 || mataPelajaranMilikGuru(ids[10], uid))
+        && (ids.size() <= 11 || mataPelajaranMilikGuru(ids[11], uid))
+        && (ids.size() <= 12 || mataPelajaranMilikGuru(ids[12], uid))
+        && (ids.size() <= 13 || mataPelajaranMilikGuru(ids[13], uid))
+        && (ids.size() <= 14 || mataPelajaranMilikGuru(ids[14], uid))
+        && (ids.size() <= 15 || mataPelajaranMilikGuru(ids[15], uid))
+        && (ids.size() <= 16 || mataPelajaranMilikGuru(ids[16], uid))
+        && (ids.size() <= 17 || mataPelajaranMilikGuru(ids[17], uid))
+        && (ids.size() <= 18 || mataPelajaranMilikGuru(ids[18], uid))
+        && (ids.size() <= 19 || mataPelajaranMilikGuru(ids[19], uid));
     }
 
     function jurusanMilikGuru(idJurusan, uid) {
@@ -723,7 +737,12 @@ service cloud.firestore {
           && resource.data.statusKelas == 'aktif'
         );
 
-      allow create: if pengelolaUtama()
+      allow create: if (
+          pengelolaUtama()
+          && daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
+          && request.resource.data.namaMataPelajaranList is list
+          && request.resource.data.namaMataPelajaranList.size() == request.resource.data.mataPelajaranIds.size()
+        )
 
         || (
           punyaPeran(['admin'])
@@ -735,6 +754,9 @@ service cloud.firestore {
           && request.resource.data.kapasitasSiswa >= 1
           && request.resource.data.kapasitasSiswa <= 50
           && request.resource.data.jumlahTerisi == 0
+          && daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
+          && request.resource.data.namaMataPelajaranList is list
+          && request.resource.data.namaMataPelajaranList.size() == request.resource.data.mataPelajaranIds.size()
         )
 
         || (
@@ -760,7 +782,15 @@ service cloud.firestore {
         && resource.data.jumlahTerisi == 0
         && resource.data.get('driveFolderId', null) == null;
 
-      allow update: if pengelolaUtama()
+      allow update: if (
+          pengelolaUtama()
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mataPelajaranIds', 'namaMataPelajaranList'])
+            || (daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
+              && request.resource.data.namaMataPelajaranList is list
+              && request.resource.data.namaMataPelajaranList.size() == request.resource.data.mataPelajaranIds.size())
+          )
+        )
 
         || (
           punyaPeran(['admin'])
@@ -773,6 +803,12 @@ service cloud.firestore {
               && request.resource.data.namaJurusan
                 == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
             )
+          )
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mataPelajaranIds', 'namaMataPelajaranList'])
+            || (daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
+              && request.resource.data.namaMataPelajaranList is list
+              && request.resource.data.namaMataPelajaranList.size() == request.resource.data.mataPelajaranIds.size())
           )
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
