@@ -496,7 +496,7 @@ import {
 
 import {
   collection, doc, getDoc, getDocs, addDoc, deleteDoc, setDoc,
-  updateDoc, query, where, serverTimestamp, Timestamp
+  updateDoc, query, where, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
@@ -1208,10 +1208,28 @@ async function hapusKelas(id, button) {
       throw new Error("Kelas masih memiliki data terkait: " + detail + ". Data dipertahankan; kelas tidak dihapus.");
     }
 
-    await deleteDoc(doc(kelasRef, id));
-    const audit=await auditClass("kelas_dihapus","Menghapus kelas",item,"Kelas kosong dihapus dari Firestore.");
+    // Hapus kelas dan catat riwayat dalam satu batch atomik.
+    // Jika salah satu operasi ditolak Rules, keduanya dibatalkan.
+    const batch = writeBatch(db);
+    const auditRef = doc(collection(db, "riwayatAktivitas"));
+    batch.delete(doc(kelasRef, id));
+    batch.set(auditRef, {
+      idAudit: auditRef.id,
+      jenisAktivitas: "kelas_dihapus",
+      aktivitas: "Menghapus kelas",
+      pelakuUid: currentUser.uid,
+      namaPelaku: currentUser?.displayName || currentUser?.email || "Pengguna",
+      targetNama: item.namaKelas || "Kelas",
+      targetUid: "",
+      idKelas: id,
+      keterangan: "Kelas kosong dihapus dari Firestore.",
+      statusBaru: "",
+      dibuatPada: serverTimestamp(),
+      hapusPada: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    });
+    await batch.commit();
     if (editId === id) cancelEdit();
-    showMessage(audit.ok?"Kelas " + label + " berhasil dihapus dan dicatat di riwayat.":"Kelas terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
+    showMessage("Kelas " + label + " berhasil dihapus dan riwayat aktivitas berhasil dicatat.", "success");
     await loadClasses();
   } catch (error) {
     console.error(error);
