@@ -34,35 +34,19 @@ service cloud.firestore {
         );
     }
 
+    // Batas jumlah kelas. Validasi kepemilikan khusus Guru dilakukan
+    // terpisah untuk maksimal dua mata pelajaran agar tetap di bawah
+    // batas pemanggilan dokumen Firestore Security Rules.
     function daftarMataPelajaranValid(ids, uid) {
       return ids is list
-        && ids.size() <= 20
-        && (ids.size() == 0 || mataPelajaranMilikGuru(ids[0], uid))
-        && (ids.size() <= 1 || mataPelajaranMilikGuru(ids[1], uid))
-        && (ids.size() <= 2 || mataPelajaranMilikGuru(ids[2], uid))
-        && (ids.size() <= 3 || mataPelajaranMilikGuru(ids[3], uid))
-        && (ids.size() <= 4 || mataPelajaranMilikGuru(ids[4], uid))
-        && (ids.size() <= 5 || mataPelajaranMilikGuru(ids[5], uid))
-        && (ids.size() <= 6 || mataPelajaranMilikGuru(ids[6], uid))
-        && (ids.size() <= 7 || mataPelajaranMilikGuru(ids[7], uid))
-        && (ids.size() <= 8 || mataPelajaranMilikGuru(ids[8], uid))
-        && (ids.size() <= 9 || mataPelajaranMilikGuru(ids[9], uid))
-        && (ids.size() <= 10 || mataPelajaranMilikGuru(ids[10], uid))
-        && (ids.size() <= 11 || mataPelajaranMilikGuru(ids[11], uid))
-        && (ids.size() <= 12 || mataPelajaranMilikGuru(ids[12], uid))
-        && (ids.size() <= 13 || mataPelajaranMilikGuru(ids[13], uid))
-        && (ids.size() <= 14 || mataPelajaranMilikGuru(ids[14], uid))
-        && (ids.size() <= 15 || mataPelajaranMilikGuru(ids[15], uid))
-        && (ids.size() <= 16 || mataPelajaranMilikGuru(ids[16], uid))
-        && (ids.size() <= 17 || mataPelajaranMilikGuru(ids[17], uid))
-        && (ids.size() <= 18 || mataPelajaranMilikGuru(ids[18], uid))
-        && (ids.size() <= 19 || mataPelajaranMilikGuru(ids[19], uid));
+        && ids.size() <= 20;
     }
 
     function daftarMataPelajaranGuruValid(ids, uid) {
-      return ids is list
+      return daftarMataPelajaranValid(ids, uid)
         && ids.size() <= 2
-        && daftarMataPelajaranValid(ids, uid);
+        && (ids.size() == 0 || mataPelajaranMilikGuru(ids[0], uid))
+        && (ids.size() <= 1 || mataPelajaranMilikGuru(ids[1], uid));
     }
 
     function jurusanMilikGuru(idJurusan, uid) {
