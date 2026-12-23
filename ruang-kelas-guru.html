@@ -266,7 +266,7 @@ import {
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
-const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan"};
+const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
 async function logTeacherAction(jenisAktivitas,aktivitas,targetNama="",keterangan="",statusBaru="",targetUid=""){
  const c=selectedClass();
  const result=await catatAktivitasGuru(db,state.user,state.profile,{
@@ -293,19 +293,24 @@ const empty=(title,desc,icon="fa-folder-open")=>'<div class="empty-state"><i cla
 document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();window.closeSharedSidebar?.();show("Menu ini belum tersedia.");}));
 function setTab(tab){
  state.tab=tab;
-  document.querySelectorAll('.nav a[href*="?tab="]').forEach(link=>{
-   const linkTab=new URL(link.href,window.location.href).searchParams.get("tab");
-   link.classList.toggle("active",linkTab===tab);
-  });
+ document.querySelectorAll('.nav a[href*="?tab="]').forEach(link=>{
+  const linkTab=new URL(link.href,window.location.href).searchParams.get("tab");
+  link.classList.toggle("active",linkTab===tab);
+ });
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- if(tab==="ringkasan")renderSummary();
- if(tab==="materi")loadMaterials();
- if(tab==="tugas")loadTasks();
- if(tab==="pengumpulan")loadSubmissionFolders();
- if(tab==="jadwal")loadSchedule();
- if(tab==="pengumuman")loadAnnouncements();
- if(tab==="anggota")loadMembers();
- if(tab==="status")loadAttendance();
+ let task=null;
+ if(tab==="ringkasan"){renderSummary();return;}
+ if(tab==="materi")task=loadMaterials();
+ else if(tab==="tugas")task=loadTasks();
+ else if(tab==="pengumpulan")task=loadSubmissionFolders();
+ else if(tab==="jadwal")task=loadSchedule();
+ else if(tab==="pengumuman")task=loadAnnouncements();
+ else if(tab==="anggota")task=loadMembers();
+ else if(tab==="status")task=loadAttendance();
+ if(task&&typeof task.then==="function")task.catch(error=>{
+  console.error("Gagal membuka tab "+tab+":",error);
+  show("Gagal memuat "+tab+": "+(error.code||error.message||"kesalahan tidak diketahui"),"error");
+ });
 }
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 function setStats(){ $("statStudents").textContent=state.members.length?String(state.members.length):"0"; }
@@ -318,9 +323,9 @@ function renderSummary(){
  bindQuickActions();
 }
 function bindQuickActions(){document.querySelectorAll("[data-open-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.openTab)));}
-async function getClassDocs(name){
- if(!state.classId)throw new Error("Pilih kelas terlebih dahulu.");
- const snap=await getDocs(query(collection(db,name),where("idKelas","==",state.classId)));
+async function getClassDocs(name,classId=state.classId){
+ if(!classId)throw new Error("Pilih kelas terlebih dahulu.");
+ const snap=await getDocs(query(collection(db,name),where("idKelas","==",classId)));
  return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
 function recordMenu(kind,id,link=""){
@@ -657,6 +662,8 @@ async function loadClasses(){
  state.classes=[...map.values()].filter(c=>pengelolaUtama()||String(c.statusKelas||"").trim().toLowerCase()!=="nonaktif");
  select.disabled=false;
  select.innerHTML=state.classes.length?state.classes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||c.id)+'</option>').join(""):'<option value="">Belum ada kelas yang ditugaskan</option>';
+ const hint=document.querySelector(".class-picker .hint");
+ if(hint)hint.textContent=pengelolaUtama()?"Mode Pengelola: pilih kelas mana pun untuk ditinjau.":"Pilihan kelas mengikuti penugasan Guru.";
  if(!state.classes.length){
   state.classId="";
   $("classTitle").textContent="Belum ada kelas";
@@ -669,21 +676,54 @@ async function loadClasses(){
  const requestedClass=new URLSearchParams(window.location.search).get("kelas");
  state.classId=state.classes.some(x=>x.id===requestedClass)?requestedClass:state.classes[0].id;
  select.value=state.classId;
- select.onchange=async()=>{state.classId=select.value;await refreshClass();};
- await refreshClass();
+ select.onchange=async()=>{
+  const selectedId=select.value;
+  if(!selectedId)return;
+  state.classId=selectedId;
+  try{await refreshClass(selectedId);}
+  catch(error){
+   console.error("Gagal mengganti kelas:",error);
+   show("Gagal mengganti kelas: "+(error.code||error.message||"kesalahan tidak diketahui"),"error");
+  }
+ };
+ await refreshClass(state.classId);
 }
-async function refreshClass(){
- const c=selectedClass();if(!c)return;
+async function refreshClass(classId=state.classId){
+ const requestId=++state.classLoadToken;
+ const c=state.classes.find(item=>item.id===classId);
+ if(!c)return;
+ state.classId=classId;
  $("classTitle").textContent=c.namaKelas||"Ruang Kelas";
  $("infoClass").textContent=c.namaKelas||"—";
  $("infoTeacher").textContent=c.guruPengampuNama||c.namaGuru||state.profile.namaLengkap||"Belum ditentukan";
  $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
- try{const [m,t,member]=await Promise.all([
-  getClassDocs("materi"),getClassDocs("tugas"),
-  getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId)))
- ]);$("statMaterials").textContent=String(m.length);$("statTasks").textContent=String(t.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);state.members=member.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");if(!state.members.length){const s=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));state.members=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");}if(state.members.length)setStats();}
- catch(e){console.warn("Ringkasan parsial:",e);$("statMaterials").textContent="—";$("statTasks").textContent="—";}
- setTab(state.tab||"ringkasan");
+ $("statMaterials").textContent="Memuat...";
+ $("statTasks").textContent="Memuat...";
+ try{
+  const [materials,tasks,memberProfiles]=await Promise.all([
+   getClassDocs("materi",classId),
+   getClassDocs("tugas",classId),
+   getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",classId)))
+  ]);
+  let members=memberProfiles.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
+  if(!members.length){
+   const memberSnapshot=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",classId)));
+   members=memberSnapshot.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
+  }
+  if(requestId!==state.classLoadToken||state.classId!==classId)return;
+  $("statMaterials").textContent=String(materials.length);
+  $("statTasks").textContent=String(tasks.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);
+  state.members=members;
+  setStats();
+ }catch(error){
+  if(requestId!==state.classLoadToken||state.classId!==classId)return;
+  console.error("Ringkasan kelas gagal dimuat:",error);
+  $("statMaterials").textContent="—";
+  $("statTasks").textContent="—";
+  state.members=[];
+  show("Ringkasan "+(c.namaKelas||"kelas")+" belum lengkap: "+(error.code||error.message||"kesalahan tidak diketahui"),"error");
+ }
+ if(requestId===state.classLoadToken&&state.classId===classId)setTab(state.tab||"ringkasan");
 }
 onAuthStateChanged(auth,async user=>{
  if(!user){$("accountInfo").textContent="Belum login";show("Silakan login terlebih dahulu.","error");$("classSelect").disabled=true;return;}
