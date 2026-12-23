@@ -408,14 +408,14 @@ async function renderProfile(){
     ["Email",u.email||"—"],["UID akun",u.uid||"—"],
     ["Peran",(Array.isArray(p.peran)?p.peran:[]).join(", ")||"—"],
     ["Status akun",p.statusAkun||p["Status akun "]||"—"],
-    ["Jumlah mataPelajaran",String(mataPelajaran.length)],
+    ["Jumlah mata pelajaran",String(mataPelajaran.length)],
     ["Jumlah ruang kelas",String(ownedClasses.length)]
   ];
   const mataPelajaranHtml=mataPelajaran.length?mataPelajaran.map(j=>{
-    const linked=ownedClasses.filter(c=>c.idMataPelajaran===j.id);
+    const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id);
     return '<article class="item" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>'+linked.length+' ruang kelas · '+esc(linked.map(c=>c.namaKelas||c.id).join(", ")||"Belum memiliki ruang kelas")+'</small></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="btn" data-edit-mataPelajaran="'+esc(j.id)+'">Edit</button><button type="button" class="btn" data-delete-mataPelajaran="'+esc(j.id)+'" style="background:#fff0f0;color:#a33">Hapus</button></div></div></article>';
-  }).join(""):'<div class="empty">Belum ada mataPelajaran. Ketik nama mataPelajaran pada formulir di bawah untuk menambahkannya.</div>';
-  const legacy=ownedClasses.filter(c=>!c.idMataPelajaran);
+  }).join(""):'<div class="empty">Belum ada mata pelajaran. Tambahkan melalui formulir di bawah.</div>';
+  const legacy=ownedClasses.filter(c=>!(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.length)&&!c.idMataPelajaran);
   $("content").innerHTML=
     '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
     '<form id="teacherProfileForm" class="profile-edit-form">'+
@@ -424,9 +424,9 @@ async function renderProfile(){
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
-    '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran / Mata Pelajaran</strong><p>Kelola mataPelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
-    '<form id="teacherMataPelajaranForm" class="profile-edit-form" style="margin-top:18px"><div class="profile-edit-heading"><strong id="teacherMataPelajaranFormTitle">Tambah Mata Pelajaran</strong><p>Isi nama mataPelajaran atau mata pelajaran. Deskripsi bersifat opsional.</p></div><label>Nama mataPelajaran / mata pelajaran<input id="teacherMataPelajaranName" required minlength="2" maxlength="80" placeholder="Ketik nama mataPelajaran, contoh: TJKT"></label><label>Deskripsi (opsional)<textarea id="teacherMataPelajaranDescription" rows="3" maxlength="500" placeholder="Keterangan singkat mataPelajaran atau mata pelajaran"></textarea></label><div class="mataPelajaran-edit-actions" style="display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><button class="btn" id="teacherMataPelajaranSave" type="submit" style="display:inline-flex"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button><button class="btn" id="teacherMataPelajaranCancel" type="button" style="display:none;background:#eaf0f8;color:#294363">Batal</button><span id="teacherMataPelajaranStatus" class="hint" role="status"></span></div></form></section>'+
-    (legacy.length?'<p class="hint">Kelas belum terhubung ke mataPelajaran: '+esc(legacy.map(c=>c.namaKelas||c.id).join(", "))+'. Hubungkan melalui Manajemen Kelas.</p>':'')+'</section>';
+    '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran</strong><p>Kelola mata pelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
+    '<form id="teacherMataPelajaranForm" class="profile-edit-form" style="margin-top:18px"><div class="profile-edit-heading"><strong id="teacherMataPelajaranFormTitle">Tambah Mata Pelajaran</strong><p>Isi nama mata pelajaran. Deskripsi bersifat opsional.</p></div><label>Nama mata pelajaran<input id="teacherMataPelajaranName" required minlength="2" maxlength="80" placeholder="Contoh: Matematika"></label><label>Deskripsi (opsional)<textarea id="teacherMataPelajaranDescription" rows="3" maxlength="500" placeholder="Keterangan singkat mata pelajaran"></textarea></label><div class="mataPelajaran-edit-actions" style="display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><button class="btn" id="teacherMataPelajaranSave" type="submit" style="display:inline-flex"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button><button class="btn" id="teacherMataPelajaranCancel" type="button" style="display:none;background:#eaf0f8;color:#294363">Batal</button><span id="teacherMataPelajaranStatus" class="hint" role="status"></span></div></form></section>'+
+    (legacy.length?'<p class="hint">Kelas belum memiliki mata pelajaran: '+esc(legacy.map(c=>c.namaKelas||c.id).join(", "))+'. Hubungkan melalui Manajemen Kelas.</p>':'')+'</section>';
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
@@ -467,10 +467,10 @@ async function renderProfile(){
       if(!item)return;
       const linked=ownedClasses.filter(c=>c.idMataPelajaran===item.id);
       if(linked.length){
-        $("teacherMataPelajaranStatus").textContent="Mata Pelajaran masih dipakai "+linked.length+" kelas. Lepaskan mataPelajaran dari kelas terlebih dahulu.";
+        $("teacherMataPelajaranStatus").textContent="Mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan mata pelajaran dari kelas terlebih dahulu.";
         return;
       }
-      if(!confirm('Hapus mataPelajaran "'+(item.namaMataPelajaran||"")+'" dari akun ini?'))return;
+      if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'" dari akun ini?'))return;
       button.disabled=true;
       try{
         await deleteDoc(doc(db,"sekolah","utama","mataPelajaran",item.id));
@@ -488,21 +488,21 @@ async function renderProfile(){
     const save=$("teacherMataPelajaranSave"),status=$("teacherMataPelajaranStatus");
     const namaMataPelajaran=$("teacherMataPelajaranName").value.trim();
     const deskripsi=$("teacherMataPelajaranDescription").value.trim();
-    if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){status.textContent="Nama mataPelajaran harus 2–80 karakter.";return;}
+    if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){status.textContent="Nama mata pelajaran harus 2–80 karakter.";return;}
     if(deskripsi.length>500){status.textContent="Deskripsi maksimal 500 karakter.";return;}
     const duplicate=mataPelajaran.some(x=>x.id!==editingMataPelajaranId&&String(x.namaMataPelajaran||"").trim().toLocaleLowerCase("id")===namaMataPelajaran.toLocaleLowerCase("id"));
-    if(duplicate){status.textContent="Mata Pelajaran dengan nama tersebut sudah ada.";return;}
+    if(duplicate){status.textContent="Mata pelajaran dengan nama tersebut sudah ada.";return;}
     save.disabled=true;status.textContent="Menyimpan...";
     try{
       if(editingMataPelajaranId){
         const item=mataPelajaran.find(x=>x.id===editingMataPelajaranId);
         if(!item)throw new Error("Mata Pelajaran yang diedit tidak ditemukan.");
-        const linked=ownedClasses.filter(c=>c.idMataPelajaran===editingMataPelajaranId);
+        const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(editingMataPelajaranId))||c.idMataPelajaran===editingMataPelajaranId);
         const batch=writeBatch(db);
         batch.update(doc(db,"sekolah","utama","mataPelajaran",editingMataPelajaranId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
-        linked.forEach(c=>batch.update(doc(db,"sekolah","utama","kelas",c.id),{namaMataPelajaran,diperbaruiPada:serverTimestamp()}));
+        linked.forEach(c=>{const ids=Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:[c.idMataPelajaran].filter(Boolean);const names=Array.isArray(c.namaMataPelajaranList)?c.namaMataPelajaranList.slice():[c.namaMataPelajaran||""];const index=ids.indexOf(editingMataPelajaranId);if(index>=0)names[index]=namaMataPelajaran;batch.update(doc(db,"sekolah","utama","kelas",c.id),{namaMataPelajaranList:names,namaMataPelajaran:ids[0]===editingMataPelajaranId?namaMataPelajaran:c.namaMataPelajaran,diperbaruiPada:serverTimestamp()});});
         await batch.commit();
-        message("Mata Pelajaran dan nama mataPelajaran pada kelas terkait berhasil diperbarui.");
+        message("Mata Pelajaran dan nama mata pelajaran pada kelas terkait berhasil diperbarui.");
       }else{
         await addDoc(collection(db,"sekolah","utama","mataPelajaran"),{
           namaMataPelajaran,deskripsi,guruUid:u.uid,dibuatOleh:u.uid,statusMataPelajaran:"aktif",
@@ -513,7 +513,7 @@ async function renderProfile(){
       resetMataPelajaranForm();
       await renderProfile();
     }catch(error){
-      console.error("Gagal menyimpan mataPelajaran dari Profil Saya:",error);
+      console.error("Gagal menyimpan mata pelajaran dari Profil Saya:",error);
       status.textContent=error.code||error.message||"Gagal menyimpan mataPelajaran.";
     }finally{save.disabled=false;}
   });
