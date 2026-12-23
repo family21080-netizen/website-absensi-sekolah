@@ -346,7 +346,7 @@ tbody td:last-child{min-width:230px}
  .card.panel{padding:16px 12px}
 }
 
-</style>
+.subject-help{margin:-4px 0 10px;color:var(--muted);font-size:12px;line-height:1.55}.subject-checkbox-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow:auto;padding:2px}.subject-option{display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;min-width:0}.subject-option:has(input:checked){border-color:#78a6e9;background:#f1f6ff}.subject-option input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:var(--blue)}.subject-option span{font-size:12px;line-height:1.45;overflow-wrap:anywhere}.subject-option small{display:block;color:var(--muted);font-size:10px;margin-top:3px}@media(max-width:800px){.subject-checkbox-list{grid-template-columns:1fr}}</style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 
@@ -414,8 +414,8 @@ tbody td:last-child{min-width:230px}
         </div>
 
         <div>
-          <label for="mataPelajaranSelect">Mata pelajaran untuk kelas ini (bisa pilih lebih dari satu)</label>
-          <select id="mataPelajaranSelect" multiple size="5" style="width:100%;min-height:120px"></select>
+          <label>Mata pelajaran untuk kelas ini</label><p class="subject-help">Guru maksimal 2 mata pelajaran per kelas. Total seluruh kelas maksimal 20 mata pelajaran.</p>
+          <div id="mataPelajaranSelect" class="subject-checkbox-list" role="group" aria-label="Pilih mata pelajaran"></div>
           <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih maksimal 20 mata pelajaran. Nama yang sama tidak boleh dipilih dua kali, meskipun berbeda tanda baca atau spasi.</small>
         </div>
 
@@ -579,16 +579,23 @@ async function loadMataPelajaran() {
     mataPelajaranData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
       .filter(x => x.statusMataPelajaran !== "nonaktif")
       .sort((a,b) => String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
-    select.innerHTML = mataPelajaranData
-      .map(x => '<option value="' + safeText(x.id) + '">' + safeText(x.namaMataPelajaran || "Tanpa nama") + '</option>').join("");
-    $("mataPelajaranHint").textContent = mataPelajaranData.length
-      ? "Pilih semua mata pelajaran yang diajarkan di kelas ini."
-      : "Belum ada mata pelajaran. Tambahkan melalui menu Mata Pelajaran.";
+    select.innerHTML = mataPelajaranData.length
+      ? mataPelajaranData.map(x => '<label class="subject-option"><input type="checkbox" value="' + safeText(x.id) + '"><span>' + safeText(x.namaMataPelajaran || "Tanpa nama") + '<small>' + safeText(x.deskripsi || "Mata pelajaran") + '</small></span></label>').join("")
+      : '<div class="empty">Belum ada mata pelajaran. Tambahkan melalui menu Mata Pelajaran.</div>';
+    select.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener("change", updateSubjectPicker));
+    updateSubjectPicker();
   } catch(error) {
     console.error("Gagal memuat mata pelajaran:", error);
     select.innerHTML = "";
     $("mataPelajaranHint").textContent = "Tidak dapat membaca mata pelajaran. Periksa Firestore Rules.";
   }
+}
+
+function updateSubjectPicker() {
+  const selected = Array.from($("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]:checked'));
+  const limit = isManager() ? 20 : 2;
+  $("mataPelajaranHint").textContent = selected.length + " dipilih · maksimal " + limit + (isManager() ? " untuk kelas" : " untuk guru per kelas");
+  $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]').forEach(input => { input.disabled = !input.checked && selected.length >= limit; });
 }
 
 async function loadClasses() {
@@ -712,7 +719,8 @@ function startEdit(id) {
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
   const selectedIds = Array.isArray(item.mataPelajaranIds) ? item.mataPelajaranIds : (item.idMataPelajaran ? [item.idMataPelajaran] : []);
-  Array.from($("mataPelajaranSelect").options).forEach(option => { option.selected = selectedIds.includes(option.value); });
+  $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = selectedIds.includes(input.value); });
+  updateSubjectPicker();
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -725,7 +733,8 @@ function cancelEdit() {
   editId = null;
   $("classForm").reset();
   $("kapasitas").value = 50;
-  Array.from($("mataPelajaranSelect").options).forEach(option => { option.selected = false; });
+  $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = false; input.disabled = false; });
+  updateSubjectPicker();
   $("formTitle").textContent = "Buat Ruang Kelas Baru";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-plus"></i> Buat Kelas';
@@ -740,7 +749,7 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
-  const mataPelajaranIds = Array.from($("mataPelajaranSelect").selectedOptions).map(option => option.value);
+  const mataPelajaranIds = Array.from($("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
   const mataPelajaranTerpilih = mataPelajaranData.filter(x => mataPelajaranIds.includes(x.id));
   const namaMataPelajaranList = mataPelajaranTerpilih.map(x => x.namaMataPelajaran);
 
@@ -755,8 +764,9 @@ $("classForm").addEventListener("submit", async event => {
     return;
   }
 
-  if (mataPelajaranIds.length > 20) {
-    showMessage("Maksimal 20 mata pelajaran dapat dihubungkan ke satu kelas.");
+  const batasGuru = isManager() ? 20 : 2;
+  if (mataPelajaranIds.length > batasGuru) {
+    showMessage(isManager() ? "Maksimal 20 mata pelajaran untuk satu kelas." : "Setiap guru hanya boleh menggunakan maksimal 2 mata pelajaran dalam satu kelas.");
     return;
   }
   if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
