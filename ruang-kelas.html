@@ -2194,11 +2194,14 @@
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);
-        let namaMataPelajaran = Array.isArray(kelas.mataPelajaranIds)
-          ? (Array.isArray(kelas.namaMataPelajaranList) ? kelas.namaMataPelajaranList : [])
+        const subjectIds = Array.isArray(kelas.mataPelajaranIds)
+          ? kelas.mataPelajaranIds
+          : (kelas.idMataPelajaran ? [kelas.idMataPelajaran] : []);
+        let namaMataPelajaran = Array.isArray(kelas.namaMataPelajaranList)
+          ? kelas.namaMataPelajaranList
           : (kelas.namaMataPelajaran ? [kelas.namaMataPelajaran] : []);
-        if (Array.isArray(kelas.mataPelajaranIds) && kelas.mataPelajaranIds.length) {
-          const visibleSubjects = await Promise.all(kelas.mataPelajaranIds.map(id => getDoc(doc(db, "sekolah", "utama", "mataPelajaran", id)).catch(() => null)));
+        if (subjectIds.length) {
+          const visibleSubjects = await Promise.all(subjectIds.map(id => getDoc(doc(db, "sekolah", "utama", "mataPelajaran", id)).catch(() => null)));
           namaMataPelajaran = visibleSubjects.filter(s => s && s.exists() && s.data().tampilUntukSiswa !== false).map(s => s.data().namaMataPelajaran || "");
         }
         const subtitle=document.getElementById("classMataPelajaranSubtitle");
