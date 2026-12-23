@@ -23,6 +23,28 @@ service cloud.firestore {
       return /databases/$(database)/documents/sekolah/utama/jurusan/$(idJurusan);
     }
 
+    function mataPelajaranMilikGuru(idMataPelajaran, uid) {
+      return idMataPelajaran is string
+        && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran))
+        && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.guruUid == uid
+        && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran)).data.statusMataPelajaran == 'aktif';
+    }
+
+    function daftarMataPelajaranValid(ids, uid) {
+      return ids is list
+        && ids.size() <= 10
+        && (ids.size() == 0 || mataPelajaranMilikGuru(ids[0], uid))
+        && (ids.size() <= 1 || mataPelajaranMilikGuru(ids[1], uid))
+        && (ids.size() <= 2 || mataPelajaranMilikGuru(ids[2], uid))
+        && (ids.size() <= 3 || mataPelajaranMilikGuru(ids[3], uid))
+        && (ids.size() <= 4 || mataPelajaranMilikGuru(ids[4], uid))
+        && (ids.size() <= 5 || mataPelajaranMilikGuru(ids[5], uid))
+        && (ids.size() <= 6 || mataPelajaranMilikGuru(ids[6], uid))
+        && (ids.size() <= 7 || mataPelajaranMilikGuru(ids[7], uid))
+        && (ids.size() <= 8 || mataPelajaranMilikGuru(ids[8], uid))
+        && (ids.size() <= 9 || mataPelajaranMilikGuru(ids[9], uid));
+    }
+
     function jurusanMilikGuru(idJurusan, uid) {
       return idJurusan is string
         && exists(jurusanPath(idJurusan))
@@ -725,13 +747,13 @@ service cloud.firestore {
           && request.resource.data.kapasitasSiswa >= 1
           && request.resource.data.kapasitasSiswa <= 50
           && request.resource.data.jumlahTerisi == 0
-          && request.resource.data.idJurusan is string
-          && jurusanMilikGuru(
-            request.resource.data.idJurusan,
+          && daftarMataPelajaranValid(
+            request.resource.data.mataPelajaranIds,
             request.auth.uid
           )
-          && request.resource.data.namaJurusan
-            == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
+          && request.resource.data.namaMataPelajaranList is list
+          && request.resource.data.namaMataPelajaranList.size()
+            == request.resource.data.mataPelajaranIds.size()
         );
 
       allow delete: if pengelolaMateri()
@@ -759,6 +781,10 @@ service cloud.firestore {
               'statusKelas',
               'idJurusan',
               'namaJurusan',
+              'mataPelajaranIds',
+              'namaMataPelajaranList',
+              'idMataPelajaran',
+              'namaMataPelajaran',
               'diperbaruiPada'
             ])
           && request.resource.data.namaKelas is string
@@ -783,15 +809,20 @@ service cloud.firestore {
           && request.resource.data.guruPengampu
             == resource.data.guruPengampu
           && (
-            !('idJurusan' in request.resource.data)
+            !('mataPelajaranIds' in request.resource.data)
             || (
-              jurusanMilikGuru(
-                request.resource.data.idJurusan,
+              daftarMataPelajaranValid(
+                request.resource.data.mataPelajaranIds,
                 request.auth.uid
               )
-              && request.resource.data.namaJurusan
-                == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
+              && request.resource.data.namaMataPelajaranList is list
+              && request.resource.data.namaMataPelajaranList.size()
+                == request.resource.data.mataPelajaranIds.size()
             )
+          )
+          && (
+            !('idJurusan' in request.resource.data)
+            || jurusanMilikGuru(request.resource.data.idJurusan, request.auth.uid)
           )
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
@@ -800,6 +831,10 @@ service cloud.firestore {
               'statusKelas',
               'idJurusan',
               'namaJurusan',
+              'mataPelajaranIds',
+              'namaMataPelajaranList',
+              'idMataPelajaran',
+              'namaMataPelajaran',
               'diperbaruiPada'
             ])
           && request.resource.data.namaKelas is string
