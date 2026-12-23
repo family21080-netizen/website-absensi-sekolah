@@ -59,6 +59,12 @@ service cloud.firestore {
         && (ids.size() <= 19 || mataPelajaranMilikGuru(ids[19], uid));
     }
 
+    function daftarMataPelajaranGuruValid(ids, uid) {
+      return ids is list
+        && ids.size() <= 2
+        && daftarMataPelajaranValid(ids, uid);
+    }
+
     function jurusanMilikGuru(idJurusan, uid) {
       return idJurusan is string
         && exists(jurusanPath(idJurusan))
@@ -669,6 +675,7 @@ service cloud.firestore {
           punyaPeran(['siswa'])
           && akunAktif()
           && resource.data.statusMataPelajaran == 'aktif'
+          && resource.data.get('tampilUntukSiswa', true) == true
         );
 
       allow create: if (
@@ -678,7 +685,7 @@ service cloud.firestore {
         )
         && request.resource.data.keys().hasOnly([
           'namaMataPelajaran', 'deskripsi', 'guruUid', 'dibuatOleh',
-          'statusMataPelajaran', 'dibuatPada', 'diperbaruiPada'
+          'statusMataPelajaran', 'tampilUntukSiswa', 'dibuatPada', 'diperbaruiPada'
         ])
         && request.resource.data.namaMataPelajaran is string
         && request.resource.data.namaMataPelajaran.size() >= 2
@@ -686,6 +693,7 @@ service cloud.firestore {
         && request.resource.data.deskripsi is string
         && request.resource.data.deskripsi.size() <= 500
         && request.resource.data.statusMataPelajaran == 'aktif'
+        && request.resource.data.get('tampilUntukSiswa', true) == true
         && request.resource.data.dibuatPada == request.time
         && request.resource.data.diperbaruiPada == request.time;
 
@@ -701,14 +709,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'namaMataPelajaran', 'deskripsi',
-            'statusMataPelajaran', 'diperbaruiPada'
+            'statusMataPelajaran', 'tampilUntukSiswa', 'diperbaruiPada'
           ])
         && request.resource.data.namaMataPelajaran is string
         && request.resource.data.namaMataPelajaran.size() >= 2
         && request.resource.data.namaMataPelajaran.size() <= 80
         && request.resource.data.deskripsi is string
         && request.resource.data.deskripsi.size() <= 500
-        && request.resource.data.statusMataPelajaran in ['aktif', 'nonaktif'];
+        && request.resource.data.statusMataPelajaran in ['aktif', 'nonaktif']
+        && request.resource.data.get('tampilUntukSiswa', true) is bool;
 
       allow delete: if pengelolaMateri()
         || (
@@ -2029,8 +2038,7 @@ service cloud.firestore {
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.pelakuUid == request.auth.uid
-          && request.resource.data.idKelas is string
-          && guruUntukKelas(request.resource.data.idKelas)
+          && ((request.resource.data.idKelas == '' && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid)) && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid)).data.guruUid == request.auth.uid) || (request.resource.data.idKelas is string && request.resource.data.idKelas != '' && guruUntukKelas(request.resource.data.idKelas)))
           && request.resource.data.dibuatPada == request.time
           && request.resource.data.hapusPada is timestamp
         );
