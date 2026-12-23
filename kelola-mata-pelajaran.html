@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f3f7fd">
+<title>Kelola Mata Pelajaran | Absensi Sekolah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--navy:#172b4d;--blue:#3978d6;--bg:#f3f7fd;--text:#26364b;--muted:#7b899b;--border:#e5ebf3;--green:#16865b;--red:#c74747}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.sidebar{position:fixed;inset:0 auto 0 0;width:230px;background:var(--navy);color:#fff;padding:25px 17px}
+.brand{font-size:18px;font-weight:bold;margin:0 0 30px 8px}
+.sidebar a{display:flex;align-items:center;gap:11px;padding:13px;margin-bottom:7px;border-radius:9px;color:#dce5f3;text-decoration:none;font-size:14px}
+.sidebar a:hover,.sidebar a.active{background:#29446d;color:#fff}
+.main{margin-left:230px;padding:28px;max-width:1200px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+h1{font-size:24px;margin:0 0 7px}.subtitle{font-size:14px;color:var(--muted);line-height:1.6}
+.account,.card{background:#fff;border:1px solid var(--border);border-radius:13px}
+.account{padding:11px 14px;font-size:13px}.card{padding:20px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:bold;margin:14px 0 7px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;outline:none}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus{border-color:var(--blue)}
+button{border:0;border-radius:8px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.secondary{background:#eaf0f8;color:var(--navy)}.danger{background:#fff0f0;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.message{display:none;padding:12px;border-radius:8px;margin:0 0 15px;font-size:13px;line-height:1.5}
+.message.error{display:block;background:#fff0f0;color:#a33}.message.success{display:block;background:#e9f8f0;color:#16734e}
+.list{display:grid;gap:10px}.item{border:1px solid var(--border);border-radius:10px;padding:15px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.item-main{min-width:0;flex:1}.item strong{display:block;font-size:15px;margin-bottom:5px}.item p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);margin-top:8px}.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:800px){.sidebar{position:relative;width:auto;height:auto;padding:12px;display:flex;gap:7px;overflow-x:auto}.brand{display:none}.sidebar a{white-space:nowrap;margin:0;padding:10px}.main{margin:0;padding:17px}.top{align-items:flex-start;flex-direction:column}.item{flex-direction:column}.item .actions{margin-top:4px}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">ABSENSI SEKOLAH</div>
+  <a href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
+  <a href="dashboard-guru.html" id="homeLink"><i class="fa-solid fa-house"></i> Dashboard</a>
+  <a class="active" href="kelola-mataPelajaran.html"><i class="fa-solid fa-layer-group"></i> Kelola Mata Pelajaran</a>
+  <a href="kelola-kelas.html"><i class="fa-solid fa-chalkboard"></i> Kelola Kelas</a>
+</aside>
+<main class="main">
+  <header class="top">
+    <div><h1>Mata Pelajaran</h1><div class="subtitle">Buat dan kelola mataPelajaran. Mata Pelajaran yang dibuat Guru akan tercatat sebagai milik akun Guru tersebut.</div></div>
+    <div class="account" id="accountInfo">Memeriksa akun...</div>
+  </header>
+  <div id="message" class="message" role="status"></div>
+  <section class="card">
+    <h2 id="formTitle">Buat Mata Pelajaran Baru</h2>
+    <form id="mataPelajaranForm">
+      <label for="namaMata Pelajaran">Nama mata pelajaran / mata pelajaran</label>
+      <input id="namaMata Pelajaran" maxlength="80" minlength="2" placeholder="Contoh: Matematika" required>
+      <label for="deskripsi">Deskripsi (opsional)</label>
+      <textarea id="deskripsi" maxlength="500" placeholder="Keterangan singkat mataPelajaran atau mata pelajaran"></textarea>
+      <div class="actions">
+        <button id="saveButton" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
+        <button id="cancelButton" class="secondary" type="button" hidden>Batal</button>
+      </div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Daftar Mata Pelajaran</h2>
+    <div id="mataPelajaranList" class="list"><div class="empty">Memuat data mataPelajaran...</div></div>
+  </section>
+</main>
+<script type="module">
+import {auth,db} from "./js/firebase.js";
+import {getProfilSesi} from "./js/session-akun.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {collection,doc,addDoc,getDocs,query,where,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const mataPelajaranRef=collection(db,"sekolah","utama","mataPelajaran");
+const kelasRef=collection(db,"sekolah","utama","kelas");
+const $=id=>document.getElementById(id);
+let user=null,roles=[],records=[],editId=null;
+const isManager=()=>roles.some(x=>["developer_admin","super_admin","admin"].includes(x));
+function message(value,type="error"){const el=$("message");el.textContent=value;el.className="message "+type}
+function clearMessage(){$("message").className="message";$("message").textContent=""}
+function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function canManage(item){return isManager()||item.guruUid===user.uid}
+async function load(){
+  $("mataPelajaranList").innerHTML='<div class="empty">Memuat data...</div>';
+  try{
+    const snap=isManager()?await getDocs(mataPelajaranRef):await getDocs(query(mataPelajaranRef,where("guruUid","==",user.uid)));
+    records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.namaMata Pelajaran||"").localeCompare(b.namaMata Pelajaran||"","id"));
+    render();
+  }catch(error){console.error(error);$("mataPelajaranList").innerHTML='<div class="empty">Gagal memuat mataPelajaran. Periksa Firestore Rules yang sudah dipublikasikan.</div>';message("Gagal membaca mataPelajaran: "+(error.code||error.message))}
+}
+function render(){
+  if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mataPelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
+  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMata Pelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMata Pelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
+  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
+  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMata Pelajaran(b.dataset.delete)));
+}
+function startEdit(id){const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;editId=id;$("namaMata Pelajaran").value=x.namaMata Pelajaran||"";$("deskripsi").value=x.deskripsi||"";$("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-save"></i> Simpan Perubahan';$("cancelButton").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function resetForm(){editId=null;$("mataPelajaranForm").reset();$("formTitle").textContent="Buat Mata Pelajaran Baru";$("saveButton").innerHTML='<i class="fa-solid fa-plus"></i> Buat Mata Pelajaran';$("cancelButton").hidden=true}
+$("cancelButton").addEventListener("click",resetForm);
+$("mataPelajaranForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearMessage();
+ const namaMata Pelajaran=$("namaMata Pelajaran").value.trim(),deskripsi=$("deskripsi").value.trim();
+ if(namaMata Pelajaran.length<2||namaMata Pelajaran.length>80){message("Nama mata pelajaran harus 2–80 karakter.");return}
+ if(deskripsi.length>500){message("Deskripsi maksimal 500 karakter.");return}
+ $("saveButton").disabled=true;
+ try{
+  const duplicate=records.some(x=>x.id!==editId&&(x.namaMata Pelajaran||"").trim().toLowerCase()===namaMata Pelajaran.toLowerCase()&&x.guruUid===user.uid);
+  if(duplicate)throw new Error("Kamu sudah memiliki mataPelajaran dengan nama tersebut.");
+  if(editId){
+   const old=records.find(x=>x.id===editId);if(!old||!canManage(old))throw new Error("Tidak memiliki izin mengubah mataPelajaran ini.");
+   await updateDoc(doc(mataPelajaranRef,editId),{namaMata Pelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
+   resetForm();message("Mata Pelajaran berhasil diperbarui.","success");
+  }else{
+   await addDoc(mataPelajaranRef,{namaMata Pelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMata Pelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
+   $("mataPelajaranForm").reset();message("Mata Pelajaran berhasil dibuat.","success");
+  }
+  await load();
+ }catch(error){console.error(error);message("Gagal menyimpan mataPelajaran: "+(error.code||error.message))}
+ finally{$("saveButton").disabled=false}
+});
+async function removeMata Pelajaran(id){
+ const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;
+ if(!confirm('Hapus mataPelajaran "'+(x.namaMata Pelajaran||"")+'"?'))return;
+ try{
+  let linkedDocs=[];
+  if(isManager()){
+   const linked=await getDocs(query(kelasRef,where("idMata Pelajaran","==",id)));
+   linkedDocs=linked.docs;
+  }else{
+   const [byTeacher,byCreator]=await Promise.all([
+    getDocs(query(kelasRef,where("guruPengampu","==",user.uid))),
+    getDocs(query(kelasRef,where("dibuatOleh","==",user.uid)))
+   ]);
+   linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()]
+    .filter(d=>d.data().idMata Pelajaran===id);
+  }
+  if(linkedDocs.length)throw new Error("Mata Pelajaran masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari mataPelajaran terlebih dahulu.");
+  await deleteDoc(doc(mataPelajaranRef,id));message("Mata Pelajaran berhasil dihapus.","success");await load();
+ }catch(error){console.error(error);message("Mata Pelajaran tidak dihapus: "+(error.code||error.message))}
+}
+onAuthStateChanged(auth,async current=>{
+ if(!current){message("Silakan login terlebih dahulu.");return}
+ user=current;
+ try{
+  const profile=await getProfilSesi(current);
+  if(!profile)throw new Error("Profil pengguna tidak ditemukan.");
+  roles=Array.isArray(profile.peran)?profile.peran:[];
+  if(!roles.some(x=>["guru","admin","developer_admin","super_admin"].includes(x)))throw new Error("Halaman ini hanya untuk Guru, Admin, dan Pengelola.");
+  $("accountInfo").textContent=profile.namaLengkap||current.email||"Pengguna";
+  $("homeLink").href=roles.includes("guru")&&!isManager()?"dashboard-guru.html":roles.includes("admin")?"dashboard-admin.html":"dashboard-pengelola.html";
+  await load();
+ }catch(error){console.error(error);message(error.message);$("mataPelajaranList").innerHTML='<div class="empty">Akses tidak tersedia.</div>'}
+});
+</script>
+</body>
+</html>
