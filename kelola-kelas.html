@@ -251,6 +251,101 @@ th {color:var(--muted);font-weight:bold}
 @media(max-width:420px) {
   .stats {grid-template-columns:1fr}
 }
+
+/* Penyelarasan visual Manajemen Kelas */
+:root{--bg:#f4f7fc;--blue:#3978d6;--navy:#172b4d;--border:#e4eaf3;--muted:#74839a}
+body{background:linear-gradient(180deg,#edf3fc 0,#f6f8fc 230px,#f6f8fc 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.main{width:calc(100% - 230px);max-width:1500px;margin-left:230px;padding:30px 34px 42px}
+.top{align-items:center;margin-bottom:26px;padding:4px 0 18px;border-bottom:1px solid rgba(215,225,239,.9)}
+.top h1{font-size:clamp(22px,2.2vw,29px);letter-spacing:-.55px;color:#1c3152}
+.top .subtitle{margin-top:5px;line-height:1.55}
+.account{display:flex;align-items:center;gap:9px;max-width:280px;overflow-wrap:anywhere;background:#fff;padding:11px 15px;border:1px solid #e1e9f4;border-radius:12px;color:#344966;box-shadow:0 3px 12px rgba(31,55,89,.04)}
+.account:before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#28a879;box-shadow:0 0 0 4px #e8f7f0}
+.stats{gap:17px;margin-bottom:24px}
+.stats .card{position:relative;min-height:112px;padding:20px 22px 18px 76px;border-radius:16px;border-color:#e5ebf4;box-shadow:0 5px 18px rgba(32,58,92,.045);transition:transform .18s,box-shadow .18s}
+.stats .card:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(32,58,92,.08)}
+.stats .card:before{position:absolute;left:21px;top:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#edf4ff;color:#3978d6;font-family:"Font Awesome 6 Free";font-weight:900;font-size:16px}
+.stats .card:nth-child(1):before{content:"\f0ca"}
+.stats .card:nth-child(2):before{content:"\f058";color:#16865b;background:#eaf8f0}
+.stats .card:nth-child(3):before{content:"\f0c0";color:#7359c7;background:#f1edff}
+.stat-label{font-size:12px;font-weight:650;letter-spacing:.1px}
+.stat-number{font-size:29px;line-height:1.1;margin-top:10px;color:#1e3558;letter-spacing:-.5px}
+.card.panel{padding:23px 24px;border-radius:16px;border-color:#e4eaf3;box-shadow:0 5px 18px rgba(32,58,92,.04);margin-bottom:22px}
+.panel h2{font-size:17px;color:#203653;margin-bottom:20px;letter-spacing:-.2px}
+.form-grid{grid-template-columns:minmax(180px,1.45fr) minmax(130px,.7fr) minmax(190px,1fr) auto;gap:15px;align-items:end}
+.form-grid>div{min-width:0}
+label{font-size:12px;color:#40536d;margin-bottom:9px}
+input,select{height:45px;padding:0 13px;border-radius:10px;border-color:#dce5f0;font-size:13px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:#75a3e8;box-shadow:0 0 0 3px rgba(57,120,214,.11)}
+button{border-radius:10px;min-height:42px;transition:background .15s,transform .15s,box-shadow .15s}
+button:not(:disabled):active{transform:translateY(1px)}
+#submitButton{height:45px;white-space:nowrap;padding:0 18px;box-shadow:0 4px 10px rgba(57,120,214,.18)}
+.btn-secondary{background:#eef3fa;color:#294363;border:1px solid #e0e8f2}
+.btn-secondary:hover{background:#e3edf9}
+.btn-danger:hover{background:#ffe5e5}
+#editActions{padding-top:2px}
+.table-wrap{border:1px solid #e7edf5;border-radius:12px;background:#fff;overscroll-behavior-x:contain}
+table{min-width:760px;border-collapse:separate;border-spacing:0}
+thead{background:#f7f9fd}
+th{padding:15px 16px;background:#f7f9fd;color:#697b94;font-size:11px;text-transform:uppercase;letter-spacing:.55px;white-space:nowrap}
+th:first-child{border-top-left-radius:11px}
+th:last-child{border-top-right-radius:11px;min-width:230px}
+td{padding:16px;font-size:13px;color:#344861;vertical-align:middle}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:#f8fbff}
+tbody tr:last-child td{border-bottom:0}
+td:first-child strong{display:inline-block;color:#203956;font-size:13px;margin-bottom:4px}
+td:first-child small{display:inline-block;color:#8290a4;font-size:11px;line-height:1.5}
+tbody td:last-child{min-width:230px}
+.actions{gap:8px}
+.actions .btn-small{min-height:34px;padding:7px 10px;font-size:11px;border-radius:9px}
+.class-menu-button{width:35px;min-width:35px;height:35px;min-height:35px;flex-basis:35px;border-radius:10px;background:#f0f4fa}
+.class-menu-button:hover{background:#e2ebf7}
+.status{padding:6px 10px;font-size:10px;letter-spacing:.2px}
+.message{padding:13px 15px;border-radius:11px;line-height:1.55}
+.empty{padding:34px 18px;font-size:13px}
+.class-action-panel,.info-panel{box-shadow:0 22px 70px rgba(20,40,70,.25)}
+@media(max-width:1100px){
+ .main{padding:25px 22px 36px}
+ .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .form-grid>div:last-child{grid-column:1/-1}
+ #submitButton{width:100%}
+}
+@media(max-width:800px){
+ .main{width:100%;margin:0;padding:19px 16px 30px}
+ .top{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px 12px;align-items:center;padding-bottom:17px;margin-bottom:19px}
+ .top>div:nth-child(2){min-width:0}
+ .top h1{font-size:21px;line-height:1.25}
+ .top .subtitle{font-size:12px}
+ .mobile-menu{width:42px;height:42px;padding:0;border:1px solid #dfe7f2;box-shadow:0 2px 8px rgba(31,55,89,.05)}
+ .account{grid-column:2;max-width:100%;width:max-content;min-height:36px;padding:8px 11px;font-size:11px}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:17px}
+ .stats .card{min-height:100px;padding:15px 10px 13px 48px;border-radius:13px}
+ .stats .card:before{left:10px;top:17px;width:30px;height:30px;border-radius:9px;font-size:12px}
+ .stat-label{font-size:10px;line-height:1.35}
+ .stat-number{font-size:24px;margin-top:8px}
+ .card.panel{padding:18px 15px;border-radius:14px;margin-bottom:17px}
+ .panel h2{font-size:16px;margin-bottom:17px}
+ .form-grid{grid-template-columns:1fr 1fr;gap:13px 11px}
+ .form-grid>div:first-child,.form-grid>div:nth-child(3),.form-grid>div:last-child{grid-column:1/-1}
+ .form-grid>div:nth-child(2){grid-column:1/-1}
+ #submitButton{width:100%}
+ .table-wrap{margin:0;border-radius:10px}
+ table{min-width:740px}
+ th,td{padding:13px 12px}
+ .actions{gap:6px}
+}
+@media(max-width:420px){
+ .main{padding:15px 12px 25px}
+ .top h1{font-size:19px}
+ .stats{gap:8px}
+ .stats .card{padding:13px 8px 12px 42px;min-height:90px}
+ .stats .card:before{left:8px;top:15px;width:27px;height:27px}
+ .stat-label{font-size:9px}
+ .stat-number{font-size:22px}
+ .card.panel{padding:16px 12px}
+}
+
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
