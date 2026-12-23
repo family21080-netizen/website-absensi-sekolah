@@ -95,7 +95,7 @@ function render(){
   if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mata pelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
   $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMataPelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
-  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMata Pelajaran(b.dataset.delete)));
+  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMataPelajaran(b.dataset.delete)));
 }
 function startEdit(id){const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;editId=id;$("namaMataPelajaran").value=x.namaMataPelajaran||"";$("deskripsi").value=x.deskripsi||"";$("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-save"></i> Simpan Perubahan';$("cancelButton").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
 function resetForm(){editId=null;$("mataPelajaranForm").reset();$("formTitle").textContent="Buat Mata Pelajaran Baru";$("saveButton").innerHTML='<i class="fa-solid fa-plus"></i> Buat Mata Pelajaran';$("cancelButton").hidden=true}
@@ -121,7 +121,7 @@ $("mataPelajaranForm").addEventListener("submit",async e=>{
  }catch(error){console.error(error);message("Gagal menyimpan mata pelajaran: "+(error.code||error.message))}
  finally{$("saveButton").disabled=false}
 });
-async function removeMata Pelajaran(id){
+async function removeMataPelajaran(id){
  const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;
  if(!confirm('Hapus mata pelajaran "'+(x.namaMataPelajaran||"")+'"?'))return;
  try{
