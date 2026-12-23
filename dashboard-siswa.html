@@ -1745,7 +1745,7 @@
       }else{
         try{
           const subjectSnaps=await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
-          const subjects=subjectSnaps.filter(s=>s.exists()).map(s=>({id:s.id,...s.data()}));
+          const subjects=subjectSnaps.filter(s=>s.exists()).map(s=>({id:s.id,...s.data()})).filter(subject=>subject.tampilUntukSiswa!==false);
           subjects.forEach(subject=>{
             const option=document.createElement("option");
             option.value=subject.id;
