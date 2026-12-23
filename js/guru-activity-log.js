@@ -7,7 +7,7 @@ import {
  * Kegagalan pencatatan tidak membatalkan operasi utama.
  */
 export async function catatAktivitasGuru(db, user, profile, data = {}) {
-  if (!db || !user?.uid || !data.idKelas) {
+  if (!db || !user?.uid || (!data.idKelas && !data.targetUid)) {
     return { ok: false, error: new Error("Identitas Guru atau kelas tidak tersedia.") };
   }
   const ref = doc(collection(db, "riwayatAktivitasGuru"));
@@ -19,7 +19,7 @@ export async function catatAktivitasGuru(db, user, profile, data = {}) {
     namaPelaku: String(profile?.namaLengkap || user.displayName || user.email || "Guru"),
     targetNama: String(data.targetNama || "—"),
     targetUid: String(data.targetUid || ""),
-    idKelas: String(data.idKelas),
+    idKelas: String(data.idKelas || ""),
     namaKelas: String(data.namaKelas || ""),
     keterangan: String(data.keterangan || ""),
     statusBaru: String(data.statusBaru || ""),
