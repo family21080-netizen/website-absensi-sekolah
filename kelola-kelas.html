@@ -773,7 +773,7 @@ $("classForm").addEventListener("submit", async event => {
       await updateDoc(doc(kelasRef, editId), {
         namaKelas,
         kapasitasSiswa,
-        mataPelajaranIds, namaMataPelajaranList, ...(mataPelajaranTerpilih[0] ? {idMataPelajaran:mataPelajaranTerpilih[0].id,namaMataPelajaran:mataPelajaranTerpilih[0].namaMataPelajaran} : {}),
+        mataPelajaranIds, namaMataPelajaranList, idMataPelajaran: mataPelajaranTerpilih[0]?.id || null, namaMataPelajaran: mataPelajaranTerpilih[0]?.namaMataPelajaran || null,
         diperbaruiPada: serverTimestamp()
       });
       const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
@@ -794,7 +794,7 @@ $("classForm").addEventListener("submit", async event => {
         statusKelas: "aktif",
         kapasitasSiswa,
         jumlahTerisi: 0,
-        mataPelajaranIds, namaMataPelajaranList, ...(mataPelajaranTerpilih[0] ? {idMataPelajaran:mataPelajaranTerpilih[0].id,namaMataPelajaran:mataPelajaranTerpilih[0].namaMataPelajaran} : {}),
+        mataPelajaranIds, namaMataPelajaranList, idMataPelajaran: mataPelajaranTerpilih[0]?.id || null, namaMataPelajaran: mataPelajaranTerpilih[0]?.namaMataPelajaran || null,
         dibuatOleh: currentUser.uid,
         guruPengampu: currentRole.includes("guru") && !isManager()
           ? currentUser.uid
