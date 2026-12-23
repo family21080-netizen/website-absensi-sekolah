@@ -414,11 +414,11 @@ tbody td:last-child{min-width:230px}
         </div>
 
         <div>
-          <label for="jurusanSelect">Jurusan / Mata Pelajaran</label>
-          <select id="jurusanSelect">
-            <option value="">Memuat jurusan...</option>
-          </select>
-          <small id="jurusanHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Pilih jurusan yang menaungi ruang kelas ini.</small>
+          <label for="jurusanSelect">Ketik Jurusan / Mata Pelajaran</label>
+          <input id="jurusanSelect" type="text" list="jurusanOptions" maxlength="80"
+            placeholder="Ketik atau pilih jurusan..." autocomplete="off">
+          <datalist id="jurusanOptions"><option value="">Memuat jurusan...</option></datalist>
+          <small id="jurusanHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Ketik nama jurusan yang sudah kamu buat. Daftar saran akan mengikuti jurusan milik akun Guru.</small>
         </div>
 
         <div>
@@ -569,7 +569,7 @@ function canManage(item) {
 }
 
 async function loadJurusan() {
-  const select = $("jurusanSelect");
+  const input = $("jurusanSelect");
   try {
     const snapshot = isManager()
       ? await getDocs(jurusanRef)
@@ -577,18 +577,17 @@ async function loadJurusan() {
     jurusanData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
       .filter(x => x.statusJurusan !== "nonaktif")
       .sort((a,b) => String(a.namaJurusan||"").localeCompare(String(b.namaJurusan||""),"id"));
-    select.innerHTML = '<option value="">Pilih jurusan...</option>' +
-      jurusanData.map(x => '<option value="' + safeText(x.id) + '">' + safeText(x.namaJurusan || "Tanpa nama") + '</option>').join("");
+    $("jurusanOptions").innerHTML = jurusanData
+      .map(x => '<option value="' + safeText(x.namaJurusan || "Tanpa nama") + '"></option>').join("");
     const guruBiasa = currentRole.includes("guru") && !isManager();
-    select.required = guruBiasa;
+    input.required = guruBiasa;
     $("jurusanHint").textContent = guruBiasa
-      ? (jurusanData.length ? "Guru wajib memilih jurusan miliknya sebelum membuat ruang kelas." : "Buat jurusan terlebih dahulu melalui menu Jurusan / Mata Pelajaran.")
-      : "Hubungkan kelas dengan jurusan yang sesuai. Kelas lama tetap dapat dikelola tanpa perubahan.";
+      ? (jurusanData.length ? "Ketik nama jurusan atau pilih saran. Jurusan baru dapat dibuat melalui Profil Saya → Jurusan." : "Belum ada jurusan. Buat jurusan terlebih dahulu melalui Profil Saya atau menu Jurusan / Mata Pelajaran.")
+      : "Ketik atau pilih jurusan yang sesuai. Jurusan baru dapat dikelola melalui menu Jurusan / Mata Pelajaran.";
   } catch(error) {
     console.error("Gagal memuat jurusan:", error);
-    select.innerHTML = '<option value="">Jurusan gagal dimuat</option>';
+    $("jurusanOptions").innerHTML = "";
     $("jurusanHint").textContent = "Tidak dapat membaca jurusan. Periksa Firestore Rules.";
-    // Jangan memblokir daftar kelas lama ketika aturan jurusan belum dipublikasikan.
   }
 }
 
@@ -712,7 +711,7 @@ function startEdit(id) {
   editId = id;
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
-  $("jurusanSelect").value = item.idJurusan || "";
+  $("jurusanSelect").value = item.namaJurusan || jurusanData.find(x => x.id === item.idJurusan)?.namaJurusan || "";
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -740,8 +739,11 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
-  const idJurusan = $("jurusanSelect").value;
-  const jurusanTerpilih = jurusanData.find(x => x.id === idJurusan);
+  const namaJurusanInput = $("jurusanSelect").value.trim();
+  const jurusanTerpilih = jurusanData.find(x =>
+    String(x.namaJurusan || "").trim().toLocaleLowerCase("id") === namaJurusanInput.toLocaleLowerCase("id")
+  );
+  const idJurusan = jurusanTerpilih?.id || "";
 
   if (!namaKelas) {
     showMessage("Nama kelas wajib diisi.");
@@ -755,11 +757,11 @@ $("classForm").addEventListener("submit", async event => {
   }
 
   if (currentRole.includes("guru") && !isManager() && !jurusanTerpilih) {
-    showMessage("Pilih jurusan milikmu terlebih dahulu. Jika belum ada, buat jurusan melalui menu Jurusan / Mata Pelajaran.");
+    showMessage("Ketik nama jurusan yang sudah dibuat. Jika belum tersedia, buat terlebih dahulu melalui Profil Saya atau menu Jurusan / Mata Pelajaran.");
     return;
   }
   if (idJurusan && !jurusanTerpilih) {
-    showMessage("Jurusan yang dipilih tidak tersedia atau tidak dapat diakses.");
+    showMessage("Jurusan tersebut belum terdaftar atau bukan jurusan yang dapat diakses akun ini. Buat jurusan melalui Profil Saya terlebih dahulu.");
     return;
   }
 
