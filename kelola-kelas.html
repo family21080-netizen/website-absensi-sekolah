@@ -663,7 +663,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText(item.namaMataPelajaran || "Belum terhubung mata pelajaran")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText((Array.isArray(item.namaMataPelajaranList) ? item.namaMataPelajaranList : (item.namaMataPelajaran ? [item.namaMataPelajaran] : [])).join(", ") || "Belum terhubung mata pelajaran")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
