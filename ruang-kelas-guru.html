@@ -264,6 +264,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
+const setText=(id,value)=>{
+ const el=$(id);
+ if(!el){console.warn("Elemen tampilan tidak ditemukan:",id);return false;}
+ el.textContent=String(value??"");
+ return true;
+};
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
@@ -693,12 +699,12 @@ async function refreshClass(classId=state.classId){
  const c=state.classes.find(item=>item.id===classId);
  if(!c)return;
  state.classId=classId;
- $("classTitle").textContent=c.namaKelas||"Ruang Kelas";
- $("infoClass").textContent=c.namaKelas||"—";
- $("infoTeacher").textContent=c.guruPengampuNama||c.namaGuru||state.profile.namaLengkap||"Belum ditentukan";
- $("statStudents").textContent=String(Number(c.jumlahTerisi)||0);
- $("statMaterials").textContent="Memuat...";
- $("statTasks").textContent="Memuat...";
+ setText("classTitle",c.namaKelas||"Ruang Kelas");
+ setText("infoClass",c.namaKelas||"—");
+ setText("infoTeacher",c.guruPengampuNama||c.namaGuru||state.profile?.namaLengkap||"Belum ditentukan");
+ setText("statStudents",Number(c.jumlahTerisi)||0);
+ setText("statMaterials","Memuat...");
+ setText("statTasks","Memuat...");
  try{
   const [materials,tasks,memberProfiles]=await Promise.all([
    getClassDocs("materi",classId),
@@ -711,15 +717,15 @@ async function refreshClass(classId=state.classId){
    members=memberSnapshot.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
   }
   if(requestId!==state.classLoadToken||state.classId!==classId)return;
-  $("statMaterials").textContent=String(materials.length);
-  $("statTasks").textContent=String(tasks.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);
+  setText("statMaterials",materials.length);
+  setText("statTasks",tasks.filter(x=>String(x.statusTugas||"aktif").toLowerCase()!=="selesai").length);
   state.members=members;
   setStats();
  }catch(error){
   if(requestId!==state.classLoadToken||state.classId!==classId)return;
   console.error("Ringkasan kelas gagal dimuat:",error);
-  $("statMaterials").textContent="—";
-  $("statTasks").textContent="—";
+  setText("statMaterials","—");
+  setText("statTasks","—");
   state.members=[];
   show("Ringkasan "+(c.namaKelas||"kelas")+" belum lengkap: "+(error.code||error.message||"kesalahan tidak diketahui"),"error");
  }
