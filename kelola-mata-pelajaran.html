@@ -1,163 +1,590 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f3f7fd">
-<title>Kelola Mata Pelajaran | Absensi Sekolah</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<style>
-:root{--navy:#172b4d;--blue:#3978d6;--bg:#f3f7fd;--text:#26364b;--muted:#7b899b;--border:#e5ebf3;--green:#16865b;--red:#c74747}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-.sidebar{position:fixed;inset:0 auto 0 0;width:230px;background:var(--navy);color:#fff;padding:25px 17px}
-.brand{font-size:18px;font-weight:bold;margin:0 0 30px 8px}
-.sidebar a{display:flex;align-items:center;gap:11px;padding:13px;margin-bottom:7px;border-radius:9px;color:#dce5f3;text-decoration:none;font-size:14px}
-.sidebar a:hover,.sidebar a.active{background:#29446d;color:#fff}
-.main{margin-left:230px;padding:28px;max-width:1200px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
-h1{font-size:24px;margin:0 0 7px}.subtitle{font-size:14px;color:var(--muted);line-height:1.6}
-.account,.card{background:#fff;border:1px solid var(--border);border-radius:13px}
-.account{padding:11px 14px;font-size:13px}.card{padding:20px;margin-bottom:18px}
-h2{font-size:17px;margin:0 0 16px}
-label{display:block;font-size:13px;font-weight:bold;margin:14px 0 7px}
-input,textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font:inherit;outline:none}
-textarea{min-height:90px;resize:vertical}
-input:focus,textarea:focus{border-color:var(--blue)}
-button{border:0;border-radius:8px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:not-allowed}
-.secondary{background:#eaf0f8;color:var(--navy)}.danger{background:#fff0f0;color:var(--red)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.message{display:none;padding:12px;border-radius:8px;margin:0 0 15px;font-size:13px;line-height:1.5}
-.message.error{display:block;background:#fff0f0;color:#a33}.message.success{display:block;background:#e9f8f0;color:#16734e}
-.list{display:grid;gap:10px}.item{border:1px solid var(--border);border-radius:10px;padding:15px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-.item-main{min-width:0;flex:1}.item strong{display:block;font-size:15px;margin-bottom:5px}.item p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.meta{font-size:12px;color:var(--muted);margin-top:8px}.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
-@media(max-width:800px){.sidebar{position:relative;width:auto;height:auto;padding:12px;display:flex;gap:7px;overflow-x:auto}.brand{display:none}.sidebar a{white-space:nowrap;margin:0;padding:10px}.main{margin:0;padding:17px}.top{align-items:flex-start;flex-direction:column}.item{flex-direction:column}.item .actions{margin-top:4px}}
-</style>
-</head>
-<body>
-<aside class="sidebar">
-  <div class="brand">ABSENSI SEKOLAH</div>
-  <a href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
-  <a href="dashboard-guru.html" id="homeLink"><i class="fa-solid fa-house"></i> Dashboard</a>
-  <a class="active" href="kelola-mata-pelajaran.html"><i class="fa-solid fa-layer-group"></i> Kelola Mata Pelajaran</a>
-  <a href="kelola-kelas.html"><i class="fa-solid fa-chalkboard"></i> Kelola Kelas</a>
-</aside>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f7fd"><title>Kelola Mata Pelajaran | Absensi Sekolah</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"><style>
+:root {
+  --navy:#172b4d;
+  --blue:#3978d6;
+  --bg:#f3f7fd;
+  --white:#fff;
+  --text:#26364b;
+  --muted:#7b899b;
+  --border:#e5ebf3;
+  --green:#16865b;
+  --red:#d34c4c;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+.sidebar {
+  position:fixed;
+  inset:0 auto 0 0;
+  width:230px;
+  background:var(--navy);
+  color:white;
+  padding:25px 17px;
+}
+.brand {
+  font-size:18px;
+  font-weight:bold;
+  margin:0 0 35px 8px;
+}
+.nav-label {font-size:10px;letter-spacing:1px;color:#a9bdd8;margin:22px 10px 9px;font-weight:bold}
+.sidebar a, .sidebar-link {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  padding:13px;
+  margin-bottom:7px;
+  color:#dce5f3;
+  text-decoration:none;
+  border-radius:9px;
+  font-size:14px;
+}
+.sidebar a.active,.sidebar a:hover,.sidebar-link.active,.sidebar-link:hover {
+  background:#29446d;
+  color:white;
+}
+.main {
+  margin-left:230px;
+  padding:28px;
+  max-width:1400px;
+}
+.top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:25px;
+}
+h1 {font-size:24px;margin:0 0 7px}
+.subtitle {color:var(--muted);font-size:14px}
+.account {
+  background:white;
+  padding:11px 15px;
+  border-radius:10px;
+  font-size:13px;
+  border:1px solid var(--border);
+}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:15px;
+  margin-bottom:22px;
+}
+.card {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:19px;
+}
+.stat-label {font-size:13px;color:var(--muted)}
+.stat-number {font-size:27px;font-weight:bold;margin-top:9px}
+.panel {margin-bottom:20px}
+.panel h2 {font-size:17px;margin:0 0 18px}
+.form-grid {
+  display:grid;
+  grid-template-columns:2fr 1fr auto;
+  gap:12px;
+  align-items:end;
+}
+label {
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+input,select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  outline:none;
+  background:white;
+  color:var(--text);
+}
+input:focus,select:focus {border-color:var(--blue)}
+button {
+  border:0;
+  border-radius:8px;
+  padding:12px 15px;
+  background:var(--blue);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled {opacity:.6;cursor:not-allowed}
+.btn-secondary {background:#eaf0f8;color:var(--navy)}
+.btn-danger {background:#fff0f0;color:var(--red)}
+.btn-small {padding:8px 10px;font-size:12px}
+.table-wrap {
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  position:relative;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  overscroll-behavior-x:contain;
+}
+table {
+  width:100%;
+  min-width:720px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+thead th:last-child,tbody td:last-child {min-width:240px}
+.actions {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:nowrap;
+  white-space:nowrap;
+}
+.class-menu-button {
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 36px;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  min-height:36px;
+  padding:0;
+  visibility:visible!important;
+  opacity:1!important;
+  font-size:22px;
+  line-height:1;
+  color:var(--navy);
+  background:#eaf0f8;
+  border:1px solid var(--border);
+  border-radius:9px;
+}
+th,td {
+  padding:14px 12px;
+  text-align:left;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+th {color:var(--muted);font-weight:bold}
+.status {
+  display:inline-block;
+  padding:5px 9px;
+  border-radius:20px;
+  background:#e8f7ef;
+  color:var(--green);
+  font-size:11px;
+  font-weight:bold;
+}
+.status.off {background:#f1f2f5;color:#687386}
+.message {
+  padding:12px;
+  border-radius:8px;
+  margin-bottom:15px;
+  display:none;
+  font-size:13px;
+}
+.message.error {display:block;background:#fff0f0;color:#b33}
+.message.success {display:block;background:#e9f8f0;color:#16734e}
+.empty {padding:25px;text-align:center;color:var(--muted)}
+.class-action-overlay {
+  position:fixed; inset:0; z-index:1000; display:none;
+  align-items:flex-end; justify-content:center;
+  padding:18px; background:rgba(15,29,50,.42);
+}
+.class-action-overlay.open {display:flex}
+.class-action-panel {
+  width:100%; max-width:460px; padding:22px;
+  border:1px solid var(--border); border-radius:18px;
+  background:#fff; box-shadow:0 18px 55px rgba(20,40,70,.22);
+  animation:panelIn .18s ease-out;
+}
+.class-action-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.class-action-head h2 {margin:0;font-size:18px}
+.class-action-detail {color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 18px}
+.class-action-buttons {display:flex;gap:10px}
+.class-action-buttons button {flex:1}
+.class-menu-button:active {background:#dce7f6}
+.info-overlay {position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,29,50,.48)}
+.info-overlay.open {display:flex}
+.info-panel {width:100%;max-width:560px;max-height:82vh;overflow:auto;padding:22px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 55px rgba(20,40,70,.22)}
+.info-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.info-head h2 {font-size:18px;margin:0}
+.student-list {display:grid;gap:9px}
+.student-row {display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.student-avatar {width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#edf3fb;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--navy)}
+.student-avatar img {width:100%;height:100%;object-fit:cover}
+.student-detail {min-width:0;flex:1}
+.student-detail strong {display:block;font-size:13px}
+.student-detail small {color:var(--muted);font-size:12px}
+.drive-link-box {padding:12px;background:#f3f7fd;border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+.info-actions {display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.info-actions button {flex:1}
+@keyframes panelIn {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:801px) {.class-action-overlay {align-items:center}}
+.mobile-menu {display:none;border:0;background:#eaf0f8;color:var(--navy);border-radius:9px;padding:10px 12px;font-size:18px;cursor:pointer}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(15,29,50,.45);z-index:1100}
+.sidebar-overlay.show{display:block}
+@media(max-width:800px) {
+  .sidebar {position:fixed;inset:0 auto 0 0;width:270px;display:block;padding:22px 15px;overflow-y:auto;z-index:1200;transform:translateX(-100%);transition:transform .25s}
+  .sidebar.open {transform:translateX(0)}
+  .brand {margin:0 0 22px;white-space:normal}
+  .sidebar a,.sidebar-link {margin:4px 0;white-space:normal;padding:12px}
+  .mobile-menu {display:inline-flex;align-items:center;justify-content:center}
+  .main {margin:0;padding:18px}
+  .form-grid {grid-template-columns:1fr}
+  .stats {grid-template-columns:1fr 1fr}
+  .top {align-items:flex-start;flex-direction:row;justify-content:flex-start}
+}
+@media(max-width:420px) {
+  .stats {grid-template-columns:1fr}
+}
+
+/* Penyelarasan visual Manajemen Kelas */
+:root{--bg:#f4f7fc;--blue:#3978d6;--navy:#172b4d;--border:#e4eaf3;--muted:#74839a}
+body{background:linear-gradient(180deg,#edf3fc 0,#f6f8fc 230px,#f6f8fc 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.main{width:calc(100% - 230px);max-width:1500px;margin-left:230px;padding:30px 34px 42px}
+.top{align-items:center;margin-bottom:26px;padding:4px 0 18px;border-bottom:1px solid rgba(215,225,239,.9)}
+.top h1{font-size:clamp(22px,2.2vw,29px);letter-spacing:-.55px;color:#1c3152}
+.top .subtitle{margin-top:5px;line-height:1.55}
+.account{display:flex;align-items:center;gap:9px;max-width:280px;overflow-wrap:anywhere;background:#fff;padding:11px 15px;border:1px solid #e1e9f4;border-radius:12px;color:#344966;box-shadow:0 3px 12px rgba(31,55,89,.04)}
+.account:before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#28a879;box-shadow:0 0 0 4px #e8f7f0}
+.stats{gap:17px;margin-bottom:24px}
+.stats .card{position:relative;min-height:112px;padding:20px 22px 18px 76px;border-radius:16px;border-color:#e5ebf4;box-shadow:0 5px 18px rgba(32,58,92,.045);transition:transform .18s,box-shadow .18s}
+.stats .card:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(32,58,92,.08)}
+.stats .card:before{position:absolute;left:21px;top:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#edf4ff;color:#3978d6;font-family:"Font Awesome 6 Free";font-weight:900;font-size:16px}
+.stats .card:nth-child(1):before{content:"\f0ca"}
+.stats .card:nth-child(2):before{content:"\f058";color:#16865b;background:#eaf8f0}
+.stats .card:nth-child(3):before{content:"\f0c0";color:#7359c7;background:#f1edff}
+.stat-label{font-size:12px;font-weight:650;letter-spacing:.1px}
+.stat-number{font-size:29px;line-height:1.1;margin-top:10px;color:#1e3558;letter-spacing:-.5px}
+.card.panel{padding:23px 24px;border-radius:16px;border-color:#e4eaf3;box-shadow:0 5px 18px rgba(32,58,92,.04);margin-bottom:22px}
+.panel h2{font-size:17px;color:#203653;margin-bottom:20px;letter-spacing:-.2px}
+.form-grid{grid-template-columns:minmax(180px,1.45fr) minmax(130px,.7fr) minmax(190px,1fr) auto;gap:15px;align-items:end}
+.form-grid>div{min-width:0}
+label{font-size:12px;color:#40536d;margin-bottom:9px}
+input,select{height:45px;padding:0 13px;border-radius:10px;border-color:#dce5f0;font-size:13px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:#75a3e8;box-shadow:0 0 0 3px rgba(57,120,214,.11)}
+button{border-radius:10px;min-height:42px;transition:background .15s,transform .15s,box-shadow .15s}
+button:not(:disabled):active{transform:translateY(1px)}
+#submitButton{height:45px;white-space:nowrap;padding:0 18px;box-shadow:0 4px 10px rgba(57,120,214,.18)}
+.btn-secondary{background:#eef3fa;color:#294363;border:1px solid #e0e8f2}
+.btn-secondary:hover{background:#e3edf9}
+.btn-danger:hover{background:#ffe5e5}
+#editActions{padding-top:2px}
+.table-wrap{border:1px solid #e7edf5;border-radius:12px;background:#fff;overscroll-behavior-x:contain}
+table{min-width:760px;border-collapse:separate;border-spacing:0}
+thead{background:#f7f9fd}
+th{padding:15px 16px;background:#f7f9fd;color:#697b94;font-size:11px;text-transform:uppercase;letter-spacing:.55px;white-space:nowrap}
+th:first-child{border-top-left-radius:11px}
+th:last-child{border-top-right-radius:11px;min-width:230px}
+td{padding:16px;font-size:13px;color:#344861;vertical-align:middle}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:#f8fbff}
+tbody tr:last-child td{border-bottom:0}
+td:first-child strong{display:inline-block;color:#203956;font-size:13px;margin-bottom:4px}
+td:first-child small{display:inline-block;color:#8290a4;font-size:11px;line-height:1.5}
+tbody td:last-child{min-width:230px}
+.actions{gap:8px}
+.actions .btn-small{min-height:34px;padding:7px 10px;font-size:11px;border-radius:9px}
+.class-menu-button{width:35px;min-width:35px;height:35px;min-height:35px;flex-basis:35px;border-radius:10px;background:#f0f4fa}
+.class-menu-button:hover{background:#e2ebf7}
+.status{padding:6px 10px;font-size:10px;letter-spacing:.2px}
+.message{padding:13px 15px;border-radius:11px;line-height:1.55}
+.empty{padding:34px 18px;font-size:13px}
+.class-action-panel,.info-panel{box-shadow:0 22px 70px rgba(20,40,70,.25)}
+@media(max-width:1100px){
+ .main{padding:25px 22px 36px}
+ .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .form-grid>div:last-child{grid-column:1/-1}
+ #submitButton{width:100%}
+}
+@media(max-width:800px){
+ .main{width:100%;margin:0;padding:19px 16px 30px}
+ .top{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px 12px;align-items:center;padding-bottom:17px;margin-bottom:19px}
+ .top>div:nth-child(2){min-width:0}
+ .top h1{font-size:21px;line-height:1.25}
+ .top .subtitle{font-size:12px}
+ .mobile-menu{width:42px;height:42px;padding:0;border:1px solid #dfe7f2;box-shadow:0 2px 8px rgba(31,55,89,.05)}
+ .account{grid-column:2;max-width:100%;width:max-content;min-height:36px;padding:8px 11px;font-size:11px}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:17px}
+ .stats .card{min-height:100px;padding:15px 10px 13px 48px;border-radius:13px}
+ .stats .card:before{left:10px;top:17px;width:30px;height:30px;border-radius:9px;font-size:12px}
+ .stat-label{font-size:10px;line-height:1.35}
+ .stat-number{font-size:24px;margin-top:8px}
+ .card.panel{padding:18px 15px;border-radius:14px;margin-bottom:17px}
+ .panel h2{font-size:16px;margin-bottom:17px}
+ .form-grid{grid-template-columns:1fr 1fr;gap:13px 11px}
+ .form-grid>div:first-child,.form-grid>div:nth-child(3),.form-grid>div:last-child{grid-column:1/-1}
+ .form-grid>div:nth-child(2){grid-column:1/-1}
+ #submitButton{width:100%}
+ .table-wrap{margin:0;border-radius:10px}
+ table{min-width:740px}
+ th,td{padding:13px 12px}
+ .actions{gap:6px}
+}
+@media(max-width:420px){
+ .main{padding:15px 12px 25px}
+ .top h1{font-size:19px}
+ .stats{gap:8px}
+ .stats .card{padding:13px 8px 12px 42px;min-height:90px}
+ .stats .card:before{left:8px;top:15px;width:27px;height:27px}
+ .stat-label{font-size:9px}
+ .stat-number{font-size:22px}
+ .card.panel{padding:16px 12px}
+}
+
+.subject-help{margin:-4px 0 10px;color:var(--muted);font-size:12px;line-height:1.55}.subject-checkbox-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow:auto;padding:2px}.subject-option{display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;min-width:0}.subject-option:has(input:checked){border-color:#78a6e9;background:#f1f6ff}.subject-option input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:var(--blue)}.subject-option span{font-size:12px;line-height:1.45;overflow-wrap:anywhere}.subject-option small{display:block;color:var(--muted);font-size:10px;margin-top:3px}@media(max-width:800px){.subject-checkbox-list{grid-template-columns:1fr}}
+.subject-form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}
+.subject-form-grid .full{grid-column:1/-1}
+.subject-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.subject-card{position:relative;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:16px;border:1px solid var(--border);border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(31,55,89,.035)}
+.subject-card-main{flex:1;min-width:0}
+.subject-card h3{margin:0 0 6px;color:#203956;font-size:14px;overflow-wrap:anywhere}
+.subject-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.subject-card .meta{margin-top:9px;color:#7d8ca1;font-size:11px;line-height:1.5}
+.subject-card .menu-wrap{position:relative;flex:0 0 auto}
+.subject-card .class-menu-button{width:36px;min-width:36px;height:36px}
+.subject-action-overlay{position:fixed;inset:0;z-index:1300;display:none;align-items:flex-end;justify-content:center;padding:18px;background:rgba(15,29,50,.42)}
+.subject-action-overlay.open{display:flex}
+.subject-action-panel{width:100%;max-width:470px;max-height:85vh;overflow:auto;padding:22px;border:1px solid var(--border);border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(20,40,70,.22);animation:panelIn .18s ease-out}
+.subject-action-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.subject-action-head h2{margin:0;font-size:18px}
+.subject-action-detail{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.6}
+.subject-action-buttons{display:grid;gap:9px}
+.subject-action-buttons button{width:100%;text-align:left}
+.subject-action-panel select{width:100%;height:45px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
+.subject-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#e8f7ef;color:#16865b;font-size:10px;font-weight:700}
+.subject-status.hidden{background:#f1f2f5;color:#687386}
+@media(min-width:801px){.subject-action-overlay{align-items:center}}
+@media(max-width:800px){.subject-form-grid{grid-template-columns:1fr}.subject-list{grid-template-columns:1fr}.subject-form-grid .full{grid-column:auto}}
+</style><link rel="stylesheet" href="./sidebar-theme.css"></head><body>
+<aside class="sidebar" id="guruSidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div><div class="nav-label">MENU GURU</div><nav class="nav">
+<a href="./dashboard-guru.html" class="sidebar-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+<a href="./ruang-kelas-guru.html" class="sidebar-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
+<a href="./kelola-kelas.html" class="sidebar-link"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
+<a href="./kelola-mata-pelajaran.html" class="sidebar-link active"><i class="fa-solid fa-layer-group"></i><span>Mata Pelajaran</span></a>
+<a href="./kelola-materi.html" class="sidebar-link"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
+<a href="./tugas-guru.html" class="nav-link"><i class="fa-solid fa-file-pen"></i><span>Tugas</span></a>
+ 
+ <a href="./pengumpulan-guru.html" class="nav-link"><i class="fa-solid fa-folder-open"></i><span>Pengumpulan Tugas</span></a>
+ <a href="./pengumuman-guru.html" class="nav-link"><i class="fa-solid fa-bullhorn"></i><span>Pengumuman</span></a>
+ <a href="./anggota-guru.html" class="nav-link"><i class="fa-solid fa-users"></i><span>Anggota Kelas</span></a>
+<a href="./absensi-guru.html" class="sidebar-link"><i class="fa-solid fa-calendar-check"></i><span>Absensi</span></a>
+<a href="./jadwal-guru.html" class="sidebar-link"><i class="fa-solid fa-calendar-days"></i><span>Jadwal Pelajaran</span></a>
+<a href="./riwayat-guru.html" class="sidebar-link"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></a>
+</nav><div class="nav-label">AKUN</div><nav class="nav"><a href="./profil-guru.html" class="sidebar-link"><i class="fa-solid fa-user"></i><span>Profil Saya</span></a></nav></aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <main class="main">
-  <header class="top">
-    <div><h1>Mata Pelajaran</h1><div class="subtitle">Buat dan kelola mata pelajaran. Mata Pelajaran yang dibuat Guru akan tercatat sebagai milik akun Guru tersebut.</div></div>
-    <div class="account" id="accountInfo">Memeriksa akun...</div>
-  </header>
-  <div id="message" class="message" role="status"></div>
-  <section class="card">
-    <h2 id="formTitle">Buat Mata Pelajaran Baru</h2>
-    <form id="mataPelajaranForm">
-      <label for="namaMataPelajaran">Nama mata pelajaran / mata pelajaran</label>
-      <input id="namaMataPelajaran" maxlength="80" minlength="2" placeholder="Contoh: Matematika" required>
-      <label for="deskripsi">Deskripsi (opsional)</label>
-      <textarea id="deskripsi" maxlength="500" placeholder="Keterangan singkat mata pelajaran atau mata pelajaran"></textarea>
-      <div class="actions">
-        <button id="saveButton" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
-        <button id="cancelButton" class="secondary" type="button" hidden>Batal</button>
-      </div>
-    </form>
-  </section>
-  <section class="card">
-    <h2>Daftar Mata Pelajaran</h2>
-    <div id="mataPelajaranList" class="list"><div class="empty">Memuat data mata pelajaran...</div></div>
-  </section>
+<header class="top">
+<button class="mobile-menu" id="menuButton" type="button" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
+<div><h1>Kelola Mata Pelajaran</h1><div class="subtitle">Buat, atur, dan terapkan mata pelajaran ke ruang kelas.</div></div>
+<div class="account" id="accountInfo">Memeriksa akun...</div>
+</header>
+<div id="message" class="message" role="status"></div>
+<section class="stats">
+<div class="card"><div class="stat-label">Total mata pelajaran</div><div class="stat-number" id="totalSubjects">0</div></div>
+<div class="card"><div class="stat-label">Digunakan di kelas</div><div class="stat-number" id="usedSubjects">0</div></div>
+<div class="card"><div class="stat-label">Ditampilkan ke siswa</div><div class="stat-number" id="visibleSubjects">0</div></div>
+</section>
+<section class="card panel">
+<h2 id="formTitle">Buat Mata Pelajaran Baru</h2>
+<form id="mataPelajaranForm">
+<div class="subject-form-grid">
+<div class="full"><label for="namaMataPelajaran">Nama mata pelajaran</label><input id="namaMataPelajaran" maxlength="80" minlength="2" placeholder="Contoh: Matematika" required></div>
+<div class="full"><label for="deskripsi">Deskripsi (opsional)</label><textarea id="deskripsi" maxlength="500" rows="3" placeholder="Keterangan singkat mata pelajaran" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;resize:vertical"></textarea></div>
+<div class="full" style="display:flex;gap:9px;flex-wrap:wrap"><button id="saveButton" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button><button id="cancelButton" class="btn-secondary" type="button" hidden>Batal</button></div>
+</div>
+</form>
+</section>
+<section class="card panel">
+<h2>Daftar Mata Pelajaran</h2>
+<div id="mataPelajaranList" class="subject-list"><div class="empty">Memuat data mata pelajaran...</div></div>
+</section>
 </main>
+<div class="subject-action-overlay" id="subjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="subjectActionTitle">
+<section class="subject-action-panel">
+<div class="subject-action-head"><h2 id="subjectActionTitle">Tindakan Mata Pelajaran</h2><button type="button" class="btn-secondary btn-small" id="closeSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+<p class="subject-action-detail" id="subjectActionDetail"></p>
+<div id="subjectActionButtons" class="subject-action-buttons">
+<button type="button" class="btn-secondary" id="editSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button>
+<button type="button" class="btn-secondary" id="applySubjectAction"><i class="fa-solid fa-arrow-right-to-bracket"></i> Terapkan ke kelas</button>
+<button type="button" class="btn-secondary" id="hideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button>
+<button type="button" class="btn-danger" id="deleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button>
+</div>
+<div id="applySubjectBox" hidden style="margin-top:14px">
+<label for="applyClassSelect">Pilih kelas tujuan</label><select id="applyClassSelect"></select>
+<p class="subtitle" id="applyClassHint" style="margin:8px 0 12px"></p>
+<div style="display:flex;gap:9px"><button id="confirmApplySubject" type="button"><i class="fa-solid fa-check"></i> Terapkan</button><button id="cancelApplySubject" type="button" class="btn-secondary">Batal</button></div>
+</div>
+</section></div>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,doc,addDoc,getDocs,query,where,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-
-const mataPelajaranRef=collection(db,"sekolah","utama","mataPelajaran");
-const kelasRef=collection(db,"sekolah","utama","kelas");
+import {collection,doc,addDoc,getDocs,query,where,updateDoc,deleteDoc,serverTimestamp,Timestamp,writeBatch,setDoc} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const subjectsRef=collection(db,"sekolah","utama","mataPelajaran");
+const classesRef=collection(db,"sekolah","utama","kelas");
 const $=id=>document.getElementById(id);
-let user=null,roles=[],records=[],editId=null;
+let user=null,roles=[],profile={},records=[],classes=[],editId=null,activeSubjectId="";
 const isManager=()=>roles.some(x=>["developer_admin","super_admin","admin"].includes(x));
-function message(value,type="error"){const el=$("message");el.textContent=value;el.className="message "+type}
-function clearMessage(){$("message").className="message";$("message").textContent=""}
-function normalisasiNamaMataPelajaran(value) {
-  return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu, "");
-}
-
-function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+const normalize=value=>String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu,"");
+const safe=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+function message(value,type="error"){$("message").textContent=value;$("message").className="message "+type}
+function clearMessage(){$("message").textContent="";$("message").className="message"}
 function canManage(item){return isManager()||item.guruUid===user.uid}
-async function load(){
-  $("mataPelajaranList").innerHTML='<div class="empty">Memuat data...</div>';
-  try{
-    const snap=isManager()?await getDocs(mataPelajaranRef):await getDocs(query(mataPelajaranRef,where("guruUid","==",user.uid)));
-    records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.namaMataPelajaran||"").localeCompare(b.namaMataPelajaran||"","id"));
-    render();
-  }catch(error){console.error(error);$("mataPelajaranList").innerHTML='<div class="empty">Gagal memuat mata pelajaran. Periksa Firestore Rules yang sudah dipublikasikan.</div>';message("Gagal membaca mata pelajaran: "+(error.code||error.message))}
+function classSubjectIds(c){return Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:(c.idMataPelajaran?[c.idMataPelajaran]:[])}
+function classSubjectNames(c){return Array.isArray(c.namaMataPelajaranList)?c.namaMataPelajaranList:(c.namaMataPelajaran?[c.namaMataPelajaran]:[])}
+async function loadData(){
+ const [subjectSnap,classDocs]=await Promise.all([
+  isManager()?getDocs(subjectsRef):getDocs(query(subjectsRef,where("guruUid","==",user.uid))),
+  isManager()?getDocs(classesRef):Promise.all([
+   getDocs(query(classesRef,where("guruPengampu","==",user.uid))),
+   getDocs(query(classesRef,where("dibuatOleh","==",user.uid)))
+  ]).then(arr=>({docs:[...new Map(arr.flatMap(x=>x.docs).map(x=>[x.id,x])).values()]}))
+ ]);
+ records=subjectSnap.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>{
+  const ta=a.dibuatPada?.toMillis?.()||0,tb=b.dibuatPada?.toMillis?.()||0;
+  return ta-tb||String(a.namaMataPelajaran||"").localeCompare(b.namaMataPelajaran||"","id");
+ });
+ classes=classDocs.docs.map(x=>({id:x.id,...x.data()}));
+ render();
 }
 function render(){
-  if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mata pelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
-  $("mataPelajaranList").innerHTML=records.map(x=>'<article class="item"><div class="item-main"><strong>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+(safe(x.deskripsi||"Belum ada deskripsi"))+'</p><div class="meta">Pemilik UID: '+safe(x.guruUid||"Tidak ditentukan")+' · '+(x.statusMataPelajaran==="nonaktif"?"Nonaktif":"Aktif")+'</div></div>'+(canManage(x)?'<div class="actions"><button class="secondary" data-edit="'+safe(x.id)+'" type="button"><i class="fa-solid fa-pen"></i> Edit</button><button class="danger" data-delete="'+safe(x.id)+'" type="button"><i class="fa-solid fa-trash"></i> Hapus</button></div>':"")+'</article>').join("");
-  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>startEdit(b.dataset.edit)));
-  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeMataPelajaran(b.dataset.delete)));
+ const used=new Set(classes.flatMap(classSubjectIds));
+ $("totalSubjects").textContent=records.length;
+ $("usedSubjects").textContent=records.filter(x=>used.has(x.id)).length;
+ $("visibleSubjects").textContent=records.filter(x=>x.tampilUntukSiswa!==false).length;
+ if(!records.length){$("mataPelajaranList").innerHTML='<div class="empty">Belum ada mata pelajaran. Buat mata pelajaran pertama melalui formulir di atas.</div>';return}
+ $("mataPelajaranList").innerHTML=records.map(x=>{
+  const linked=classes.filter(c=>classSubjectIds(c).includes(x.id));
+  const visible=x.tampilUntukSiswa!==false;
+  const date=x.dibuatPada?.toDate?x.dibuatPada.toDate().toLocaleDateString("id-ID"):"Tanggal belum tersedia";
+  return '<article class="subject-card"><div class="subject-card-main"><h3>'+safe(x.namaMataPelajaran||"Tanpa nama")+'</h3><p>'+safe(x.deskripsi||"Belum ada deskripsi")+'</p><div class="meta">'+linked.length+' kelas · Dibuat '+safe(date)+'</div><div class="meta">'+safe(linked.map(c=>c.namaKelas||"Kelas").join(" · ")||"Belum diterapkan ke kelas")+'</div><div style="margin-top:9px"><span class="subject-status '+(visible?"":"hidden")+'">'+(visible?"Ditampilkan ke siswa":"Disembunyikan dari siswa")+'</span></div></div>'+(canManage(x)?'<div class="menu-wrap"><button type="button" class="class-menu-button" data-subject-menu="'+safe(x.id)+'" aria-label="Tindakan '+safe(x.namaMataPelajaran)+'">⋮</button></div>':'')+'</article>';
+ }).join("");
+ document.querySelectorAll("[data-subject-menu]").forEach(b=>b.addEventListener("click",()=>openSubjectMenu(b.dataset.subjectMenu)));
 }
-function startEdit(id){const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;editId=id;$("namaMataPelajaran").value=x.namaMataPelajaran||"";$("deskripsi").value=x.deskripsi||"";$("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-save"></i> Simpan Perubahan';$("cancelButton").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
 function resetForm(){editId=null;$("mataPelajaranForm").reset();$("formTitle").textContent="Buat Mata Pelajaran Baru";$("saveButton").innerHTML='<i class="fa-solid fa-plus"></i> Buat Mata Pelajaran';$("cancelButton").hidden=true}
 $("cancelButton").addEventListener("click",resetForm);
+async function writeActivity(type,action,item,classItem=null,status=""){
+ const ref=doc(collection(db,"riwayatAktivitasGuru"));
+ const payload={idAudit:ref.id,jenisAktivitas:type,aktivitas:action,pelakuUid:user.uid,namaPelaku:profile.namaLengkap||user.displayName||user.email||"Guru",targetNama:item.namaMataPelajaran||"Mata Pelajaran",targetUid:item.id||"",idKelas:classItem?.id||"",namaKelas:classItem?.namaKelas||"",keterangan:classItem?"Mata pelajaran "+(item.namaMataPelajaran||"")+" · kelas "+(classItem.namaKelas||""):"Pengelolaan mata pelajaran "+(item.namaMataPelajaran||""),statusBaru:status,dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)};
+ await setDoc(ref,payload);
+}
 $("mataPelajaranForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage();
  const namaMataPelajaran=$("namaMataPelajaran").value.trim(),deskripsi=$("deskripsi").value.trim();
  if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){message("Nama mata pelajaran harus 2–80 karakter.");return}
- if(deskripsi.length>500){message("Deskripsi maksimal 500 karakter.");return}
+ if(records.some(x=>x.id!==editId&&x.guruUid===user.uid&&normalize(x.namaMataPelajaran)===normalize(namaMataPelajaran))){message("Nama mata pelajaran tersebut sudah ada di akun ini.");return}
  $("saveButton").disabled=true;
  try{
-  const duplicate=records.some(x=>x.id!==editId&&normalisasiNamaMataPelajaran(x.namaMataPelajaran)===normalisasiNamaMataPelajaran(namaMataPelajaran)&&x.guruUid===user.uid);
-  if(duplicate)throw new Error("Kamu sudah memiliki mata pelajaran dengan nama tersebut.");
   if(editId){
    const old=records.find(x=>x.id===editId);if(!old||!canManage(old))throw new Error("Tidak memiliki izin mengubah mata pelajaran ini.");
-   await updateDoc(doc(mataPelajaranRef,editId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
-   resetForm();message("Mata Pelajaran berhasil diperbarui.","success");
+   const linked=classes.filter(c=>classSubjectIds(c).includes(editId));
+   const batch=writeBatch(db);
+   batch.update(doc(subjectsRef,editId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
+   linked.forEach(c=>{
+    const ids=classSubjectIds(c),names=classSubjectNames(c).slice(),idx=ids.indexOf(editId);
+    if(idx>=0)names[idx]=namaMataPelajaran;
+    batch.update(doc(classesRef,c.id),{mataPelajaranIds:ids,namaMataPelajaranList:names,idMataPelajaran:ids[0]||null,namaMataPelajaran:names[0]||null,diperbaruiPada:serverTimestamp()});
+   });
+   const logRef=doc(collection(db,"riwayatAktivitasGuru"));
+   batch.set(logRef,{idAudit:logRef.id,jenisAktivitas:"mata_pelajaran_diubah",aktivitas:"Mengubah mata pelajaran",pelakuUid:user.uid,namaPelaku:profile.namaLengkap||user.email||"Guru",targetNama:namaMataPelajaran,targetUid:editId,idKelas:"",namaKelas:"",keterangan:"Nama/deskripsi mata pelajaran diperbarui dan disinkronkan ke kelas terkait.",statusBaru:"Diperbarui",dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)});
+   await batch.commit();message("Mata pelajaran dan nama pada kelas terkait berhasil diperbarui.","success");
   }else{
-   await addDoc(mataPelajaranRef,{namaMataPelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMataPelajaran:"aktif",dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
-   $("mataPelajaranForm").reset();message("Mata Pelajaran berhasil dibuat.","success");
+   const ref=await addDoc(subjectsRef,{namaMataPelajaran,deskripsi,guruUid:user.uid,dibuatOleh:user.uid,statusMataPelajaran:"aktif",tampilUntukSiswa:true,dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()});
+   const item={id:ref.id,namaMataPelajaran};
+   try{await writeActivity("mata_pelajaran_dibuat","Membuat mata pelajaran",item,null,"Aktif");message("Mata pelajaran berhasil dibuat dan dicatat di riwayat.","success")}
+   catch(logError){message("Mata pelajaran dibuat, tetapi riwayat gagal dicatat: "+(logError.code||logError.message),"error")}
   }
-  await load();
- }catch(error){console.error(error);message("Gagal menyimpan mata pelajaran: "+(error.code||error.message))}
+  resetForm();await loadData();
+ }catch(error){console.error(error);message("Gagal menyimpan: "+(error.code||error.message))}
  finally{$("saveButton").disabled=false}
 });
-async function removeMataPelajaran(id){
- const x=records.find(r=>r.id===id);if(!x||!canManage(x))return;
- if(!confirm('Hapus mata pelajaran "'+(x.namaMataPelajaran||"")+'"?'))return;
- try{
-  let linkedDocs=[];
-  if(isManager()){
-   const linked=await getDocs(kelasRef);
-   linkedDocs=linked.docs.filter(d=>{const data=d.data();return data.idMataPelajaran===id||(Array.isArray(data.mataPelajaranIds)&&data.mataPelajaranIds.includes(id));});
-  }else{
-   const [byTeacher,byCreator]=await Promise.all([
-    getDocs(query(kelasRef,where("guruPengampu","==",user.uid))),
-    getDocs(query(kelasRef,where("dibuatOleh","==",user.uid)))
-   ]);
-   linkedDocs=[...new Map([...byTeacher.docs,...byCreator.docs].map(d=>[d.id,d])).values()]
-    .filter(d=>{const data=d.data();return data.idMataPelajaran===id||(Array.isArray(data.mataPelajaranIds)&&data.mataPelajaranIds.includes(id));});
-  }
-  if(linkedDocs.length)throw new Error("Mata Pelajaran masih digunakan oleh "+linkedDocs.length+" ruang kelas. Lepaskan kelas dari mata pelajaran terlebih dahulu.");
-  await deleteDoc(doc(mataPelajaranRef,id));message("Mata Pelajaran berhasil dihapus.","success");await load();
- }catch(error){console.error(error);message("Mata Pelajaran tidak dihapus: "+(error.code||error.message))}
+function openSubjectMenu(id){
+ const item=records.find(x=>x.id===id);if(!item||!canManage(item))return;
+ activeSubjectId=id;
+ $("subjectActionTitle").textContent="Tindakan Mata Pelajaran";
+ $("subjectActionDetail").textContent=(item.namaMataPelajaran||"Mata Pelajaran")+" · "+classes.filter(c=>classSubjectIds(c).includes(id)).length+" kelas";
+ $("hideSubjectAction").innerHTML=item.tampilUntukSiswa===false?'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa':'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa';
+ $("applySubjectBox").hidden=true;$("subjectActionButtons").hidden=false;
+ $("subjectActionOverlay").classList.add("open");
 }
+function closeSubjectMenu(){$("subjectActionOverlay").classList.remove("open");activeSubjectId=""}
+$("closeSubjectAction").addEventListener("click",closeSubjectMenu);
+$("subjectActionOverlay").addEventListener("click",e=>{if(e.target===$("subjectActionOverlay"))closeSubjectMenu()});
+$("editSubjectAction").addEventListener("click",()=>{
+ const item=records.find(x=>x.id===activeSubjectId);if(!item)return;
+ editId=item.id;$("namaMataPelajaran").value=item.namaMataPelajaran||"";$("deskripsi").value=item.deskripsi||"";
+ $("formTitle").textContent="Edit Mata Pelajaran";$("saveButton").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';$("cancelButton").hidden=false;
+ closeSubjectMenu();window.scrollTo({top:0,behavior:"smooth"});
+});
+$("applySubjectAction").addEventListener("click",()=>{
+ const item=records.find(x=>x.id===activeSubjectId);if(!item)return;
+ const available=classes.filter(c=>canManageClass(c));
+ $("applyClassSelect").innerHTML=available.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.namaKelas||"Kelas")+'</option>').join("");
+ $("applyClassHint").textContent=isManager()?"Pilih kelas tujuan. Batas keseluruhan kelas adalah 20 mata pelajaran.":"Guru hanya dapat memakai maksimal 2 mata pelajaran miliknya dalam satu kelas.";
+ $("subjectActionButtons").hidden=true;$("applySubjectBox").hidden=false;
+});
+function canManageClass(c){return isManager()||c.guruPengampu===user.uid||c.dibuatOleh===user.uid}
+$("cancelApplySubject").addEventListener("click",()=>{$("applySubjectBox").hidden=true;$("subjectActionButtons").hidden=false});
+$("confirmApplySubject").addEventListener("click",async()=>{
+ const item=records.find(x=>x.id===activeSubjectId),c=classes.find(x=>x.id===$("applyClassSelect").value);
+ if(!item||!c||!canManageClass(c))return;
+ const ids=classSubjectIds(c),names=classSubjectNames(c);
+ if(ids.includes(item.id)){message("Mata pelajaran ini sudah diterapkan ke kelas tersebut.");return}
+ if(ids.length>=20){message("Kelas sudah mencapai batas 20 mata pelajaran.");return}
+ if(!isManager()&&ids.length>=2){message("Guru hanya boleh menggunakan maksimal 2 mata pelajaran dalam satu kelas.");return}
+ if(names.some(name=>normalize(name)===normalize(item.namaMataPelajaran))){message("Kelas sudah memiliki mata pelajaran dengan nama yang sama, meskipun tanda baca atau spasinya berbeda.");return}
+ $("confirmApplySubject").disabled=true;
+ try{
+  const nextIds=[...ids,item.id],nextNames=[...names,item.namaMataPelajaran];
+  const batch=writeBatch(db);
+  batch.update(doc(classesRef,c.id),{mataPelajaranIds:nextIds,namaMataPelajaranList:nextNames,idMataPelajaran:nextIds[0],namaMataPelajaran:nextNames[0],diperbaruiPada:serverTimestamp()});
+  const logRef=doc(collection(db,"riwayatAktivitasGuru"));
+  batch.set(logRef,{idAudit:logRef.id,jenisAktivitas:"mata_pelajaran_diterapkan",aktivitas:"Menerapkan mata pelajaran ke kelas",pelakuUid:user.uid,namaPelaku:profile.namaLengkap||user.email||"Guru",targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:c.id,namaKelas:c.namaKelas||"",keterangan:"Mata pelajaran diterapkan ke kelas "+(c.namaKelas||""),statusBaru:"Diterapkan",dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)});
+  await batch.commit();closeSubjectMenu();message("Mata pelajaran berhasil diterapkan ke "+(c.namaKelas||"kelas")+" dan dicatat di riwayat.","success");await loadData();
+ }catch(error){console.error(error);message("Gagal menerapkan mata pelajaran: "+(error.code||error.message))}
+ finally{$("confirmApplySubject").disabled=false}
+});
+$("hideSubjectAction").addEventListener("click",async()=>{
+ const item=records.find(x=>x.id===activeSubjectId);if(!item)return;
+ const hide=item.tampilUntukSiswa!==false;
+ try{
+  const batch=writeBatch(db);
+  batch.update(doc(subjectsRef,item.id),{tampilUntukSiswa:!hide,diperbaruiPada:serverTimestamp()});
+  const logRef=doc(collection(db,"riwayatAktivitasGuru"));
+  batch.set(logRef,{idAudit:logRef.id,jenisAktivitas:hide?"mata_pelajaran_disembunyikan":"mata_pelajaran_ditampilkan",aktivitas:hide?"Menyembunyikan mata pelajaran dari siswa":"Menampilkan mata pelajaran kepada siswa",pelakuUid:user.uid,namaPelaku:profile.namaLengkap||user.email||"Guru",targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",keterangan:hide?"Mata pelajaran tidak ditampilkan pada tampilan siswa.":"Mata pelajaran kembali ditampilkan pada tampilan siswa.",statusBaru:hide?"Tersembunyi":"Ditampilkan",dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)});
+  await batch.commit();closeSubjectMenu();message(hide?"Mata pelajaran disembunyikan dari siswa.":"Mata pelajaran ditampilkan kembali kepada siswa.","success");await loadData();
+ }catch(error){console.error(error);message("Gagal mengubah visibilitas: "+(error.code||error.message))}
+});
+$("deleteSubjectAction").addEventListener("click",async()=>{
+ const item=records.find(x=>x.id===activeSubjectId);if(!item)return;
+ const linked=classes.filter(c=>classSubjectIds(c).includes(item.id));
+ if(linked.length){message("Mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan dari kelas terlebih dahulu.");return}
+ if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'"?'))return;
+ try{
+  const batch=writeBatch(db);batch.delete(doc(subjectsRef,item.id));
+  const logRef=doc(collection(db,"riwayatAktivitasGuru"));
+  batch.set(logRef,{idAudit:logRef.id,jenisAktivitas:"mata_pelajaran_dihapus",aktivitas:"Menghapus mata pelajaran",pelakuUid:user.uid,namaPelaku:profile.namaLengkap||user.email||"Guru",targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",keterangan:"Mata pelajaran dihapus setelah dipastikan tidak digunakan kelas.",statusBaru:"Dihapus",dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)});
+  await batch.commit();closeSubjectMenu();message("Mata pelajaran berhasil dihapus dan dicatat di riwayat.","success");await loadData();
+ }catch(error){console.error(error);message("Gagal menghapus: "+(error.code||error.message))}
+});
 onAuthStateChanged(auth,async current=>{
  if(!current){message("Silakan login terlebih dahulu.");return}
  user=current;
  try{
-  const profile=await getProfilSesi(current);
-  if(!profile)throw new Error("Profil pengguna tidak ditemukan.");
+  profile=await getProfilSesi(current)||{};
   roles=Array.isArray(profile.peran)?profile.peran:[];
   if(!roles.some(x=>["guru","admin","developer_admin","super_admin"].includes(x)))throw new Error("Halaman ini hanya untuk Guru, Admin, dan Pengelola.");
   $("accountInfo").textContent=profile.namaLengkap||current.email||"Pengguna";
-  $("homeLink").href=roles.includes("guru")&&!isManager()?"dashboard-guru.html":roles.includes("admin")?"dashboard-admin.html":"dashboard-pengelola.html";
-  await load();
+  await loadData();
  }catch(error){console.error(error);message(error.message);$("mataPelajaranList").innerHTML='<div class="empty">Akses tidak tersedia.</div>'}
 });
 </script>
-</body>
-</html>
+<script type="module" src="./js/sidebar-theme.js"></script>
+</body></html>
