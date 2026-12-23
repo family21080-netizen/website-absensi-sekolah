@@ -356,7 +356,7 @@ tbody td:last-child{min-width:230px}
 <a href="./dashboard-guru.html" class="sidebar-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
 <a href="./ruang-kelas-guru.html" class="sidebar-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
 <a href="./kelola-kelas.html" class="sidebar-link active"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
-<a href="./kelola-jurusan.html" class="sidebar-link"><i class="fa-solid fa-layer-group"></i><span>Jurusan / Mata Pelajaran</span></a>
+<a href="./kelola-mata-pelajaran.html" class="sidebar-link"><i class="fa-solid fa-layer-group"></i><span>Mata Pelajaran</span></a>
 <a href="./kelola-materi.html" class="sidebar-link"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
 <a href="./tugas-guru.html" class="nav-link"><i class="fa-solid fa-file-pen"></i><span>Tugas</span></a>
  
@@ -414,11 +414,11 @@ tbody td:last-child{min-width:230px}
         </div>
 
         <div>
-          <label for="jurusanSelect">Ketik Jurusan / Mata Pelajaran</label>
-          <input id="jurusanSelect" type="text" list="jurusanOptions" maxlength="80"
-            placeholder="Ketik atau pilih jurusan..." autocomplete="off">
-          <datalist id="jurusanOptions"><option value="">Memuat jurusan...</option></datalist>
-          <small id="jurusanHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Ketik nama jurusan yang sudah kamu buat. Daftar saran akan mengikuti jurusan milik akun Guru.</small>
+          <label for="mataPelajaranSelect">Ketik Mata Pelajaran</label>
+          <input id="mataPelajaranSelect" type="text" list="mataPelajaranOptions" maxlength="80"
+            placeholder="Pilih mata pelajaran..." autocomplete="off">
+          <datalist id="mataPelajaranOptions"><option value="">Memuat mata pelajaran...</option></datalist>
+          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Ketik nama mata pelajaran yang sudah kamu buat. Daftar saran akan mengikuti mata pelajaran milik akun Guru.</small>
         </div>
 
         <div>
@@ -500,7 +500,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
-const jurusanRef = collection(db, "sekolah", "utama", "jurusan");
+const mataPelajaranRef = collection(db, "sekolah", "utama", "mata pelajaran");
 
 // Siapkan Google Identity Services sebelum guru menekan tombol Drive.
 prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
@@ -510,7 +510,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let currentRole = [];
 let kelasData = [];
-let jurusanData = [];
+let mataPelajaranData = [];
 let editId = null;
 
 const isManager = () =>
@@ -568,26 +568,26 @@ function canManage(item) {
      item.dibuatOleh === currentUser.uid);
 }
 
-async function loadJurusan() {
-  const input = $("jurusanSelect");
+async function loadMata Pelajaran() {
+  const input = $("mataPelajaranSelect");
   try {
     const snapshot = isManager()
-      ? await getDocs(jurusanRef)
-      : await getDocs(query(jurusanRef, where("guruUid", "==", currentUser.uid)));
-    jurusanData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
-      .filter(x => x.statusJurusan !== "nonaktif")
-      .sort((a,b) => String(a.namaJurusan||"").localeCompare(String(b.namaJurusan||""),"id"));
-    $("jurusanOptions").innerHTML = jurusanData
-      .map(x => '<option value="' + safeText(x.namaJurusan || "Tanpa nama") + '"></option>').join("");
+      ? await getDocs(mataPelajaranRef)
+      : await getDocs(query(mataPelajaranRef, where("guruUid", "==", currentUser.uid)));
+    mataPelajaranData = snapshot.docs.map(d => ({id:d.id,...d.data()}))
+      .filter(x => x.statusMata Pelajaran !== "nonaktif")
+      .sort((a,b) => String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
+    $("mataPelajaranOptions").innerHTML = mataPelajaranData
+      .map(x => '<option value="' + safeText(x.namaMataPelajaran || "Tanpa nama") + '"></option>').join("");
     const guruBiasa = currentRole.includes("guru") && !isManager();
     input.required = guruBiasa;
-    $("jurusanHint").textContent = guruBiasa
-      ? (jurusanData.length ? "Ketik nama jurusan atau pilih saran. Jurusan baru dapat dibuat melalui Profil Saya → Jurusan." : "Belum ada jurusan. Buat jurusan terlebih dahulu melalui Profil Saya atau menu Jurusan / Mata Pelajaran.")
-      : "Ketik atau pilih jurusan yang sesuai. Jurusan baru dapat dikelola melalui menu Jurusan / Mata Pelajaran.";
+    $("mataPelajaranHint").textContent = guruBiasa
+      ? (mataPelajaranData.length ? "Ketik nama mata pelajaran atau pilih saran. Mata Pelajaran baru dapat dibuat melalui Profil Saya → Mata Pelajaran." : "Belum ada mata pelajaran. Buat mata pelajaran terlebih dahulu melalui Profil Saya atau menu Mata Pelajaran.")
+      : "Ketik atau pilih mata pelajaran yang sesuai. Mata Pelajaran baru dapat dikelola melalui menu Mata Pelajaran.";
   } catch(error) {
-    console.error("Gagal memuat jurusan:", error);
-    $("jurusanOptions").innerHTML = "";
-    $("jurusanHint").textContent = "Tidak dapat membaca jurusan. Periksa Firestore Rules.";
+    console.error("Gagal memuat mata pelajaran:", error);
+    $("mataPelajaranOptions").innerHTML = "";
+    $("mataPelajaranHint").textContent = "Tidak dapat membaca mata pelajaran. Periksa Firestore Rules.";
   }
 }
 
@@ -656,7 +656,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText(item.namaJurusan || "Belum terhubung jurusan")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText(item.namaMataPelajaran || "Belum terhubung mata pelajaran")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -711,7 +711,7 @@ function startEdit(id) {
   editId = id;
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
-  $("jurusanSelect").value = item.namaJurusan || jurusanData.find(x => x.id === item.idJurusan)?.namaJurusan || "";
+  $("mataPelajaranSelect").value = item.namaMataPelajaran || mataPelajaranData.find(x => x.id === item.idMataPelajaran)?.namaMataPelajaran || "";
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -724,7 +724,7 @@ function cancelEdit() {
   editId = null;
   $("classForm").reset();
   $("kapasitas").value = 50;
-  $("jurusanSelect").value = "";
+  $("mataPelajaranSelect").value = "";
   $("formTitle").textContent = "Buat Ruang Kelas Baru";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-plus"></i> Buat Kelas';
@@ -739,11 +739,11 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
-  const namaJurusanInput = $("jurusanSelect").value.trim();
-  const jurusanTerpilih = jurusanData.find(x =>
-    String(x.namaJurusan || "").trim().toLocaleLowerCase("id") === namaJurusanInput.toLocaleLowerCase("id")
+  const namaMataPelajaranInput = $("mataPelajaranSelect").value.trim();
+  const mataPelajaranTerpilih = mataPelajaranData.find(x =>
+    String(x.namaMataPelajaran || "").trim().toLocaleLowerCase("id") === namaMataPelajaranInput.toLocaleLowerCase("id")
   );
-  const idJurusan = jurusanTerpilih?.id || "";
+  const idMataPelajaran = mataPelajaranTerpilih?.id || "";
 
   if (!namaKelas) {
     showMessage("Nama kelas wajib diisi.");
@@ -756,12 +756,12 @@ $("classForm").addEventListener("submit", async event => {
     return;
   }
 
-  if (currentRole.includes("guru") && !isManager() && !jurusanTerpilih) {
-    showMessage("Ketik nama jurusan yang sudah dibuat. Jika belum tersedia, buat terlebih dahulu melalui Profil Saya atau menu Jurusan / Mata Pelajaran.");
+  if (currentRole.includes("guru") && !isManager() && !mataPelajaranTerpilih) {
+    showMessage("Ketik nama mata pelajaran yang sudah dibuat. Jika belum tersedia, buat terlebih dahulu melalui Profil Saya atau menu Mata Pelajaran.");
     return;
   }
-  if (idJurusan && !jurusanTerpilih) {
-    showMessage("Jurusan tersebut belum terdaftar atau bukan jurusan yang dapat diakses akun ini. Buat jurusan melalui Profil Saya terlebih dahulu.");
+  if (idMataPelajaran && !mataPelajaranTerpilih) {
+    showMessage("Mata Pelajaran tersebut belum terdaftar atau bukan mata pelajaran yang dapat diakses akun ini. Buat mata pelajaran melalui Profil Saya terlebih dahulu.");
     return;
   }
 
@@ -782,7 +782,7 @@ $("classForm").addEventListener("submit", async event => {
       await updateDoc(doc(kelasRef, editId), {
         namaKelas,
         kapasitasSiswa,
-        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {}),
+        ...(idMataPelajaran ? {idMataPelajaran, namaMataPelajaran:mataPelajaranTerpilih.namaMataPelajaran} : {}),
         diperbaruiPada: serverTimestamp()
       });
       const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
@@ -803,7 +803,7 @@ $("classForm").addEventListener("submit", async event => {
         statusKelas: "aktif",
         kapasitasSiswa,
         jumlahTerisi: 0,
-        ...(idJurusan ? {idJurusan, namaJurusan:jurusanTerpilih.namaJurusan} : {}),
+        ...(idMataPelajaran ? {idMataPelajaran, namaMataPelajaran:mataPelajaranTerpilih.namaMataPelajaran} : {}),
         dibuatOleh: currentUser.uid,
         guruPengampu: currentRole.includes("guru") && !isManager()
           ? currentUser.uid
@@ -1355,7 +1355,7 @@ onAuthStateChanged(auth, async user => {
       user.email ||
       "Pengguna";
 
-    await loadJurusan();
+    await loadMata Pelajaran();
     await loadClasses();
 
   } catch (error) {
