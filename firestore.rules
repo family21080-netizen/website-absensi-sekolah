@@ -2447,6 +2447,7 @@ service cloud.firestore {
             || (resource.data.statusKeanggotaan == 'nonaktif_sementara'
               && request.resource.data.statusKeanggotaan == 'aktif')
           )
+        )
         || (
           punyaPeran(['siswa'])
           && resource.data.idKelas == profilSaya().idKelas
