@@ -529,14 +529,30 @@ async function loadAnnouncements(){
  }
 async function loadMembers(){
  const c=selectedClass();if(!c){$("tabContent").innerHTML=empty("Pilih kelas","Pilih kelas terlebih dahulu.");return;}
- $("tabContent").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar siswa aktif kelas '+safe(c.namaKelas)+'.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama siswa..."></div></div><div id="memberResults" class="member-list">'+empty("Memuat anggota","")+'</div>';
+ $("tabContent").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar anggota aktif kelas '+safe(c.namaKelas)+'. Pilih anggota untuk melihat profil, Gmail, dan nomor telepon yang dibagikan.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama atau nomor absen..." aria-label="Cari anggota kelas"></div><span id="memberCount" class="hint"></span></div><div id="memberResults" class="member-list">'+empty("Memuat anggota","")+'</div>';
  try{
   let snap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId)));
-  let list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
-  if(!list.length){snap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));list=snap.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>x.statusKeanggotaan==="aktif");}
+  let list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>String(x.statusKeanggotaan||"").trim().toLowerCase()==="aktif");
+  if(!list.length){
+   snap=await getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)));
+   list=snap.docs.map(d=>({id:d.id,...d.data(),namaLengkap:d.data().namaLengkap||d.data().namaSiswa||"Siswa"})).filter(x=>String(x.statusKeanggotaan||"").trim().toLowerCase()==="aktif");
+  }
   list.sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));state.members=list;setStats();
-  const render=()=>{const q=$("memberSearch").value.trim().toLocaleLowerCase("id");const found=list.filter(x=>String(x.namaLengkap||"").toLocaleLowerCase("id").includes(q));$("memberResults").innerHTML=found.length?found.map(x=>'<div class="member-card"><div class="avatar">'+(x.fotoProfil?'<img src="'+safe(x.fotoProfil)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<i class="fa-solid fa-user"></i>')+'</div><div class="member-info"><strong>'+safe(x.namaLengkap||"Siswa")+'</strong><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span></div><span class="member-status">Aktif</span></div>').join(""):empty("Siswa tidak ditemukan","Tidak ada nama yang cocok.");};
-  render();$("memberSearch").addEventListener("input",render);
+  const host=$("memberResults");
+  const statusLabel=v=>{const st=String(v||"aktif").trim().toLowerCase();return st==="nonaktif_permanen"?"Nonaktif permanen":st==="nonaktif_sementara"?"Nonaktif sementara":"Aktif";};
+  const draw=()=>{
+   const q=$("memberSearch").value.trim().toLocaleLowerCase("id");
+   const found=list.filter(x=>(String(x.namaLengkap||"")+" "+String(x.nomorAbsen??"")).toLocaleLowerCase("id").includes(q));
+   $("memberCount").textContent=found.length+" dari "+list.length+" anggota";
+   host.innerHTML=found.length?found.map((x,i)=>'<article class="member-card"><div class="avatar">'+(x.fotoProfil?'<img src="'+safe(x.fotoProfil)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<i class="fa-solid fa-user"></i>')+'</div><div class="member-info"><strong>'+safe(x.namaLengkap||"Siswa")+'</strong><span>Nomor absen: '+safe(x.nomorAbsen??"—")+'</span><span class="member-status">'+safe(statusLabel(x.statusKeanggotaan))+'</span></div><button type="button" class="btn outline" data-view-member="'+i+'">Lihat Profil</button></article>').join(""):empty("Siswa tidak ditemukan","Tidak ada anggota yang cocok.");
+   host.querySelectorAll("[data-view-member]").forEach(button=>button.addEventListener("click",()=>{
+    const m=found[Number(button.dataset.viewMember)];if(!m)return;
+    const email=String(m.email||"").trim(),phone=String(m.nomorTelepon||"").trim();
+    host.innerHTML='<button type="button" class="btn outline" id="backToMemberList"><i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota</button><article class="member-profile-detail"><div class="member-profile-heading"><div class="member-profile-photo">'+(m.fotoProfil?'<img src="'+safe(m.fotoProfil)+'" alt="Foto profil">':'<i class="fa-solid fa-user"></i>')+'</div><h3>'+safe(m.namaLengkap||"Siswa")+'</h3><span class="member-profile-status">'+safe(statusLabel(m.statusKeanggotaan))+'</span></div><div class="member-profile-fields"><div class="member-profile-field"><span>Nama Lengkap</span><strong>'+safe(m.namaLengkap||"Belum tersedia")+'</strong></div><div class="member-profile-field"><span>Gmail</span><strong>'+(email?'<a href="mailto:'+safe(email)+'">'+safe(email)+'</a>':"Belum diisi")+'</strong></div><div class="member-profile-field"><span>Nomor Telepon</span><strong>'+(phone?'<a href="tel:'+safe(phone)+'">'+safe(phone)+'</a>':"Belum diisi")+'</strong></div><div class="member-profile-field"><span>Nomor Absen</span><strong>'+safe(m.nomorAbsen??"—")+'</strong></div><div class="member-profile-field"><span>Kelas</span><strong>'+safe(m.namaKelas||c.namaKelas||state.classId)+'</strong></div><div class="member-profile-field"><span>Status Keanggotaan</span><strong>'+safe(statusLabel(m.statusKeanggotaan))+'</strong></div></div></article>';
+    $("backToMemberList").addEventListener("click",draw);
+   }));
+  };
+  draw();$("memberSearch").addEventListener("input",draw);
  }catch(e){$("memberResults").innerHTML=empty("Gagal memuat anggota",e.code||e.message,"fa-triangle-exclamation");}
 }
 function pick(obj,keys){for(const k of keys){if(obj[k]!==undefined&&obj[k]!==null&&obj[k]!=="")return obj[k];}return "";}
