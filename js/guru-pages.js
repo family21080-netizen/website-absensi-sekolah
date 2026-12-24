@@ -778,7 +778,9 @@ async function saveTeacherProfile(event){
   button.disabled=true;status.textContent="Menyimpan...";
   try{
     await updateDoc(doc(db,"sekolah","utama","pengguna",state.user.uid),{
-      namaLengkap,nomorTelepon,alamat,diperbaruiPada:serverTimestamp()
+      namaLengkap,nomorTelepon,alamat,
+      tampilkanNomorTelepon,tampilkanEmail,
+      diperbaruiPada:serverTimestamp()
     });
     try{await updateProfile(state.user,{displayName:namaLengkap});}
     catch(authError){console.warn("Sinkronisasi nama Firebase Auth gagal:",authError);}
@@ -811,6 +813,10 @@ async function init(user){
     await setDoc(doc(db,"profilGuruPublik",user.uid),{
       namaLengkap:state.profile.namaLengkap||state.profile["Nama lengkap "]||user.displayName||"Guru",
       fotoProfil:state.profile.fotoProfil||user.photoURL||"",
+      nomorTelepon:state.profile.tampilkanNomorTelepon===true?String(state.profile.nomorTelepon||""):"",
+      email:state.profile.tampilkanEmail===true?String(state.profile.email||user.email||""):"",
+      tampilkanNomorTelepon:state.profile.tampilkanNomorTelepon===true,
+      tampilkanEmail:state.profile.tampilkanEmail===true,
       peran:"Guru",
       diperbaruiPada:serverTimestamp()
     },{merge:true});
