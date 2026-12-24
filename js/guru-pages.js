@@ -434,7 +434,7 @@ async function renderProfile(){
   if(subjectSection&&profileGrid)profileGrid.before(subjectSection);
   const subjectList=$("teacherMataPelajaranList");
   const closeSubjectMenus=(except=null)=>{
-    subjectList.querySelectorAll(".subject-menu-panel:not([hidden])").forEach(panel=>{
+    document.querySelectorAll("#teacherMataPelajaranList .subject-menu-panel:not([hidden])").forEach(panel=>{
       const menu=panel.closest(".subject-menu");
       if(menu===except)return;
       panel.hidden=true;
@@ -454,20 +454,20 @@ async function renderProfile(){
     panel.hidden=!shouldOpen;
     toggle.setAttribute("aria-expanded",String(shouldOpen));
   });
-  const outsideSubjectMenuClick=event=>{
-    if(!event.target.closest("#teacherMataPelajaranList .subject-menu"))closeSubjectMenus();
-  };
-  document.addEventListener("click",outsideSubjectMenuClick);
-  document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"){
-      const opened=subjectList.querySelector(".subject-menu-panel:not([hidden])");
-      if(opened){
-        const toggle=opened.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]");
-        closeSubjectMenus();
-        toggle?.focus();
-      }
-    }
-  });
+  if(document.documentElement.dataset.teacherSubjectMenuEvents!=="ready"){
+    document.documentElement.dataset.teacherSubjectMenuEvents="ready";
+    document.addEventListener("click",event=>{
+      if(!event.target.closest("#teacherMataPelajaranList .subject-menu"))closeSubjectMenus();
+    });
+    document.addEventListener("keydown",event=>{
+      if(event.key!=="Escape")return;
+      const opened=document.querySelector("#teacherMataPelajaranList .subject-menu-panel:not([hidden])");
+      if(!opened)return;
+      const toggle=opened.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]");
+      closeSubjectMenus();
+      toggle?.focus();
+    });
+  }
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
