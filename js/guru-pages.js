@@ -437,62 +437,24 @@ async function renderProfile(){
   subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
   let activeProfileSubjectId="";
   const profileSubjectOverlay=$("profileSubjectActionOverlay");
-  // Tempatkan modal langsung di body agar tidak terpengaruh overflow/kartu induk.
   document.body.appendChild(profileSubjectOverlay);
-  profileSubjectOverlay.addEventListener("touchmove",event=>{
-    if(!event.target.closest(".profile-subject-action-panel"))event.preventDefault();
-  },{passive:false});
-  let profileSubjectScrollY=0;
-  let profileSubjectBodyLocked=false;
-  const lockProfileSubjectBackground=()=>{
-    if(profileSubjectBodyLocked)return;
-    profileSubjectScrollY=window.scrollY||window.pageYOffset||0;
-    document.documentElement.classList.add("profile-subject-modal-open");
-    document.body.classList.add("profile-subject-modal-open");
-    document.body.style.position="fixed";
-    document.body.style.top="-"+profileSubjectScrollY+"px";
-    document.body.style.left="0";
-    document.body.style.right="0";
-    document.body.style.width="100%";
-    profileSubjectBodyLocked=true;
-  };
-  const unlockProfileSubjectBackground=()=>{
-    if(!profileSubjectBodyLocked)return;
-    document.documentElement.classList.remove("profile-subject-modal-open");
-    document.body.classList.remove("profile-subject-modal-open");
-    document.body.style.position="";
-    document.body.style.top="";
-    document.body.style.left="";
-    document.body.style.right="";
-    document.body.style.width="";
-    profileSubjectBodyLocked=false;
-    window.scrollTo(0,profileSubjectScrollY);
-  };
   const closeProfileSubjectAction=()=>{
     profileSubjectOverlay.classList.remove("open");
     activeProfileSubjectId="";
-    unlockProfileSubjectBackground();
+    document.documentElement.classList.remove("profile-subject-modal-open");
+    document.body.classList.remove("profile-subject-modal-open");
   };
-  const closeSubjectActionButton=$("closeProfileSubjectAction");
-  closeSubjectActionButton.addEventListener("pointerdown",event=>event.stopPropagation());
-  closeSubjectActionButton.addEventListener("click",event=>{
-    event.preventDefault();
-    event.stopPropagation();
-    closeProfileSubjectAction();
-  });
+  profileSubjectOverlay.addEventListener("pointerup",event=>{
+    const target=event.target instanceof Element?event.target:null;
+    if(target && target.closest("#closeProfileSubjectAction")){event.preventDefault();event.stopPropagation();closeProfileSubjectAction();}
+  },true);
   profileSubjectOverlay.addEventListener("click",event=>{
-    const closeButton=event.target instanceof Element
-      ?event.target.closest("#closeProfileSubjectAction"):null;
-    if(closeButton){
-      event.preventDefault();
-      event.stopPropagation();
-      closeProfileSubjectAction();
-      return;
-    }
+    const target=event.target instanceof Element?event.target:null;
+    if(target && target.closest("#closeProfileSubjectAction")){event.preventDefault();event.stopPropagation();closeProfileSubjectAction();return;}
     if(event.target===profileSubjectOverlay)closeProfileSubjectAction();
-  });
+  },true);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&profileSubjectOverlay.classList.contains("open"))closeProfileSubjectAction();});
-  const closeSubjectMenus=(except=null)=>{
+    const closeSubjectMenus=(except=null)=>{
     document.querySelectorAll("#teacherMataPelajaranList .subject-menu-panel:not([hidden])").forEach(panel=>{
       const menu=panel.closest(".subject-menu");
       if(menu===except)return;
@@ -584,49 +546,29 @@ async function renderProfile(){
   });
 
   $("profileHideSubjectAction").addEventListener("click",async()=>{
-    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
-    if(!item){
-      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
-      closeProfileSubjectAction();
-      return;
-    }
     const actionButton=$("profileHideSubjectAction");
+    const subjectId=actionButton.dataset.hideMataPelajaran||activeProfileSubjectId;
+    const item=mataPelajaran.find(x=>x.id===subjectId);
+    if(!item){$("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";return;}
+    if(actionButton.disabled)return;
     const tampilkan=item.tampilUntukSiswa===false;
     actionButton.disabled=true;
+    $("teacherMataPelajaranStatus").textContent="Menyimpan perubahan visibilitas...";
     try{
-      await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{
-        tampilUntukSiswa:tampilkan,
-        diperbaruiPada:serverTimestamp()
-      });
+      await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{tampilUntukSiswa:tampilkan,diperbaruiPada:serverTimestamp()});
       item.tampilUntukSiswa=tampilkan;
-      actionButton.innerHTML=tampilkan
-        ?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa'
-        :'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
-      const card=subjectList.querySelector('[data-subject-id="'+CSS.escape(item.id)+'"]');
-      const visibility=card?.querySelector("[data-subject-visibility]");
-      if(visibility){
-        visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";
-        visibility.style.color=tampilkan?"#16865b":"#687386";
-      }
-      const audit=await catatAktivitasGuru(db,u,p,{
-        jenisAktivitas:tampilkan?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",
-        aktivitas:tampilkan?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",
-        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
-        targetUid:item.id,
-        idKelas:"",
-        namaKelas:"",
-        keterangan:tampilkan?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",
-        statusBaru:tampilkan?"Ditampilkan":"Tersembunyi"
-      });
-      $("teacherMataPelajaranStatus").textContent=audit.ok
-        ?"Perubahan visibilitas berhasil disimpan ke Firestore dan dicatat di riwayat."
-        :"Perubahan visibilitas tersimpan di Firestore, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message||"Kesalahan tidak diketahui");
-    }catch(error){
-      console.error("Gagal mengubah visibilitas mata pelajaran di Firestore:",error);
-      $("teacherMataPelajaranStatus").textContent="Gagal menyimpan ke Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");
-    }finally{
+      actionButton.innerHTML=tampilkan?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa':'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
+      actionButton.dataset.hideMataPelajaran=item.id;
+      const card=Array.from(subjectList.querySelectorAll("[data-subject-id]")).find(node=>node.dataset.subjectId===item.id);
+      const visibility=card&&card.querySelector("[data-subject-visibility]");
+      if(visibility){visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";visibility.style.color=tampilkan?"#16865b":"#687386";}
       actionButton.disabled=false;
-    }
+      try{
+        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:tampilkan?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",aktivitas:tampilkan?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",targetNama:item.namaMataPelajaran||"Mata Pelajaran",targetUid:item.id,idKelas:"",namaKelas:"",keterangan:tampilkan?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",statusBaru:tampilkan?"Ditampilkan":"Tersembunyi"});
+        $("teacherMataPelajaranStatus").textContent=audit.ok?"Perubahan visibilitas berhasil disimpan dan dicatat di riwayat.":"Visibilitas berhasil diubah, tetapi riwayat gagal dicatat: "+(audit.error&&((audit.error.code)||(audit.error.message))||"Kesalahan tidak diketahui");
+      }catch(auditError){console.error("Riwayat perubahan visibilitas gagal dicatat:",auditError);$("teacherMataPelajaranStatus").textContent="Visibilitas berhasil diubah, tetapi riwayat gagal dicatat.";}
+    }catch(error){console.error("Gagal mengubah visibilitas mata pelajaran di Firestore:",error);$("teacherMataPelajaranStatus").textContent="Gagal menyimpan ke Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");}
+    finally{actionButton.disabled=false;}
   });
 
   $("profileDeleteSubjectAction").addEventListener("click",async()=>{
