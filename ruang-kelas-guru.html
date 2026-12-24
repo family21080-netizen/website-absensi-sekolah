@@ -253,7 +253,7 @@ a{color:inherit;text-decoration:none}
   <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
   <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat daftar kelas...</option></select><span class="hint">Pilihan kelas mengikuti penugasan Guru.</span></div>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat daftar kelas...</option></select><label for="subjectSelect">Mata pelajaran</label><select id="subjectSelect" disabled><option value="">Memuat mata pelajaran...</option></select><span class="hint">Konten pembelajaran disimpan pada mata pelajaran yang dipilih.</span></div>
  <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
@@ -312,7 +312,7 @@ const setText=(id,value)=>{
 };
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
-const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
+const state={user:null,profile:null,roles:[],classes:[],classId:"",subjects:[],subjectId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
 async function logTeacherAction(jenisAktivitas,aktivitas,targetNama="",keterangan="",statusBaru="",targetUid=""){
  const c=selectedClass();
  const result=await catatAktivitasGuru(db,state.user,state.profile,{
@@ -369,10 +369,23 @@ function renderSummary(){
  bindQuickActions();
 }
 function bindQuickActions(){document.querySelectorAll("[data-open-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.openTab)));}
+async function loadSubjectsForClass(classId,preferredId=""){
+ const c=state.classes.find(item=>item.id===classId);
+ const ids=Array.isArray(c?.mataPelajaranIds)?c.mataPelajaranIds:(c?.idMataPelajaran?[c.idMataPelajaran]:[]);
+ const snapshots=ids.length?await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
+ state.subjects=snapshots.filter(s=>s?.exists()).map(s=>({id:s.id,...s.data()})).filter(s=>s.statusMataPelajaran==="aktif"&&(manager()||s.guruUid===state.user.uid||s.dibuatOleh===state.user.uid));
+ const select=$("subjectSelect");
+ select.innerHTML=state.subjects.length?state.subjects.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.namaMataPelajaran||"Mata Pelajaran")+'</option>').join(""):'<option value="">Belum ada mata pelajaran aktif</option>';
+ state.subjectId=state.subjects.some(s=>s.id===preferredId)?preferredId:(state.subjects[0]?.id||"");
+ select.value=state.subjectId;select.disabled=!state.subjects.length;
+ const hint=document.querySelector(".class-picker .hint");
+ if(hint)hint.textContent=state.subjects.length?"Konten dan aktivitas mengikuti mata pelajaran yang dipilih.":"Tambahkan atau hubungkan mata pelajaran ke kelas ini terlebih dahulu.";
+}
 async function getClassDocs(name,classId=state.classId){
  if(!classId)throw new Error("Pilih kelas terlebih dahulu.");
+ if(!state.subjectId)return [];
  const snap=await getDocs(query(collection(db,name),where("idKelas","==",classId)));
- return snap.docs.map(d=>({id:d.id,...d.data()}));
+ return snap.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.idMataPelajaran===state.subjectId);
 }
 function recordMenu(kind,id,link=""){
  const actions=[];
@@ -436,7 +449,7 @@ async function loadMaterials(){
   const title=$("materialTitle").value.trim(),link=$("materialLink").value.trim(),thumb=$("materialThumb").value.trim();
   if(!validWebUrl(link)){show("Gunakan tautan HTTPS yang valid.","error");btn.disabled=false;return;}
   if(thumb&&!validWebUrl(thumb)){show("Thumbnail harus berupa tautan HTTPS.","error");btn.disabled=false;return;}
-  try{await addDoc(materiRef,{idKelas:state.classId,judulMateri:title,deskripsi:$("materialDescription").value.trim(),statusMateri:"aktif",namaFile:title,jenisFile:$("materialType").value,mimeType:"",ukuranFile:0,fileMateri:link,driveFileId:"",driveFolderId:"",thumbnailMateri:thumb,diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});await logTeacherAction("materi_dibuat","Membuat materi",title,$("materialDescription").value.trim());show("Materi berhasil disimpan.","success");}
+  try{await addDoc(materiRef,{idKelas:state.classId,idMataPelajaran:state.subjectId,judulMateri:title,deskripsi:$("materialDescription").value.trim(),statusMateri:"aktif",namaFile:title,jenisFile:$("materialType").value,mimeType:"",ukuranFile:0,fileMateri:link,driveFileId:"",driveFolderId:"",thumbnailMateri:thumb,diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});await logTeacherAction("materi_dibuat","Membuat materi",title,$("materialDescription").value.trim());show("Materi berhasil disimpan.","success");}
   catch(err){console.error(err);show("Gagal menyimpan materi: "+(err.code||err.message),"error");}finally{btn.disabled=false;}
  });
 }
@@ -456,7 +469,7 @@ async function loadTasks(){
    if(folderLink&&!validWebUrl(folderLink)){show("Link folder pengumpulan harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}
    if(folderLink&&!judulPengumpulan){show("Isi judul folder pengumpulan terlebih dahulu.","error");btn.disabled=false;return;}
    try{
-    await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas,deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,judulPengumpulan,deskripsiPengumpulan,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
+    await addDoc(collection(db,"tugas"),{idKelas:state.classId,idMataPelajaran:state.subjectId,judulTugas,deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,judulPengumpulan,deskripsiPengumpulan,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
     await logTeacherAction("tugas_dibuat","Menerbitkan tugas",judulTugas,$("taskDescription").value.trim());
     show("Tugas berhasil diterbitkan.","success");
     await loadTasks();
@@ -479,14 +492,14 @@ async function loadSubmissionFolders(){
   if(!folderTitle){show("Nama folder wajib diisi.","error");btn.disabled=false;return;}
   if(!validWebUrl(folderLink)){show("Link folder harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}
   try{
-   await addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,namaKelas:c.namaKelas||"",judulFolder:folderTitle,deskripsiFolder:folderDescription,linkFolder:folderLink,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
+   await addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,idMataPelajaran:state.subjectId,namaKelas:c.namaKelas||"",judulFolder:folderTitle,deskripsiFolder:folderDescription,linkFolder:folderLink,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
    await logTeacherAction("folder_pengumpulan_dibuat","Membuat folder pengumpulan",folderTitle,folderDescription);show("Folder pengumpulan berhasil disimpan.","success");
    await loadSubmissionFolders();
   }catch(err){show("Gagal menyimpan folder: "+(err.code||err.message), "error");btn.disabled=false;}
  });
  try{
   const snap=await getDocs(query(collection(db,"pengumpulanTugas"),where("idKelas","==",state.classId)));
-  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
+  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.idMataPelajaran===state.subjectId).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
   $("submissionFolderList").innerHTML=folders.length?folders.map(x=>'<article class="record-card"><div class="record-head"><div class="record-title">'+safe(x.judulFolder||"Folder Pengumpulan")+'</div>'+recordMenu("pengumpulanTugas",x.id,validWebUrl(x.linkFolder)?x.linkFolder:"")+'</div>'+(x.deskripsiFolder?'<div class="record-description">'+safe(x.deskripsiFolder)+'</div>':"")+'<div class="record-meta"><span><i class="fa-regular fa-calendar"></i> '+dateText(x.dibuatPada)+'</span></div><a class="btn outline" href="'+safe(x.linkFolder)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Pengumpulan</a></article>').join(""):empty("Belum Ada Folder","Buka Google Drive, buat folder, lalu simpan tautannya melalui formulir di atas.","fa-folder-open");
   await bindRecordActions("submissionFolderList","pengumpulanTugas",loadSubmissionFolders);
  }catch(e){$("submissionFolderList").innerHTML=empty("Gagal memuat folder",e.code||e.message,"fa-triangle-exclamation");}
@@ -503,7 +516,7 @@ async function loadSchedule(){
    if(end<=start){show("Jam selesai harus setelah jam mulai.","error");return;}
    const btn=$("scheduleSave");btn.disabled=true;
    try{
-    await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,Hari:$("scheduleDay").value,namaMataPelajaran:$("scheduleSubject").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});
+    await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,idMataPelajaran:state.subjectId,Hari:$("scheduleDay").value,namaMataPelajaran:$("scheduleSubject").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});
     await logTeacherAction("jadwal_dibuat","Membuat jadwal pelajaran",$("scheduleSubject").value.trim(),$("scheduleDay").value+" · "+start+"–"+end);
     show("Jadwal berhasil disimpan.","success");
     await loadSchedule();
@@ -533,7 +546,7 @@ async function loadAnnouncements(){
     if(Number.isNaN(publishDate.getTime())||(expireDate&&Number.isNaN(expireDate.getTime()))){show("Format waktu pengumuman tidak valid.","error");return;}
     if(expireDate&&expireDate<=publishDate){show("Waktu kedaluwarsa harus setelah waktu mulai tayang.","error");return;}
     if(driveLink&&!validWebUrl(driveLink)){show("Link Google Drive harus berupa URL HTTPS yang valid.","error");return;}
-    await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),linkDrivePengumuman:driveLink,statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(publishDate),waktuHapus:expireDate?Timestamp.fromDate(expireDate):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});
+    await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,idMataPelajaran:state.subjectId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),linkDrivePengumuman:driveLink,statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(publishDate),waktuHapus:expireDate?Timestamp.fromDate(expireDate):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});
     await logTeacherAction("pengumuman_dibuat","Membuat pengumuman",title,$("announcementText").value.trim());
     show("Pengumuman berhasil disimpan.","success");
     await loadAnnouncements();
@@ -738,6 +751,8 @@ async function loadClasses(){
  const requestedClass=new URLSearchParams(window.location.search).get("kelas");
  state.classId=state.classes.some(x=>x.id===requestedClass)?requestedClass:state.classes[0].id;
  select.value=state.classId;
+ const subjectSelect=$("subjectSelect");
+ subjectSelect.onchange=async()=>{state.subjectId=subjectSelect.value;await refreshClass(state.classId);};
  select.onchange=async()=>{
   const selectedId=select.value;
   if(!selectedId)return;
@@ -755,7 +770,8 @@ async function refreshClass(classId=state.classId){
  const c=state.classes.find(item=>item.id===classId);
  if(!c)return;
  state.classId=classId;
- setText("classTitle",c.namaKelas||"Ruang Kelas");
+ await loadSubjectsForClass(classId,state.subjectId);
+ setText("classTitle",(c.namaKelas||"Ruang Kelas")+(state.subjects.length?" · "+(state.subjects.find(s=>s.id===state.subjectId)?.namaMataPelajaran||""):""));
  setText("infoClass",c.namaKelas||"—");
  setText("infoTeacher",c.guruPengampuNama||c.namaGuru||state.profile?.namaLengkap||"Belum ditentukan");
  setText("statStudents",Number(c.jumlahTerisi)||0);
