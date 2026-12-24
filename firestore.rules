@@ -559,8 +559,11 @@ service cloud.firestore {
           && request.auth.uid == uid
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
-              'namaLengkap', 'nomorTelepon', 'alamat', 'fotoProfil', 'diperbaruiPada'
+              'namaLengkap', 'nomorTelepon', 'alamat', 'fotoProfil',
+              'tampilkanNomorTelepon', 'tampilkanEmail', 'diperbaruiPada'
             ])
+          && request.resource.data.tampilkanNomorTelepon is bool
+          && request.resource.data.tampilkanEmail is bool
           && request.resource.data.namaLengkap is string
           && request.resource.data.namaLengkap.size() >= 2
           && request.resource.data.namaLengkap.size() <= 100
