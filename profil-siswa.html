@@ -1,0 +1,2203 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eef4ff">
+  <title>Dashboard Siswa | Absensi Sekolah</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <style>
+    :root {
+      --primary:#3977d5;
+      --primary-dark:#2459ad;
+      --sidebar:#17345f;
+      --sidebar-hover:#294b78;
+      --background:#f3f7fd;
+      --surface:#fff;
+      --text:#24344d;
+      --muted:#8290a5;
+      --border:#e8edf5;
+      --shadow:0 8px 28px rgba(32,65,110,.06);
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:var(--background);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    button,a { font:inherit; }
+    button { cursor:pointer; }
+    a { color:inherit; text-decoration:none; }
+
+    .app { display:flex; min-height:100vh; }
+
+    .sidebar {
+      width:255px;
+      background:var(--sidebar);
+      color:white;
+      padding:25px 17px;
+      display:flex;
+      flex-direction:column;
+      flex-shrink:0;
+      transition:transform .25s ease;
+      z-index:30;
+    }
+
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:0 10px 30px;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+      width:43px;
+      height:43px;
+      border-radius:13px;
+      display:grid;
+      place-items:center;
+      background:rgba(255,255,255,.15);
+      font-size:19px;
+    }
+
+    .brand h2 { font-size:15px; font-weight:800; }
+    .brand p { font-size:11px; opacity:.7; margin-top:4px; }
+
+    .nav-label {
+      font-size:10px;
+      letter-spacing:1.2px;
+      color:#9db1ce;
+      font-weight:700;
+      margin:28px 11px 12px;
+    }
+
+    .nav-menu { display:flex; flex-direction:column; gap:6px; }
+
+    .nav-link {
+      display:flex;
+      align-items:center;
+      gap:13px;
+      padding:12px 13px;
+      border-radius:10px;
+      color:#d5e0ef;
+      font-size:13px;
+      transition:.2s;
+    }
+
+    .nav-link i {
+      width:19px;
+      text-align:center;
+      font-size:15px;
+    }
+
+    .nav-link:hover,.nav-link.active {
+      background:var(--sidebar-hover);
+      color:white;
+    }
+
+    .nav-link.active { box-shadow:inset 3px 0 #8bbaff; }
+
+    .nav-link.disabled {
+      opacity:.4;
+      cursor:not-allowed;
+    }
+
+    .sidebar-bottom {
+      margin-top:auto;
+      padding-top:22px;
+      border-top:1px solid rgba(255,255,255,.12);
+    }
+
+    .sidebar-user {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:0 7px 15px;
+      min-width:0;
+    }
+
+    .sidebar-avatar {
+      width:36px;
+      height:36px;
+      flex-shrink:0;
+      border-radius:50%;
+      background:#dceaff;
+      color:var(--primary-dark);
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+      font-weight:800;
+    }
+
+    .sidebar-avatar img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    .sidebar-user-info { min-width:0; }
+
+    .sidebar-user-info strong {
+      display:block;
+      font-size:11px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    .sidebar-user-info span {
+      display:block;
+      color:#a9bdd8;
+      font-size:10px;
+      margin-top:4px;
+    }
+
+    .logout-btn {
+      width:100%;
+      border:0;
+      border-radius:9px;
+      background:rgba(255,255,255,.09);
+      color:#f4dada;
+      padding:11px;
+      text-align:left;
+      font-size:12px;
+      transition:.2s;
+    }
+
+    .logout-btn:hover { background:rgba(217,83,83,.22); }
+    .logout-btn i { margin-right:9px; }
+
+    .main {
+      flex:1;
+      min-width:0;
+      padding:27px 32px 35px;
+    }
+
+    .topbar {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:15px;
+      margin-bottom:30px;
+    }
+
+    .topbar-left {
+      display:flex;
+      align-items:center;
+      gap:13px;
+    }
+
+    .menu-btn {
+      display:none;
+      width:40px;
+      height:40px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:white;
+      color:var(--text);
+    }
+
+    .page-title {
+      font-size:23px;
+      font-weight:800;
+      letter-spacing:-.5px;
+    }
+
+    .page-subtitle {
+      color:var(--muted);
+      font-size:12px;
+      margin-top:6px;
+    }
+
+    .date-chip {
+      background:white;
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:11px 14px;
+      color:#66758c;
+      font-size:11px;
+    }
+
+    .date-chip i {
+      color:var(--primary);
+      margin-right:7px;
+    }
+
+    .welcome {
+      background:linear-gradient(115deg,#3977d5,#6196e5);
+      color:white;
+      padding:26px 28px;
+      border-radius:17px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:15px;
+      box-shadow:0 10px 25px rgba(57,119,213,.16);
+      margin-bottom:20px;
+    }
+
+    .welcome h2 { font-size:20px; margin-bottom:9px; }
+    .welcome p { font-size:12px; line-height:1.7; opacity:.9; }
+    .welcome-icon { font-size:55px; opacity:.2; padding-right:15px; }
+
+    .status-panel {
+      display:flex;
+      align-items:flex-start;
+      gap:13px;
+      padding:16px;
+      border-radius:13px;
+      border:1px solid var(--border);
+      background:white;
+      margin-bottom:24px;
+      box-shadow:var(--shadow);
+    }
+
+    .status-icon {
+      width:38px;
+      height:38px;
+      border-radius:11px;
+      display:grid;
+      place-items:center;
+      flex-shrink:0;
+    }
+
+    .status-panel h3 { font-size:13px; margin-bottom:5px; }
+    .status-panel p { font-size:11px; line-height:1.7; color:#718198; }
+
+    .status-pending { background:#fff5df; color:#c58a28; }
+    .status-rejected { background:#fff0f0; color:#c34c4c; }
+    .status-active { background:#e5f6ef; color:#21966b; }
+    .status-locked { background:#edf2f9; color:#718198; }
+
+    .section-heading {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin:27px 0 15px;
+    }
+
+    .section-heading h3 { font-size:15px; font-weight:800; }
+    .section-heading p {
+      color:var(--muted);
+      font-size:11px;
+      margin-top:5px;
+    }
+
+    .stats-grid {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:15px;
+    }
+
+    .stat-card {
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:19px;
+      box-shadow:var(--shadow);
+      min-width:0;
+    }
+
+    .stat-top {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:18px;
+    }
+
+    .stat-icon {
+      width:39px;
+      height:39px;
+      border-radius:11px;
+      display:grid;
+      place-items:center;
+      font-size:16px;
+    }
+
+    .blue { background:#e8f1ff; color:#3977d5; }
+    .green { background:#e5f6ef; color:#21966b; }
+    .orange { background:#fff3e3; color:#d89432; }
+    .purple { background:#f0eaff; color:#8261c9; }
+
+    .stat-tag { color:var(--muted); font-size:10px; }
+    .stat-card h2 { font-size:21px; margin-bottom:6px; font-weight:800; }
+    .stat-card p { font-size:11px; color:var(--muted); }
+
+    .content-grid {
+      display:grid;
+      grid-template-columns:1.35fr 1fr;
+      gap:16px;
+      margin-top:22px;
+    }
+
+    .panel {
+      background:white;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:20px;
+      box-shadow:var(--shadow);
+      min-width:0;
+    }
+
+    .panel-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:18px;
+    }
+
+    .panel-header h3 { font-size:13px; font-weight:800; }
+    .panel-header span { font-size:10px; color:var(--muted); }
+
+    .info-list { display:flex; flex-direction:column; gap:14px; }
+
+    .info-row {
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom:1px solid #f0f3f8;
+      padding-bottom:12px;
+      font-size:11px;
+    }
+
+    .info-row:last-child {
+      border-bottom:0;
+      padding-bottom:0;
+    }
+
+    .info-row span { color:var(--muted); }
+    .info-row strong {
+      text-align:right;
+      overflow-wrap:anywhere;
+    }
+
+    .quick-links {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      align-items:start;
+      gap:10px;
+    }
+
+    /* Kartu navigasi mengikuti tinggi kontennya masing-masing. */
+    .quick-links > .quick-link,
+    .quick-links > #roomQuickCard {
+      align-self:start;
+      height:auto;
+      min-height:0;
+    }
+
+    .quick-group-title {
+      grid-column:1 / -1;
+      margin:10px 2px 0;
+      color:#8190a5;
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:1px;
+    }
+
+    .jurusan-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .jurusan-activity-section{margin-top:2px}
+    .jurusan-activity-card{position:relative;display:flex;align-items:center;gap:11px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--text);text-decoration:none;transition:.2s}
+    .jurusan-activity-card:hover{border-color:#b7d1f5;background:#f8fbff;transform:translateY(-1px)}
+    .jurusan-activity-card.disabled{opacity:.55;pointer-events:none;cursor:default}
+    .jurusan-activity-card .jurusan-summary-copy strong{font-size:12px}
+    .jurusan-activity-card .jurusan-summary-copy small{font-size:10px}
+    .jurusan-activity-card .jurusan-new-dot{margin-left:auto}
+    .jurusan-summary-card{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--text);background:#fff}
+    .jurusan-summary-card:hover{border-color:#b7d1f5;background:#f8fbff}
+    .jurusan-summary-icon{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#edf4ff;color:var(--primary);display:grid;place-items:center}
+    .jurusan-summary-copy{display:grid;gap:4px;min-width:0}
+    .jurusan-summary-copy strong{font-size:11px}
+    .jurusan-summary-copy small{font-size:10px;color:var(--muted);line-height:1.4}
+    .jurusan-new-dot,.jurusan-nav-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#20b66b;box-shadow:0 0 0 3px #20b66b20}
+    .jurusan-new-dot{margin-left:auto}
+    .jurusan-nav-dot{margin-left:auto}
+    .jurusan-nav-dot.hidden,.jurusan-new-dot.hidden{display:none}
+    .quick-link {
+      border:1px solid var(--border);
+      border-radius:11px;
+      padding:14px 12px;
+      transition:.2s;
+      display:block;
+    }
+
+    .quick-link:hover {
+      border-color:#b7d1f5;
+      background:#f8fbff;
+      transform:translateY(-2px);
+    }
+    .quick-link-main {display:block;color:inherit;text-decoration:none}
+    .quick-link-main.disabled {opacity:1;cursor:default;pointer-events:none}
+    .room-preview-toggle {display:block;width:100%;padding:0;border:0;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+    .class-picker-toggle {display:block;width:100%;padding:0;border:0;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+    .class-picker-toggle strong {display:block;font-size:11px;margin:0 0 5px}
+    .class-picker-toggle span {display:block;color:var(--muted);font-size:9px;line-height:1.45;padding-right:18px}
+    .class-picker-toggle > i:first-child {display:block;color:var(--primary);font-size:17px;margin-bottom:11px}
+    #classPickerCard {position:relative}
+    #classPickerCard.panel-open {border-color:var(--primary);background:#f8fbff}
+    #classPickerCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
+    .room-preview-toggle strong {display:block;font-size:11px;margin:0 0 5px}
+    .room-preview-toggle span {display:block;color:var(--muted);font-size:9px;line-height:1.45;padding-right:18px}
+    .room-preview-toggle > i:first-child {display:block;color:var(--primary);font-size:17px;margin-bottom:11px}
+    .room-toggle-chevron {position:absolute;right:14px;bottom:17px;color:var(--muted);font-size:11px;transition:transform .2s}
+    #roomQuickCard {position:relative}
+    #roomQuickCard.panel-open {border-color:var(--primary);background:#f8fbff}
+    #roomQuickCard.panel-open .room-toggle-chevron {transform:rotate(180deg)}
+    .room-preview-panel {position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,29,48,.48);box-sizing:border-box}
+    .room-preview-dialog {width:min(100%,420px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 18px 55px rgba(8,25,45,.24);box-sizing:border-box}
+    .room-preview-dialog label {display:block;font-size:11px;font-weight:700;color:var(--text);margin:14px 0 7px}
+    .room-preview-dialog select {display:block;width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:12px;box-sizing:border-box}
+    .room-preview-dialog > button {display:block;width:100%;margin-top:11px;border:0;border-radius:9px;background:var(--primary);color:#fff;padding:12px;font-size:11px;font-weight:700}
+    .room-preview-dialog > button:disabled {opacity:.45;cursor:not-allowed}
+    .room-preview-dialog small {display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:9px}
+    .room-preview-panel.hidden,.room-preview-toggle.hidden,.class-picker-toggle.hidden {display:none!important}
+    @media (max-width:480px) {.room-preview-panel {padding:14px}.room-preview-dialog {max-height:calc(100dvh - 28px)}}
+    .room-preview-panel-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+    .room-preview-panel-head strong {font-size:12px;color:var(--text)}
+    .room-preview-panel-head button {width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted)}
+    .room-preview-panel label {display:block;font-size:10px;font-weight:700;color:var(--text);margin-bottom:7px}
+    .room-preview-panel select {width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:11px}
+    .room-preview-panel > button {width:100%;margin-top:9px;border:0;border-radius:9px;background:var(--primary);color:#fff;padding:11px;font-size:11px;font-weight:700}
+    .room-preview-panel > button:disabled {opacity:.45;cursor:not-allowed}
+    .room-preview-panel small {display:block;color:var(--muted);font-size:9px;line-height:1.5;margin-top:8px}
+    .room-preview-panel.hidden,.room-preview-toggle.hidden,.class-picker-toggle.hidden {display:none!important}
+
+    .quick-link i {
+      color:var(--primary);
+      font-size:17px;
+      margin-bottom:11px;
+    }
+
+    .quick-link strong {
+      display:block;
+      font-size:11px;
+      margin-bottom:5px;
+    }
+
+    .quick-link span {
+      display:block;
+      color:var(--muted);
+      font-size:9px;
+      line-height:1.5;
+    }
+
+    .quick-link.disabled {
+      opacity:.45;
+      cursor:not-allowed;
+      background:#f7f9fc;
+    }
+
+    .notice {
+      margin-top:17px;
+      padding:14px;
+      border-radius:11px;
+      background:#f0f6ff;
+      border:1px solid #e1edff;
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+    }
+
+    .notice i { color:var(--primary); margin-top:2px; }
+    .notice p { color:#63758e; font-size:10px; line-height:1.7; }
+
+    .footer {
+      text-align:center;
+      padding:28px 10px 0;
+      color:#98a5b7;
+      font-size:10px;
+    }
+
+    .screen-message {
+      position:fixed;
+      inset:0;
+      background:var(--background);
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      z-index:100;
+      padding:25px;
+      text-align:center;
+    }
+
+    .screen-message i {
+      font-size:30px;
+      color:var(--primary);
+      margin-bottom:17px;
+    }
+
+    .screen-message h2 { font-size:17px; margin-bottom:8px; }
+
+    .screen-message p {
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.7;
+      max-width:360px;
+    }
+
+    .screen-message button {
+      border:0;
+      border-radius:9px;
+      background:var(--primary);
+      color:white;
+      padding:11px 18px;
+      margin-top:18px;
+    }
+
+    .screen-message a {
+      display:inline-block;
+      margin-top:15px;
+      color:var(--primary);
+      font-size:12px;
+    }
+
+    .hidden { display:none !important; }
+    .overlay { display:none; }
+
+    @media(max-width:1100px) {
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
+    @media(max-width:800px) {
+      .sidebar {
+        position:fixed;
+        inset:0 auto 0 0;
+        height:100vh;
+        transform:translateX(-100%);
+      }
+
+      .sidebar.open { transform:translateX(0); }
+
+      .overlay.show {
+        display:block;
+        position:fixed;
+        inset:0;
+        background:rgba(15,31,53,.42);
+        z-index:20;
+      }
+
+      .menu-btn { display:block; }
+      .main { padding:22px 20px 30px; }
+      .content-grid { grid-template-columns:1fr; }
+    }
+
+    @media(max-width:520px) {
+      .main { padding:17px 14px 25px; }
+      .page-title { font-size:19px; }
+      .page-subtitle { font-size:10px; }
+      .date-chip { display:none; }
+      .welcome { padding:21px; }
+      .welcome h2 { font-size:17px; }
+      .welcome p { font-size:10px; }
+      .welcome-icon { font-size:39px; padding:0; }
+      .stats-grid { gap:10px; }
+      .stat-card { padding:14px; }
+      .stat-card h2 { font-size:19px; }
+      .stat-card p { font-size:10px; }
+      .stat-icon { width:34px; height:34px; }
+      .quick-links { gap:8px; }
+      .jurusan-summary-grid{grid-template-columns:1fr}
+    }
+  
+/* FIX NAVIGASI: scroll mandiri dan overlay langsung hilang */
+@media (min-width: 851px) {
+  .app { align-items: flex-start; }
+  .sidebar { position: sticky !important; top: 0 !important; height: 100vh !important; max-height: 100vh !important; overflow-y: auto !important; overscroll-behavior: contain; align-self: flex-start; }
+}
+@media (max-width: 850px) {
+  .sidebar { position: fixed !important; inset: 0 auto 0 0 !important; height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; z-index: 1200 !important; }
+  .sidebar.open { transform: translateX(0) !important; }
+  .overlay { position: fixed !important; inset: 0 !important; z-index: 1100 !important; display: none !important; pointer-events: none !important; visibility: hidden !important; }
+  .overlay.show { display: block !important; pointer-events: auto !important; visibility: visible !important; }
+}
+
+
+    .manager-tabbar {grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:#edf3fc;border-radius:11px}
+    .manager-tabbar.hidden {display:none!important}
+    .manager-tab {border:1px solid transparent;border-radius:8px;background:transparent;color:#64748b;padding:11px 8px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+    .manager-tab.active {background:#fff;border-color:#dce7f7;color:var(--primary);box-shadow:0 2px 8px rgba(32,65,110,.06)}
+    #studentQuickAccess.manager-tabs > #classPickerCard,
+    #studentQuickAccess.manager-tabs > #roomQuickCard {grid-column:1 / -1}
+    #studentQuickAccess.manager-tabs > #roomQuickCard.manager-panel-hidden,
+    #studentQuickAccess.manager-tabs > #classPickerCard.manager-panel-hidden {display:none!important}
+    #classPickerCard select:focus {outline:2px solid rgba(57,119,213,.18);border-color:var(--primary)}
+    #classPickerCard button:disabled {cursor:not-allowed}
+    /* Daftar mata pelajaran siswa: kartu responsif, bukan kontrol multi-select. */
+    .student-subject-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+    .student-subject-item{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#fff;min-width:0}
+    .student-subject-item .subject-number{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#eaf1fb;color:#285b9e;display:grid;place-items:center;font-size:12px;font-weight:800}
+    .student-subject-item strong{display:block;font-size:12px;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
+    .student-subject-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}
+    .student-subject-empty{grid-column:1/-1;padding:14px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6;background:#f8faff}\n    #profilePanel{display:block!important}
+    .welcome,.status-panel,.section-heading,.stats-grid,#jurusanPanel,.content-grid,.notice{display:none!important}
+    .page-title{font-size:22px}
+    @media(max-width:640px){#profilePanel{padding:16px!important}.student-profile-edit-form{grid-template-columns:1fr}}
+
+    .student-subject-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+    .student-subject-item{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#fff;min-width:0}
+    .student-subject-item .subject-number{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#eaf1fb;color:#285b9e;display:grid;place-items:center;font-size:12px;font-weight:800}
+    .student-subject-item strong{display:block;font-size:12px;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
+    .student-subject-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}
+    .student-subject-empty{grid-column:1/-1;padding:14px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6;background:#f8faff}
+    #profilePanel{display:none!important}
+    /* Pastikan menu Akses Cepat siswa tetap tampil saat mode tab pengelola aktif. */
+    #studentQuickAccess > a.quick-link {
+      display:block !important;
+      visibility:visible !important;
+      opacity:1 !important;
+    }
+    .student-profile-edit{border-top:1px solid var(--border);margin-top:18px;padding-top:17px;display:block;width:100%;min-width:0}
+    .student-profile-edit-form{display:grid!important;grid-template-columns:minmax(0,1fr);gap:13px;width:100%;min-width:0;margin-top:12px}
+    .student-profile-edit-form label{display:grid;gap:7px;min-width:0;font-size:11px;font-weight:700;color:var(--text)}
+    .student-profile-edit-form input,.student-profile-edit-form textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:12px;box-sizing:border-box}
+    .student-profile-edit-form textarea{min-height:92px;resize:vertical}
+    .student-profile-edit-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .student-profile-edit{display:block!important;grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+    .student-profile-edit>.panel-header{display:block!important;width:100%!important;margin-bottom:14px}
+    .student-profile-edit>.panel-header h3,.student-profile-edit>.panel-header span{display:block!important;width:100%!important}
+    .student-profile-edit-form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important}
+    .student-profile-edit-form>label,.student-profile-edit-actions{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+    .student-profile-edit-form input,.student-profile-edit-form textarea{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+  </style>
+  <link rel="stylesheet" href="./profil-ui.css?v=20261222-1">
+  <link rel="stylesheet" href="./sidebar-theme.css">
+</head>
+
+<body>
+
+  <div id="loadingScreen" class="screen-message">
+    <i class="fa-solid fa-circle-notch fa-spin"></i>
+    <h2>Memuat Dashboard</h2>
+    <p>Memeriksa akun, pendaftaran, dan hak akses...</p>
+  </div>
+
+  <div id="errorScreen" class="screen-message hidden">
+    <i class="fa-solid fa-lock"></i>
+    <h2 id="errorTitle">Akses Ditolak</h2>
+    <p id="errorMessage"></p>
+    <button id="errorLogoutBtn">Keluar dari Akun</button>
+    <a href="./daftar-siswa.html" id="registrationLink">Buka Pendaftaran Siswa</a>
+  </div>
+
+  <div id="app" class="app hidden">
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-school"></i>
+        </div>
+        <div>
+          <h2>Absensi Sekolah</h2>
+          <p>Sistem Informasi Sekolah</p>
+        </div>
+      </div>
+
+      <div class="nav-label">MENU SISWA</div>
+
+      <nav class="nav-menu">
+
+        <a href="./ruang-kelas.html" class="nav-link disabled" data-room-link>
+          <i class="fa-solid fa-door-open"></i>
+          <span>Ruang Kelas</span>
+        </a>
+
+        <a href="#jurusanPanel" class="nav-link" id="jurusanNavLink">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Mata Pelajaran</span>
+          <span class="jurusan-nav-dot hidden" id="jurusanNavDot" aria-label="Ada informasi baru"></span>
+        </a>
+
+        <a href="./absensi-saya.html" class="nav-link">
+          <i class="fa-solid fa-calendar-check"></i>
+          <span>Absensi Saya</span>
+        </a>
+
+        <a href="./jadwal-pelajaran.html" class="nav-link">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>Jadwal Pelajaran</span>
+        </a>
+
+        <a href="./materi-pelajaran.html" class="nav-link">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Materi Pelajaran</span>
+        </a>
+
+        <a href="./tugas-saya.html" class="nav-link">
+          <i class="fa-solid fa-file-pen"></i>
+          <span>Tugas Saya</span>
+        </a>
+
+        <a href="./pengumpulan-tugas.html" class="nav-link">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>Pengumpulan Tugas</span>
+        </a>
+
+        <a href="./pengumuman-siswa.html" class="nav-link">
+          <i class="fa-solid fa-bullhorn"></i>
+          <span>Pengumuman Kelas</span>
+        </a>
+
+        <a href="./anggota-kelas.html" class="nav-link">
+          <i class="fa-solid fa-users"></i>
+          <span>Anggota Kelas</span>
+        </a>
+
+        <a href="./riwayat-kehadiran.html" class="nav-link">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>Riwayat Kehadiran</span>
+        </a>
+
+        <a href="./tukar-peran.html" class="nav-link">
+          <i class="fa-solid fa-repeat"></i>
+          <span>Tukar Peran</span>
+        </a>
+
+      </nav>
+
+      <div class="nav-label">AKUN</div>
+
+      <nav class="nav-menu">
+        <a href="./profil-siswa.html" class="nav-link active" id="profileMenuLink">
+          <i class="fa-solid fa-user"></i>
+          <span>Profil Saya</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <div class="sidebar-user">
+          <div class="sidebar-avatar" id="sidebarAvatar">
+            <i class="fa-solid fa-user"></i>
+          </div>
+
+          <div class="sidebar-user-info">
+            <strong id="sidebarName">Memuat...</strong>
+            <span id="sidebarRole">Siswa</span>
+          </div>
+        </div>
+
+        <button class="logout-btn" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          Keluar dari Akun
+        </button>
+
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <main class="main">
+
+      <header class="topbar">
+        <div class="topbar-left">
+
+          <button class="menu-btn" id="menuBtn" aria-label="Buka menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <div>
+            <h1 class="page-title">Profil Saya</h1>
+            <p class="page-subtitle">Informasi dan pengaturan profil akun siswa</p>
+          </div>
+
+        </div>
+
+        <div class="date-chip">
+          <i class="fa-regular fa-calendar"></i>
+          <span id="currentDate">Memuat tanggal...</span>
+        </div>
+      </header>
+
+      <section class="welcome">
+        <div>
+          <h2>Selamat datang, <span id="welcomeName">Siswa</span></h2>
+          <p>
+            Pantau informasi sekolah, data kelas, dan aktivitas
+            pembelajaran melalui dashboard ini.
+          </p>
+        </div>
+
+        <div class="welcome-icon">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+      </section>
+
+      <section class="panel" id="profilePanel" style="margin-bottom:22px">
+        <div class="panel-header">
+          <h3>Profil Saya</h3>
+          <span>Foto profil Google</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <div id="profileLargeAvatar" style="width:76px;height:76px;flex:0 0 76px;border-radius:50%;overflow:hidden;background:#e8f1ff;color:#3977d5;display:grid;place-items:center;font-size:27px"><i class="fa-solid fa-user"></i></div>
+          <div style="min-width:0;flex:1">
+            <strong id="profileDisplayName" style="display:block;font-size:13px">Profil Google</strong>
+            <p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px">Foto diambil dari akun Google yang sedang digunakan untuk login. Website tidak menyimpan atau mengunggah foto.</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:17px">
+          <a class="btn" id="googlePhotoSettings" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#3977d5;color:#fff;padding:11px 14px;border-radius:9px;font-size:11px;font-weight:700;text-decoration:none"><i class="fa-brands fa-google"></i> Ubah Foto di Google</a>
+          <button type="button" id="refreshGooglePhoto" style="border:0;border-radius:9px;background:#eaf1fb;color:#17345f;padding:11px 14px;font-size:11px;font-weight:700"><i class="fa-solid fa-rotate"></i> Perbarui Foto di Website</button>
+        </div>
+        <p id="photoRefreshStatus" style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Setelah mengganti foto di Google, kembali ke sini dan perbarui foto.</p>
+
+        <div class="student-profile-edit">
+          <div class="panel-header"><h3>Ubah Informasi Profil</h3><span>Data pribadi</span></div>
+          <form id="studentProfileForm" class="student-profile-edit-form">
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap
+              <input id="editProfileName" type="text" maxlength="100" autocomplete="name" required style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text)">
+            </label>
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon
+              <input id="editProfilePhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Contoh: 08xxxxxxxxxx" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text)">
+            </label>
+            <label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat
+              <textarea id="editProfileAddress" maxlength="250" rows="3" autocomplete="street-address" placeholder="Alamat tempat tinggal (opsional)" style="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;color:var(--text);resize:vertical"></textarea>
+            </label>
+            <div class="student-profile-edit-actions">
+              <button type="submit" id="saveStudentProfile" class="btn" style="border:0;cursor:pointer;display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
+              <span id="studentProfileMessage" role="status" style="font-size:10px;color:var(--muted)"></span>
+            </div>
+          </form>
+          <p style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px">Email, peran, kelas, nomor absen, dan status akun dikelola sistem sehingga tidak dapat diubah dari formulir ini.</p>
+        </div>
+      </section>
+
+      <section class="status-panel">
+        <div class="status-icon status-locked" id="statusIcon">
+          <i class="fa-solid fa-circle-info"></i>
+        </div>
+
+        <div>
+          <h3 id="statusTitle">Memeriksa status akun</h3>
+          <p id="statusDescription">
+            Sistem sedang memeriksa pendaftaran dan keanggotaan kelas.
+          </p>
+        </div>
+      </section>
+
+      <div class="section-heading">
+        <div>
+          <h3>Ringkasan Akademik</h3>
+          <p>Informasi kegiatan belajar siswa</p>
+        </div>
+      </div>
+
+      <section class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon blue">
+              <i class="fa-solid fa-id-card"></i>
+            </div>
+            <span class="stat-tag">Status Akun</span>
+          </div>
+          <h2 id="statAccount">—</h2>
+          <p>Status akun siswa</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon green">
+              <i class="fa-solid fa-door-open"></i>
+            </div>
+            <span class="stat-tag">Kelas</span>
+          </div>
+          <h2 id="statClass">—</h2>
+          <p>Kelas terdaftar</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon orange">
+              <i class="fa-solid fa-hashtag"></i>
+            </div>
+            <span class="stat-tag">Nomor Absen</span>
+          </div>
+          <h2 id="statNumber">—</h2>
+          <p>Nomor absen siswa</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon purple">
+              <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <span class="stat-tag">Kehadiran</span>
+          </div>
+          <h2 id="statAttendance">Memuat...</h2>
+          <p id="statAttendanceNote"><a href="./absensi-saya.html">Lihat catatan kehadiran</a></p>
+        </div>
+
+      </section>
+
+      <section class="panel" id="jurusanPanel" style="margin-bottom:20px">
+        <div class="panel-header">
+          <h3>Mata Pelajaran</h3>
+          <span id="jurusanPanelStatus">Memuat mata pelajaran...</span>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:13px">
+          <div>
+            <div id="studentSubjectList" class="student-subject-list" aria-live="polite"><div class="student-subject-empty">Memuat daftar mata pelajaran...</div></div>
+            <p id="studentJurusanDescription" style="font-size:10px;color:var(--muted);line-height:1.6;margin:8px 0 0">Informasi mata pelajaran mengikuti kelas resmi pada profil dan tidak mengubah kelas atau nomor absen.</p>
+          </div>
+          <section class="jurusan-activity-section" aria-labelledby="jurusanActivityHeading">
+            <div class="section-heading" style="margin:4px 0 11px">
+              <div>
+                <h3 id="jurusanActivityHeading">Aktivitas Akademik</h3>
+                <p>Aktivitas terbaru dari kelas dan mata pelajarannya.</p>
+              </div>
+            </div>
+            <a href="./ruang-kelas.html" class="jurusan-activity-card" id="jurusanActivityCard" aria-label="Buka aktivitas pembelajaran kelas">
+              <span class="jurusan-summary-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span class="jurusan-summary-copy">
+                <strong id="jurusanActivityName">Aktivitas pembelajaran kelas</strong>
+                <small id="jurusanActivityDescription">Memeriksa aktivitas terbaru.</small>
+              </span>
+              <span class="jurusan-new-dot hidden" id="jurusanActivityDot" aria-label="Ada aktivitas baru"></span>
+            </a>
+          </section>
+        </div>
+      </section>
+
+      <section class="content-grid">
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Informasi Akun Siswa</h3>
+            <span>Data Profil</span>
+          </div>
+
+          <div class="info-list">
+
+            <div class="info-row">
+              <span>Nama Lengkap</span>
+              <strong id="infoName">—</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Email</span>
+              <strong id="infoEmail">—</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Kelas</span>
+              <strong id="infoClass">Belum tersedia</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Nomor Absen</span>
+              <strong id="infoNumber">Belum tersedia</strong>
+            </div>
+
+            <div class="info-row">
+              <span>Status Keanggotaan</span>
+              <strong id="infoMembership">Belum diperiksa</strong>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Akses Cepat</h3>
+            <span>Navigasi</span>
+          </div>
+
+          <div class="quick-links" id="studentQuickAccess">
+
+            <div class="manager-tabbar hidden" id="managerClassTabs" role="tablist" aria-label="Navigasi kelas">
+              <button type="button" class="manager-tab active" id="managerPickTab" role="tab" aria-selected="true" aria-controls="classPickerCard" data-manager-tab="pick"><i class="fa-solid fa-list-check"></i> Pilih Kelas</button>
+              <button type="button" class="manager-tab" id="managerRoomTab" role="tab" aria-selected="false" aria-controls="roomQuickCard" data-manager-tab="room"><i class="fa-solid fa-door-open"></i> Ruang Kelas</button>
+            </div>
+
+            <div class="quick-link hidden" id="classPickerCard" data-manager-panel="pick" style="grid-column:1 / -1">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+                <i class="fa-solid fa-list-check" style="font-size:18px;color:var(--primary);margin:0"></i>
+                <div>
+                  <strong style="font-size:12px;margin:0 0 4px">Tab Pilih Kelas</strong>
+                  <span style="font-size:10px;color:var(--muted)">Pilih kelas yang akan digunakan pada Dashboard Siswa.</span>
+                </div>
+              </div>
+              <label for="roomPreviewClassSelect" style="display:block;font-size:10px;font-weight:700;margin:12px 0 7px">Daftar kelas</label>
+              <select id="roomPreviewClassSelect" style="display:block;width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:11px">
+                <option value="">Memuat daftar kelas...</option>
+              </select>
+              <button type="button" id="roomPreviewOpen" disabled style="display:block;width:100%;margin-top:10px;border:0;border-radius:9px;background:var(--primary);color:#fff;padding:11px;font-size:11px;font-weight:700;opacity:.5">Pilih</button>
+              <small id="roomPreviewMessage" role="status" style="display:block;margin-top:8px;color:var(--muted);font-size:9px;line-height:1.5">Pilih kelas, lalu tekan tombol Pilih untuk menerapkannya ke Dashboard Siswa.</small>
+            </div>
+
+            <div class="quick-link" id="roomQuickCard" data-manager-panel="room">
+              <a href="#" class="quick-link-main disabled" id="roomQuickLink" aria-disabled="true">
+                <i class="fa-solid fa-door-open"></i>
+                <strong>Ruang Kelas</strong>
+                <span id="roomQuickDescription">Menunggu pemeriksaan akun dan kelas</span>
+              </a>
+            </div>
+
+            
+
+            
+
+            <a href="./absensi-saya.html" class="quick-link">
+              <i class="fa-solid fa-calendar-check"></i>
+              <strong>Absensi</strong>
+              <span>Lihat catatan kehadiran</span>
+            </a>
+
+            <a href="./jadwal-pelajaran.html" class="quick-link">
+              <i class="fa-solid fa-calendar-days"></i>
+              <strong>Jadwal</strong>
+              <span>Lihat jadwal pelajaran</span>
+            </a>
+
+            <a href="./materi-pelajaran.html" class="quick-link">
+              <i class="fa-solid fa-book-open"></i>
+              <strong>Materi</strong>
+              <span>Akses materi pelajaran</span>
+            </a>
+
+            <a href="./tugas-saya.html" class="quick-link">
+              <i class="fa-solid fa-file-pen"></i>
+              <strong>Tugas</strong>
+              <span>Lihat tugas sekolah</span>
+            </a>
+
+            <a href="./pengumpulan-tugas.html" class="quick-link">
+              <i class="fa-solid fa-folder-open"></i>
+              <strong>Pengumpulan Tugas</strong>
+              <span>Buka folder pengumpulan kelas</span>
+            </a>
+
+            <a href="./pengumuman-siswa.html" class="quick-link">
+              <i class="fa-solid fa-bullhorn"></i>
+              <strong>Pengumuman Kelas</strong>
+              <span>Lihat informasi dari Guru</span>
+            </a>
+
+            <a href="./anggota-kelas.html" class="quick-link">
+              <i class="fa-solid fa-users"></i>
+              <strong>Anggota Kelas</strong>
+              <span>Lihat anggota kelas</span>
+            </a>
+
+            <a href="#jurusanPanel" class="quick-link" id="jurusanQuickLink">
+              <i class="fa-solid fa-layer-group"></i>
+              <strong>Mata Pelajaran</strong>
+              <span>Ringkasan pengumuman, materi, dan tugas kelas</span>
+              <span class="jurusan-new-dot hidden" id="jurusanQuickDot" aria-label="Ada informasi baru"></span>
+            </a>
+
+            <a href="./riwayat-kehadiran.html" class="quick-link">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <strong>Riwayat Kehadiran</strong>
+              <span>Lihat catatan kehadiran sebelumnya</span>
+            </a>
+
+          </div>
+
+
+        </div>
+
+      </section>
+
+      <div class="notice">
+        <i class="fa-solid fa-circle-info"></i>
+        <p>
+          Menu absensi, jadwal, materi, tugas, pengumpulan tugas, dan anggota
+          kelas terhubung ke data kelas yang sesuai. Data hanya dapat dibuka
+          setelah akun dan keanggotaan kelas siswa dinyatakan aktif.
+        </p>
+      </div>
+
+      <footer class="footer">
+        Sistem Absensi Sekolah &copy; 2026
+      </footer>
+
+    </main>
+  </div>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase.js";
+    import { getProfilSesi } from "./js/session-akun.js";
+    import { logout } from "./js/auth.js";
+
+    import {
+      onAuthStateChanged,
+      reauthenticateWithPopup,
+      GoogleAuthProvider,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+
+    import {
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      query,
+      where,
+      updateDoc,
+      writeBatch,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+    const loadingScreen = document.getElementById("loadingScreen");
+    const errorScreen = document.getElementById("errorScreen");
+    const app = document.getElementById("app");
+
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+
+    let sedangKeluar = false;
+    let statusPemeriksaanSelesai = false;
+    let penggunaAktif = null;
+    let profilAktif = null;
+
+    function tampilkanError(judul, pesan, tampilkanDaftar = false) {
+      loadingScreen.classList.add("hidden");
+      app.classList.add("hidden");
+
+      document.getElementById("errorTitle").textContent = judul;
+      document.getElementById("errorMessage").textContent = pesan;
+
+      document.getElementById("registrationLink").style.display =
+        tampilkanDaftar ? "inline-block" : "none";
+
+      errorScreen.classList.remove("hidden");
+    }
+
+    function tampilkanDashboard() {
+      loadingScreen.classList.add("hidden");
+      errorScreen.classList.add("hidden");
+      app.classList.remove("hidden");
+    }
+
+    function aturStatus(judul, pesan, jenis = "locked") {
+      const icon = document.getElementById("statusIcon");
+
+      icon.className = "status-icon status-" + jenis;
+
+      const ikon = {
+        pending: "fa-hourglass-half",
+        rejected: "fa-circle-xmark",
+        active: "fa-circle-check",
+        locked: "fa-lock"
+      };
+
+      icon.innerHTML =
+        '<i class="fa-solid ' + (ikon[jenis] || ikon.locked) + '"></i>';
+
+      document.getElementById("statusTitle").textContent = judul;
+      document.getElementById("statusDescription").textContent = pesan;
+    }
+
+    function aturAksesRuangKelas(bolehMasuk, pesan = "") {
+      document.querySelectorAll("[data-room-link]").forEach(link => {
+        if (bolehMasuk) {
+          link.classList.remove("disabled");
+          link.removeAttribute("aria-disabled");
+          const tabTujuan = link.dataset.roomTab;
+          link.href = tabTujuan ? "./ruang-kelas.html?tab=" + encodeURIComponent(tabTujuan) : "./ruang-kelas.html";
+        } else {
+          link.classList.add("disabled");
+          link.setAttribute("aria-disabled", "true");
+          link.href = "#";
+        }
+      });
+      const quickLink = document.getElementById("roomQuickLink");
+      if (quickLink) {
+        quickLink.classList.toggle("disabled", !bolehMasuk);
+        quickLink.setAttribute("aria-disabled", bolehMasuk ? "false" : "true");
+        quickLink.href = bolehMasuk ? "./ruang-kelas.html" : "#";
+      }
+      const description = document.getElementById("roomQuickDescription");
+      if (description) description.textContent = bolehMasuk ? "Masuk ke kelas pembelajaran" : (pesan || "Keanggotaan kelas belum aktif");
+    }
+
+    async function tampilkanPemilihKelasPengelola() {
+      const select = document.getElementById("roomPreviewClassSelect");
+      const pilihButton = document.getElementById("roomPreviewOpen");
+      const message = document.getElementById("roomPreviewMessage");
+      const card = document.getElementById("classPickerCard");
+      const quickLink = document.getElementById("roomQuickLink");
+      const roomCard = document.getElementById("roomQuickCard");
+      const roomDescription = document.getElementById("roomQuickDescription");
+      const tabs = document.getElementById("managerClassTabs");
+      const access = document.getElementById("studentQuickAccess");
+      if (!select || !pilihButton || !message || !card || !roomCard || !tabs || !access) return;
+
+      access.classList.add("manager-tabs");
+      tabs.classList.remove("hidden");
+      card.classList.remove("hidden");
+      roomCard.classList.add("manager-panel-hidden");
+
+      const pickTab = document.getElementById("managerPickTab");
+      const roomTab = document.getElementById("managerRoomTab");
+      if (!pickTab || !roomTab) {
+        message.textContent = "Navigasi tab kelas belum lengkap. Muat ulang halaman.";
+        return;
+      }
+      const aktifkanTab = nama => {
+        const pilihAktif = nama === "pick";
+        card.classList.toggle("manager-panel-hidden",!pilihAktif);
+        roomCard.classList.toggle("manager-panel-hidden",pilihAktif);
+        pickTab.classList.toggle("active",pilihAktif);
+        roomTab.classList.toggle("active",!pilihAktif);
+        pickTab.setAttribute("aria-selected",String(pilihAktif));
+        roomTab.setAttribute("aria-selected",String(!pilihAktif));
+      };
+      pickTab.onclick = () => aktifkanTab("pick");
+      roomTab.onclick = () => aktifkanTab("room");
+
+      if (quickLink) {
+        quickLink.classList.add("disabled");
+        quickLink.setAttribute("aria-disabled","true");
+        quickLink.href = "#";
+      }
+      document.querySelectorAll("[data-room-link]").forEach(link => {
+        link.classList.add("disabled");
+        link.setAttribute("aria-disabled","true");
+        link.href = "#";
+      });
+      if (roomDescription) roomDescription.textContent = "Pilih kelas terlebih dahulu melalui tab Pilih Kelas.";
+
+      let daftarKelas = [];
+      const terapkanKelasKeDashboard = idKelas => {
+        const kelas = daftarKelas.find(item => item.id === idKelas);
+        if (!kelas) return false;
+        const namaKelas = kelas.namaKelas || "Kelas tanpa nama";
+        muatRingkasanJurusan(idKelas,kelas);
+        document.getElementById("infoClass").textContent = namaKelas;
+        document.getElementById("statClass").textContent = namaKelas;
+        document.getElementById("infoNumber").textContent = "—";
+        document.getElementById("statNumber").textContent = "—";
+        document.getElementById("infoMembership").textContent = "Kelas pilihan · Mode tampilan";
+        const tujuan = new URL("./ruang-kelas.html",window.location.href);
+        tujuan.searchParams.set("mode","super_admin");
+        tujuan.searchParams.set("role","siswa");
+        tujuan.searchParams.set("class",idKelas);
+        if (quickLink) {
+          quickLink.classList.remove("disabled");
+          quickLink.setAttribute("aria-disabled","false");
+          quickLink.href = tujuan.href;
+        }
+        document.querySelectorAll("[data-room-link]").forEach(link => {
+          link.classList.remove("disabled");
+          link.setAttribute("aria-disabled","false");
+          link.href = tujuan.href;
+        });
+        if (roomDescription) roomDescription.textContent = "Kelas aktif: " + namaKelas + ". Tekan untuk membuka ruang kelas.";
+        return true;
+      };
+
+      select.innerHTML = '<option value="">Memuat daftar kelas...</option>';
+      pilihButton.disabled = true;
+      pilihButton.style.opacity = ".5";
+      message.textContent = "Mengambil daftar kelas dari Firestore...";
+      try {
+        const snapshot = await getDocs(collection(db,"sekolah","utama","kelas"));
+        daftarKelas = snapshot.docs
+          .map(item => ({id:item.id,...item.data()}))
+          .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""),"id"));
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = daftarKelas.length ? "Pilih kelas..." : "Belum ada kelas";
+        select.appendChild(placeholder);
+        daftarKelas.forEach(item => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = item.namaKelas || "Kelas tanpa nama";
+          select.appendChild(option);
+        });
+        let tersimpan = "";
+        try { tersimpan = sessionStorage.getItem("absensi.previewClassId") || ""; } catch (_) {}
+        if (!tersimpan && penggunaAktif?.uid) {
+          try { tersimpan = localStorage.getItem("absensi.managerSelectedClass." + penggunaAktif.uid) || ""; } catch (_) {}
+        }
+        if (tersimpan && daftarKelas.some(item => item.id === tersimpan)) {
+          select.value = tersimpan;
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1","siswa");
+            sessionStorage.setItem("absensi.previewClassId",tersimpan);
+            sessionStorage.setItem("absensi.previewMode","super_admin");
+            sessionStorage.setItem("absensi.previewUserUid",penggunaAktif.uid);
+          } catch (_) {
+            message.textContent = "Pilihan kelas ditemukan, tetapi sesi browser tidak dapat dipulihkan. Izinkan penyimpanan situs lalu pilih kelas kembali.";
+            select.value = "";
+            return;
+          }
+          terapkanKelasKeDashboard(tersimpan);
+          message.textContent = "Kelas tersimpan sudah diterapkan. Kamu dapat mengganti kelas atau membuka tab Ruang Kelas.";
+        } else {
+          message.textContent = daftarKelas.length
+            ? daftarKelas.length + " kelas tersedia. Pilih kelas, lalu tekan tombol Pilih di bawah daftar."
+            : "Belum ada kelas yang tersedia.";
+        }
+        pilihButton.disabled = !select.value;
+        pilihButton.style.opacity = select.value ? "1" : ".5";
+      } catch (error) {
+        console.error("Gagal memuat daftar kelas:",error);
+        select.innerHTML = '<option value="">Gagal memuat daftar kelas</option>';
+        message.textContent = error.code === "permission-denied"
+          ? "Firestore menolak akses membaca daftar kelas. Periksa Rules Firestore."
+          : "Gagal memuat kelas: " + (error.code || error.message || "kesalahan");
+        return;
+      }
+
+      select.onchange = () => {
+        pilihButton.disabled = !select.value;
+        pilihButton.style.opacity = select.value ? "1" : ".5";
+      };
+      pilihButton.onclick = () => {
+        const idKelas = select.value;
+        if (!idKelas || !penggunaAktif?.uid) return;
+        try {
+          sessionStorage.setItem("absensi.activeRole.v1","siswa");
+          sessionStorage.setItem("absensi.previewClassId",idKelas);
+          sessionStorage.setItem("absensi.previewMode","super_admin");
+          sessionStorage.setItem("absensi.previewUserUid",penggunaAktif.uid);
+          try { localStorage.setItem("absensi.managerSelectedClass." + penggunaAktif.uid,idKelas); } catch (_) {}
+        } catch (_) {
+          message.textContent = "Sesi browser tidak dapat disimpan. Izinkan penyimpanan situs lalu coba lagi.";
+          return;
+        }
+        if (!terapkanKelasKeDashboard(idKelas)) {
+          message.textContent = "Kelas tidak ditemukan. Muat ulang halaman.";
+          return;
+        }
+        const nama = daftarKelas.find(item => item.id === idKelas)?.namaKelas || "kelas pilihan";
+        message.textContent = "Kelas " + nama + " berhasil diterapkan ke Dashboard Siswa. Buka tab Ruang Kelas untuk masuk.";
+      };
+      aktifkanTab("pick");
+    }
+
+    function namaPeran(peran) {
+      const labels={developer_admin:"Pengembang",super_admin:"Pengelola Utama",admin:"Admin",guru:"Guru",siswa:"Siswa"};
+      let active="";
+      try{active=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+      if(active&&((peran.includes(active))||(peran.includes("super_admin")&&["admin","guru","siswa"].includes(active))))return labels[active]||active;
+      for(const role of ["developer_admin","super_admin","admin","guru","siswa"]){if(peran.includes(role))return labels[role];}
+      return "Pengguna";
+    }
+
+    function tampilkanProfil(data, user) {
+      const nama =
+        data.namaLengkap ||
+        data["Nama lengkap "] ||
+        user.displayName ||
+        "Siswa";
+
+      const kelas = data.namaKelas || "Belum ditentukan";
+      const nomor = data.nomorAbsen ?? "—";
+
+      document.getElementById("welcomeName").textContent = nama;
+      document.getElementById("sidebarName").textContent = nama;
+      document.getElementById("sidebarRole").textContent =
+        namaPeran(Array.isArray(data.peran) ? data.peran : []);
+
+      document.getElementById("infoName").textContent = nama;
+      document.getElementById("infoEmail").textContent =
+        data.email || user.email || "—";
+      document.getElementById("infoClass").textContent = kelas;
+      document.getElementById("infoNumber").textContent = nomor;
+
+      document.getElementById("statAccount").textContent = "Aktif";
+      document.getElementById("statClass").textContent = kelas;
+      document.getElementById("statNumber").textContent = nomor;
+
+      profilAktif = data;
+      penggunaAktif = user;
+      isiFormProfilSiswa(data);
+      document.getElementById("profileDisplayName").textContent = nama;
+      tampilkanFotoGoogle(user.photoURL || "");
+    }
+
+    function tampilkanFotoGoogle(url) {
+      const targets = [
+        document.getElementById("sidebarAvatar"),
+        document.getElementById("profileLargeAvatar")
+      ];
+      targets.forEach(target => {
+        if (!target) return;
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "Foto profil Google";
+          img.referrerPolicy = "no-referrer";
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = "cover";
+          img.onerror = () => { target.innerHTML = '<i class="fa-solid fa-user"></i>'; };
+          target.replaceChildren(img);
+        } else {
+          target.innerHTML = '<i class="fa-solid fa-user"></i>';
+        }
+      });
+    }
+
+    function isiFormProfilSiswa(data) {
+      document.getElementById("editProfileName").value =
+        data.namaLengkap || data["Nama lengkap "] || penggunaAktif?.displayName || "";
+      document.getElementById("editProfilePhone").value = data.nomorTelepon || "";
+      document.getElementById("editProfileAddress").value = data.alamat || "";
+      const form=document.getElementById("studentProfileForm");
+      form.dataset.originalName=document.getElementById("editProfileName").value.trim();
+      form.dataset.originalPhone=document.getElementById("editProfilePhone").value.trim();
+      form.dataset.originalAddress=document.getElementById("editProfileAddress").value.trim();
+      perbaruiVisibilitasSimpanProfilSiswa();
+    }
+
+    function perbaruiVisibilitasSimpanProfilSiswa() {
+      const form=document.getElementById("studentProfileForm");
+      const berubah=
+        document.getElementById("editProfileName").value.trim()!==form.dataset.originalName||
+        document.getElementById("editProfilePhone").value.trim()!==form.dataset.originalPhone||
+        document.getElementById("editProfileAddress").value.trim()!==form.dataset.originalAddress;
+      document.getElementById("saveStudentProfile").style.display=berubah?"inline-flex":"none";
+    }
+
+    async function simpanProfilSiswa(event) {
+      event.preventDefault();
+      const form = document.getElementById("studentProfileForm");
+      const button = document.getElementById("saveStudentProfile");
+      const message = document.getElementById("studentProfileMessage");
+      const namaLengkap = document.getElementById("editProfileName").value.trim();
+      const nomorTelepon = document.getElementById("editProfilePhone").value.trim();
+      const alamat = document.getElementById("editProfileAddress").value.trim();
+      if (namaLengkap.length < 2) {
+        message.textContent = "Nama lengkap minimal 2 karakter.";
+        return;
+      }
+      if (nomorTelepon && !/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)) {
+        message.textContent = "Format nomor telepon belum benar.";
+        return;
+      }
+      if (!penggunaAktif?.uid) {
+        message.textContent = "Sesi akun tidak ditemukan. Silakan login kembali.";
+        return;
+      }
+      button.disabled = true;
+      message.textContent = "Menyimpan perubahan...";
+      try {
+        const emailProfil=String(profilAktif.email||penggunaAktif.email||"").trim();
+        const kelasProfil=String(profilAktif.idKelas||"");
+        const nomorProfil=Number(profilAktif.nomorAbsen);
+        if(!kelasProfil||!Number.isInteger(nomorProfil)||nomorProfil<1){
+          throw new Error("Data kelas atau nomor absen profil tidak valid. Hubungi Pengelola.");
+        }
+        const publicSnap=await getDocs(query(
+          collection(db,"profilAnggotaKelas"),
+          where("idKelas","==",kelasProfil),
+          where("statusKeanggotaan","==","aktif")
+        ));
+        const matchingPublicDocs=publicSnap.docs.filter(item=>Number(item.data().nomorAbsen)===nomorProfil);
+        if(matchingPublicDocs.length!==1){
+          throw new Error("Profil publik anggota belum tersinkron atau ditemukan lebih dari satu. Pengelola perlu menjalankan Sinkronisasi Anggota sebelum profil dapat disimpan.");
+        }
+        const batch=writeBatch(db);
+        batch.update(doc(db,"sekolah","utama","pengguna",penggunaAktif.uid),{
+          namaLengkap,
+          nomorTelepon,
+          alamat,
+          fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||""),
+          diperbaruiPada:serverTimestamp()
+        });
+        batch.update(matchingPublicDocs[0].ref,{
+          namaLengkap,
+          email:emailProfil,
+          nomorTelepon,
+          fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||"")
+        });
+        await batch.commit();
+        try {
+          await updateProfile(penggunaAktif, { displayName: namaLengkap });
+        } catch (authError) {
+          console.warn("Nama profil tersimpan di Firestore, tetapi sinkronisasi nama Firebase Auth gagal:", authError);
+        }
+        profilAktif = { ...profilAktif, namaLengkap, nomorTelepon, alamat };
+        const profileForm=document.getElementById("studentProfileForm");
+        profileForm.dataset.originalName=namaLengkap;
+        profileForm.dataset.originalPhone=nomorTelepon;
+        profileForm.dataset.originalAddress=alamat;
+        perbaruiVisibilitasSimpanProfilSiswa();
+        document.getElementById("welcomeName").textContent = namaLengkap;
+        document.getElementById("sidebarName").textContent = namaLengkap;
+        document.getElementById("infoName").textContent = namaLengkap;
+        document.getElementById("profileDisplayName").textContent = namaLengkap;
+        message.textContent = "Profil berhasil diperbarui.";
+      } catch (error) {
+        console.error("Gagal menyimpan profil siswa:", error);
+        message.textContent = error.code === "permission-denied"
+          ? "Perubahan ditolak oleh Firestore Rules. Pastikan aturan profil terbaru sudah dipublikasikan."
+          : (error.message || "Profil gagal disimpan. Coba lagi.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function perbaruiFotoGoogle() {
+      const status = document.getElementById("photoRefreshStatus");
+      const tombol = document.getElementById("refreshGooglePhoto");
+      const userSebelum = auth.currentUser;
+      if (!userSebelum) {
+        status.textContent = "Sesi login tidak ditemukan. Silakan login kembali.";
+        return;
+      }
+      tombol.disabled = true;
+      status.textContent = "Memperbarui foto dari akun Google. Jendela verifikasi Google mungkin akan terbuka...";
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.addScope("profile");
+        const hasil = await reauthenticateWithPopup(userSebelum, provider);
+        if (hasil.user.uid !== userSebelum.uid) {
+          throw new Error("Akun Google yang diverifikasi tidak cocok dengan akun siswa yang sedang login.");
+        }
+        const kredensial = GoogleAuthProvider.credentialFromResult(hasil);
+        if (!kredensial?.accessToken) {
+          throw new Error("Google tidak memberikan token profil. Coba ulangi proses verifikasi.");
+        }
+        const response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: "Bearer " + kredensial.accessToken }
+        });
+        if (!response.ok) throw new Error("Google tidak dapat mengirim data foto profil.");
+        const dataGoogle = await response.json();
+        if (!dataGoogle.picture) throw new Error("Akun Google tidak menyediakan foto profil.");
+        await updateProfile(auth.currentUser, {
+          photoURL: dataGoogle.picture,
+          displayName: dataGoogle.name || auth.currentUser.displayName || ""
+        });
+        await auth.currentUser.reload();
+        penggunaAktif = auth.currentUser;
+
+        const emailProfil=String(profilAktif?.email||penggunaAktif.email||"").trim();
+        const kelasProfil=String(profilAktif?.idKelas||"");
+        const nomorProfil=Number(profilAktif?.nomorAbsen);
+        if(!kelasProfil||!Number.isInteger(nomorProfil)||nomorProfil<1){
+          throw new Error("Data kelas dan nomor absen tidak valid untuk sinkronisasi foto profil.");
+        }
+        const publicSnap=await getDocs(query(
+          collection(db,"profilAnggotaKelas"),
+          where("idKelas","==",kelasProfil),
+          where("statusKeanggotaan","==","aktif")
+        ));
+        const matchingPublicDocs=publicSnap.docs.filter(item=>Number(item.data().nomorAbsen)===nomorProfil);
+        if(matchingPublicDocs.length!==1){
+          throw new Error("Profil publik belum tersinkron. Minta Pengelola menjalankan Sinkronisasi Anggota.");
+        }
+        const batch=writeBatch(db);
+        batch.update(doc(db,"sekolah","utama","pengguna",penggunaAktif.uid),{
+          fotoProfil:penggunaAktif.photoURL||dataGoogle.picture,
+          diperbaruiPada:serverTimestamp()
+        });
+        batch.update(matchingPublicDocs[0].ref,{
+          namaLengkap:profilAktif?.namaLengkap||penggunaAktif.displayName||"Siswa",
+          email:emailProfil,
+          nomorTelepon:String(profilAktif?.nomorTelepon||""),
+          fotoProfil:penggunaAktif.photoURL||dataGoogle.picture
+        });
+        await batch.commit();
+        profilAktif={...profilAktif,fotoProfil:penggunaAktif.photoURL||dataGoogle.picture};
+        tampilkanFotoGoogle(penggunaAktif.photoURL || dataGoogle.picture);
+        status.textContent = "Foto profil Google berhasil diperbarui dan disinkronkan ke profil anggota kelas.";
+      } catch (error) {
+        console.error("Gagal memperbarui foto Google:", error);
+        status.textContent = error.code === "auth/popup-closed-by-user"
+          ? "Verifikasi dibatalkan. Tekan Perbarui Foto jika ingin mencoba lagi."
+          : (error.message || "Foto belum dapat diperbarui. Periksa koneksi internet lalu coba lagi.");
+      } finally {
+        tombol.disabled = false;
+      }
+    }
+
+    function tampilkanPengajuan(data, user) {
+      const nama =
+        data.namaLengkap ||
+        user.displayName ||
+        "Siswa";
+
+      document.getElementById("welcomeName").textContent = nama;
+      document.getElementById("sidebarName").textContent = nama;
+      document.getElementById("sidebarRole").textContent = "Siswa";
+
+      document.getElementById("infoName").textContent = nama;
+      document.getElementById("infoEmail").textContent =
+        data.email || user.email || "—";
+
+      document.getElementById("infoClass").textContent =
+        data.namaKelas || "Belum tersedia";
+
+      document.getElementById("infoNumber").textContent =
+        data.nomorAbsen ?? "Belum tersedia";
+
+      document.getElementById("statAccount").textContent = "Menunggu";
+      document.getElementById("statClass").textContent =
+        data.namaKelas || "—";
+
+      document.getElementById("statNumber").textContent =
+        data.nomorAbsen ?? "—";
+
+      document.getElementById("infoMembership").textContent =
+        "Belum aktif";
+
+      aturAksesRuangKelas(false, "Menunggu persetujuan pengelola");
+    }
+
+    async function periksaPengajuan(user) {
+      const pengajuanRef = doc(db, "pengajuanSiswa", user.uid);
+      const pengajuanSnap = await getDoc(pengajuanRef);
+
+      if (!pengajuanSnap.exists()) {
+        tampilkanError(
+          "Pendaftaran Belum Ditemukan",
+          "Akun ini belum memiliki profil siswa atau pengajuan pendaftaran. Silakan lakukan pendaftaran siswa terlebih dahulu.",
+          true
+        );
+        return;
+      }
+
+      const data = pengajuanSnap.data();
+      const status = String(data.statusPengajuan || "").toLowerCase();
+
+      tampilkanPengajuan(data, user);
+
+      if (status === "menunggu") {
+        aturStatus(
+          "Pendaftaran Sedang Menunggu",
+          "Pengajuan siswa sudah diterima sistem. Silakan menunggu pemeriksaan dan persetujuan dari pengelola sekolah.",
+          "pending"
+        );
+      } else if (status === "ditolak") {
+        aturStatus(
+          "Pendaftaran Ditolak",
+          data.alasanPenolakan ||
+          data.catatanPenolakan ||
+          "Pengajuan belum disetujui. Silakan hubungi pengelola sekolah untuk mengetahui informasi lebih lanjut.",
+          "rejected"
+        );
+      } else if (status === "disetujui") {
+        tampilkanError(
+          "Profil Belum Dibuat",
+          "Pengajuan sudah disetujui, tetapi profil siswa belum ditemukan. Pengelola perlu memeriksa kembali proses persetujuan di Firestore."
+        );
+        return;
+      } else {
+        aturStatus(
+          "Status Pendaftaran Tidak Dikenali",
+          "Status pengajuan belum dapat dikenali. Silakan hubungi pengelola sekolah.",
+          "locked"
+        );
+      }
+
+      tampilkanDashboard();
+    }
+
+    function tanggalLokalISO() {
+      const now = new Date();
+      return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+      ].join("-");
+    }
+
+    async function muatStatusKehadiranHariIni(user, idKelas) {
+      const nilai = document.getElementById("statAttendance");
+      const catatan = document.getElementById("statAttendanceNote");
+      nilai.textContent = "Memuat...";
+      catatan.textContent = "Status kehadiran hari ini";
+
+      const tanggal = tanggalLokalISO();
+      try {
+        // Gunakan query milik siswa, bukan getDoc berdasarkan ID yang mungkin belum ada.
+        // Coba nama field UID baru dan format lama yang masih didukung Firestore Rules.
+        let dokumenAbsensi = null;
+        for (const fieldUid of ["uidSiswa", "idSiswa", "siswaUid", "uid"]) {
+          const snap = await getDocs(query(
+            collection(db, "absensi"),
+            where("idKelas", "==", idKelas),
+            where(fieldUid, "==", user.uid),
+            where("tanggal", "==", tanggal)
+          ));
+          if (!snap.empty) {
+            dokumenAbsensi = snap.docs[0];
+            break;
+          }
+        }
+
+        if (!dokumenAbsensi) {
+          nilai.textContent = "Belum diisi";
+          catatan.textContent = "Guru belum mencatat kehadiran hari ini.";
+          return;
+        }
+
+        const data = dokumenAbsensi.data();
+        const status = String(data.statusKehadiran || "").trim();
+        const statusNormal = status.toLowerCase();
+        const label = ({
+          hadir: "Hadir",
+          alpa: "Alpa",
+          alpha: "Alpa",
+          sakit: "Sakit",
+          izin: "Izin"
+        })[statusNormal] || "Belum diketahui";
+
+        nilai.textContent = label;
+        catatan.textContent = "Status hari ini · " + tanggal;
+      } catch (error) {
+        console.error("Gagal memuat status kehadiran dashboard:", error);
+        nilai.textContent = "Tidak tersedia";
+        catatan.textContent = "Periksa koneksi atau izin baca Firestore.";
+      }
+    }
+
+    function waktuData(value) {
+      if (value?.toDate) return value.toDate().getTime();
+      if (value instanceof Date) return value.getTime();
+      if (typeof value === "number") return value;
+      if (typeof value === "string") { const parsed = Date.parse(value); return Number.isNaN(parsed) ? 0 : parsed; }
+      return 0;
+    }
+
+    function waktuTerbaru(item, jenis) {
+      const candidates = jenis === "pengumuman"
+        ? [item.waktuPublikasi,item.dibuatPada,item.createdAt,item.tanggalDibuat,item.diperbaruiPada,item.updatedAt,item.waktuDiperbarui]
+        : [item.dibuatPada,item.createdAt,item.tanggalDibuat,item.waktuDibuat,item.diperbaruiPada,item.updatedAt,item.waktuDiperbarui];
+      return candidates.reduce((latest,value)=>Math.max(latest,waktuData(value)),0);
+    }
+
+    async function muatRingkasanJurusan(idKelas, kelasData) {
+      const host=document.getElementById("studentSubjectList");
+      const status=document.getElementById("jurusanPanelStatus");
+      const desc=document.getElementById("studentJurusanDescription");
+      const activityName=document.getElementById("jurusanActivityName");
+      const activityDescription=document.getElementById("jurusanActivityDescription");
+      const activityDot=document.getElementById("jurusanActivityDot");
+      const activityCard=document.getElementById("jurusanActivityCard");
+      const navDot=document.getElementById("jurusanNavDot");
+      const quickDot=document.getElementById("jurusanQuickDot");
+      if(!host||!status)return;
+      const raw=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
+      const ids=[...new Set(raw.filter(id=>typeof id==="string"&&id.trim()))];
+      const activity=(name,msg,hasNew=false)=>{
+        if(activityName)activityName.textContent=name;
+        if(activityDescription)activityDescription.textContent=msg;
+        activityDot?.classList.toggle("hidden",!hasNew);
+        activityCard?.classList.toggle("disabled",!idKelas);
+        if(activityCard)activityCard.setAttribute("aria-disabled",String(!idKelas));
+      };
+      host.innerHTML='<div class="student-subject-empty">Memuat mata pelajaran kelas...</div>';
+      if(!idKelas){host.innerHTML='<div class="student-subject-empty">Kelas belum tersedia.</div>';status.textContent="Kelas belum dipilih";desc.textContent="Mata pelajaran mengikuti kelas aktif.";activity("Aktivitas Kelas","Pilih kelas untuk melihat kegiatan.");[navDot,quickDot].forEach(x=>x?.classList.add("hidden"));return;}
+      try{
+        const snaps=ids.length?await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
+        const subjects=snaps.filter(x=>x?.exists()).map(x=>({id:x.id,...x.data()}))
+          .filter(x=>x.statusMataPelajaran==="aktif"&&x.tampilUntukSiswa!==false)
+          .sort((a,b)=>String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
+        if(subjects.length){
+          host.innerHTML=subjects.map((x,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'</strong><small>'+amanHTML(x.deskripsi||("Mata pelajaran kelas "+(kelasData.namaKelas||"aktif")))+'</small></div></article>').join("");
+          status.textContent=subjects.length+" mata pelajaran aktif";
+          desc.textContent="Daftar mata pelajaran yang ditampilkan untuk kelas "+(kelasData.namaKelas||"ini")+".";
+        }else{
+          const legacy=Array.isArray(kelasData?.namaMataPelajaranList)?kelasData.namaMataPelajaranList:(kelasData?.namaMataPelajaran?[kelasData.namaMataPelajaran]:[]);
+          if(!ids.length&&legacy.length){
+            host.innerHTML=legacy.filter(Boolean).map((name,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(name)+'</strong><small>Nama mata pelajaran tersimpan pada data kelas</small></div></article>').join("");
+            status.textContent=legacy.length+" mata pelajaran";desc.textContent="Data berasal dari informasi kelas yang tersimpan.";
+          }else{
+            host.innerHTML='<div class="student-subject-empty">Belum ada mata pelajaran aktif yang ditampilkan untuk kelas ini. Periksa pengaturan mata pelajaran kelas.</div>';
+            status.textContent="Belum tersedia";desc.textContent="Mata pelajaran nonaktif atau disembunyikan tidak ditampilkan.";
+          }
+        }
+        activity("Aktivitas Kelas","Pengumuman, materi, dan tugas ditampilkan berdasarkan kelas.");
+      }catch(error){
+        console.error("Gagal memuat mata pelajaran siswa:",error);
+        host.innerHTML='<div class="student-subject-empty">Mata pelajaran belum dapat dimuat. Periksa koneksi dan izin baca Firestore.</div>';
+        status.textContent="Gagal memuat";desc.textContent="Muat ulang halaman atau periksa Firestore Rules.";
+        activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
+      }
+      try{
+        const [a,m,t]=await Promise.all([
+          getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
+          getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
+          getDocs(query(collection(db,"tugas"),where("idKelas","==",idKelas)))
+        ]);
+        const now=Date.now(),records=[
+          ...a.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{const p=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman"),f=waktuData(x.waktuHapus);return(!p||p<=now)&&(!f||f>now)}),
+          ...m.docs.map(d=>({jenis:"materi",...d.data()})),
+          ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
+        ];
+        records.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
+        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",records.length>0);
+      }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
+    }
+
+    async function periksaKeanggotaan(user, profil) {
+      const idKelas = profil.idKelas;
+
+      if (!idKelas) {
+        document.getElementById("infoMembership").textContent =
+          "Belum terdaftar";
+
+        aturAksesRuangKelas(false, "Profil belum memiliki kelas");
+
+        aturStatus(
+          "Kelas Belum Ditentukan",
+          "Profil siswa aktif, tetapi belum memiliki ID kelas. Hubungi pengelola sekolah.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const anggotaRef = doc(db, "anggotaKelas", user.uid);
+      const anggotaSnap = await getDoc(anggotaRef);
+
+      if (!anggotaSnap.exists()) {
+        document.getElementById("infoMembership").textContent =
+          "Tidak ditemukan";
+
+        aturAksesRuangKelas(false, "Keanggotaan kelas belum ditemukan");
+
+        aturStatus(
+          "Keanggotaan Kelas Belum Ditemukan",
+          "Profil siswa sudah aktif, tetapi data keanggotaan kelas belum ditemukan. Pengelola perlu memeriksa data persetujuan siswa.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const anggota = anggotaSnap.data();
+
+      const anggotaAktif =
+        String(anggota.statusKeanggotaan || "").trim().toLowerCase() === "aktif" &&
+        anggota.idKelas === idKelas &&
+        anggota.uid === user.uid;
+
+      if (!anggotaAktif) {
+        document.getElementById("infoMembership").textContent =
+          "Tidak aktif / tidak sesuai";
+
+        aturAksesRuangKelas(false, "Data keanggotaan kelas tidak sesuai");
+
+        aturStatus(
+          "Keanggotaan Kelas Tidak Aktif",
+          "Data keanggotaan kelas tidak cocok dengan profil siswa. Hubungi pengelola sekolah untuk pemeriksaan.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const kelasRef = doc(db, "sekolah", "utama", "kelas", idKelas);
+      const kelasSnap = await getDoc(kelasRef);
+
+      if (!kelasSnap.exists()) {
+        document.getElementById("infoMembership").textContent =
+          "Kelas tidak ditemukan";
+
+        aturAksesRuangKelas(false, "Data kelas tidak ditemukan");
+
+        aturStatus(
+          "Data Kelas Tidak Ditemukan",
+          "Keanggotaan siswa aktif, tetapi data kelas tidak ditemukan. Hubungi pengelola sekolah.",
+          "locked"
+        );
+
+        return;
+      }
+
+      const kelas = kelasSnap.data();
+
+      if (String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
+        document.getElementById("infoMembership").textContent =
+          "Kelas tidak aktif";
+
+        aturAksesRuangKelas(false, "Kelas sedang tidak aktif");
+
+        aturStatus(
+          "Kelas Tidak Aktif",
+          "Kelas siswa sedang tidak aktif sehingga Ruang Kelas belum dapat dibuka.",
+          "locked"
+        );
+
+        return;
+      }
+
+      document.getElementById("infoClass").textContent =
+        kelas.namaKelas || profil.namaKelas || "Kelas siswa";
+
+      document.getElementById("statClass").textContent =
+        kelas.namaKelas || profil.namaKelas || "Kelas siswa";
+
+      document.getElementById("infoMembership").textContent = "Aktif";
+
+      await muatRingkasanJurusan(idKelas, kelas);
+
+      aturAksesRuangKelas(true);
+
+      aturStatus(
+        "Akun dan Keanggotaan Kelas Aktif",
+        "Data siswa dan keanggotaan kelas sudah cocok. Kamu sekarang dapat membuka Ruang Kelas.",
+        "active"
+      );
+
+      await muatStatusKehadiranHariIni(user, idKelas);
+    }
+
+    async function periksaAkses(user) {
+      try {
+        const data = await getProfilSesi(user);
+
+        if (!data) {
+          await periksaPengajuan(user);
+          return;
+        }
+
+        const peran = Array.isArray(data.peran) ? data.peran : [];
+
+        const akunAktif = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase() === "aktif";
+
+        const siswaBiasa = peran.includes("siswa");
+        const pengembang = peran.includes("developer_admin");
+        const adminUtama = peran.includes("super_admin");
+        const routeParams = new URLSearchParams(window.location.search);
+        const routePreview = routeParams.get("mode") === "super_admin" && routeParams.get("role") === "siswa";
+        let requestedRole = "";
+        try { requestedRole = sessionStorage.getItem("absensi.activeRole.v1") || ""; } catch (_) {}
+        if (routePreview) requestedRole = "siswa";
+        let previewMode = routePreview ? "super_admin" : (() => { try { return sessionStorage.getItem("absensi.previewMode") || ""; } catch (_) { return ""; } })();
+        let previewUid = routePreview ? user.uid : (() => { try { return sessionStorage.getItem("absensi.previewUserUid") || ""; } catch (_) { return ""; } })();
+        const akunPengelolaPreview = adminUtama || pengembang;
+        // Pulihkan mode preview jika akun pengelola memang memilih peran Siswa,
+        // tetapi penanda sesi preview belum tersimpan lengkap pada browser.
+        const previewDiminta = akunPengelolaPreview
+          && requestedRole === "siswa"
+          && (!previewMode || previewMode === "super_admin")
+          && (!previewUid || previewUid === user.uid);
+        if ((routePreview || previewDiminta) && akunPengelolaPreview) {
+          try {
+            sessionStorage.setItem("absensi.activeRole.v1", "siswa");
+            sessionStorage.setItem("absensi.previewMode", "super_admin");
+            sessionStorage.setItem("absensi.previewUserUid", user.uid);
+            previewMode = "super_admin";
+            previewUid = user.uid;
+          } catch (_) {}
+        }
+        const superAdminPreview = akunPengelolaPreview
+          && previewMode === "super_admin"
+          && previewUid === user.uid;
+        // Akses Cepat Dashboard Siswa hanya berisi fitur operasional Siswa.
+        // Pintasan Pengelola dan Pilih Peran tetap dikelola dari Dashboard Pengelola.
+        const managerBackLink = document.getElementById("managerBackLink");
+        if (managerBackLink) managerBackLink.classList.add("hidden");
+        const quickRoleSwitch = document.getElementById("quickRoleSwitch");
+        if (quickRoleSwitch) quickRoleSwitch.classList.add("hidden");
+        const activeRole = adminUtama
+          ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole : "super_admin")
+          : pengembang
+            ? (superAdminPreview && ["guru", "siswa"].includes(requestedRole) ? requestedRole
+              : (["guru", "siswa"].includes(requestedRole) && peran.includes(requestedRole) ? requestedRole : "developer_admin"))
+            : (peran.includes(requestedRole)
+              ? requestedRole
+              : (siswaBiasa ? "siswa" : ""));
+
+        if (akunAktif && ["admin","super_admin","developer_admin"].includes(activeRole)) {
+          window.location.replace(activeRole === "admin" ? "./dashboard-admin.html" : "./dashboard-pengelola.html");
+          return;
+        }
+        if (akunAktif && activeRole === "guru") {
+          window.location.replace("./dashboard-guru.html");
+          return;
+        }
+        const bolehMasuk = akunAktif && (activeRole === "siswa" || (superAdminPreview && activeRole === "siswa"));
+
+        if (!bolehMasuk) {
+          tampilkanError(
+            "Akses Ditolak",
+            "Akun ini tidak memiliki izin untuk membuka Dashboard Siswa atau status akunnya tidak aktif."
+          );
+          return;
+        }
+
+        let previewClassId="",previewSessionMode="",previewUserUid="";
+        try{
+          previewClassId=sessionStorage.getItem("absensi.previewClassId")||"";
+          previewSessionMode=sessionStorage.getItem("absensi.previewMode")||"";
+          previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
+        }catch(_){}
+        // Mode Siswa sementara hanya untuk dua jabatan tertinggi.
+        // Akun siswa biasa tidak pernah diarahkan ke pemilih kelas ini.
+        const sesiSiswaPengelola=superAdminPreview
+          &&requestedRole==="siswa"
+          &&previewSessionMode==="super_admin"
+          &&previewUserUid===user.uid;
+
+        if(sesiSiswaPengelola){
+          tampilkanProfil(data, user);
+          const pageTitle = document.querySelector(".page-title");
+          const pageSubtitle = document.querySelector(".page-subtitle");
+          if (pageTitle) pageTitle.textContent = "Dashboard Siswa";
+          if (pageSubtitle) pageSubtitle.textContent = "Mode Siswa Pengelola Utama · Data kelas dari Firestore";
+          document.getElementById("infoClass").textContent = "Pilih melalui Akses Cepat";
+          document.getElementById("statClass").textContent = "Belum dipilih";
+          document.getElementById("infoMembership").textContent = "Mode Siswa Pengelola";
+          document.getElementById("infoNumber").textContent = "—";
+          document.getElementById("statNumber").textContent = "—";
+          document.getElementById("statAttendance").textContent = "—";
+          document.getElementById("statAttendanceNote").textContent = "Tidak mengubah catatan kehadiran";
+          aturStatus(
+            "Mode Siswa Pengelola",
+            "Gunakan tab Pilih Kelas untuk memilih kelas. Setelah menekan tombol Pilih, buka tab Ruang Kelas untuk masuk. Pilihan ini tidak mengubah profil atau keanggotaan siswa.",
+            "active"
+          );
+          tampilkanDashboard();
+          try {
+            await tampilkanPemilihKelasPengelola();
+          } catch (errorPemilih) {
+            console.error("Pemilih kelas gagal diinisialisasi; dashboard tetap dibuka:", errorPemilih);
+            const pesanPemilih = document.getElementById("roomPreviewMessage");
+            if (pesanPemilih) {
+              pesanPemilih.textContent = "Tab pemilih kelas gagal dimuat: " +
+                (errorPemilih?.message || errorPemilih?.code || "kesalahan tidak diketahui") +
+                ". Dashboard tetap dapat digunakan.";
+            }
+          }
+          return;
+        }
+
+        // Dashboard siswa memproses akun siswa biasa.
+        // Mode Siswa Pengelola Utama sudah dialihkan ke alur Ruang Kelas di atas.
+        tampilkanProfil(data, user);
+        if (siswaBiasa) {
+          await periksaKeanggotaan(user, data);
+        } else {
+          document.getElementById("infoMembership").textContent = "Bukan akun siswa";
+          aturAksesRuangKelas(false, "Menu khusus siswa");
+          aturStatus(
+            "Akses Pengelola",
+            "Pengelola Utama dapat memilih mode Siswa melalui Tukar Peran untuk membuka Ruang Kelas.",
+            "active"
+          );
+        }
+        tampilkanDashboard();
+
+      } catch (error) {
+        console.error("Gagal memeriksa akses:", error);
+
+        tampilkanError(
+          "Gagal Memuat Dashboard",
+          "Terjadi masalah saat membaca data Firebase. Kode: " +
+          (error?.code || error?.name || "tidak diketahui") +
+          ". Detail: " +
+          (error?.message || String(error) || "Tidak ada detail kesalahan dari browser.")
+        );
+      }
+    }
+
+    onAuthStateChanged(auth, async user => {
+      if (statusPemeriksaanSelesai) return;
+      statusPemeriksaanSelesai = true;
+
+      if (!user) {
+        penggunaAktif = null;
+        tampilkanError(
+          "Belum Login",
+          "Silakan masuk terlebih dahulu menggunakan akun Google."
+        );
+        return;
+      }
+
+      // Simpan objek Firebase User sebelum pemilih kelas diinisialisasi.
+      // Tombol Pilih memerlukan UID ini untuk mengikat sesi preview ke akun pengelola yang sah.
+      penggunaAktif = user;
+      await periksaAkses(user);
+    });
+
+    async function prosesLogout() {
+      if (sedangKeluar) return;
+
+      sedangKeluar = true;
+
+      try {
+        await logout();
+        window.location.href = "./index.html";
+      } catch (error) {
+        console.error("Logout gagal:", error);
+        sedangKeluar = false;
+
+        tampilkanError(
+          "Logout Gagal",
+          "Akun belum berhasil dikeluarkan. Silakan coba kembali."
+        );
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener(
+      "click",
+      prosesLogout
+    );
+
+    document.getElementById("errorLogoutBtn").addEventListener(
+      "click",
+      prosesLogout
+    );
+
+    function tutupMenu() { window.closeSharedSidebar?.(); }
+
+    document.getElementById("profileMenuLink").addEventListener("click", event => {
+      event.preventDefault();
+      tutupMenu();
+      window.location.href="./profil-siswa.html";
+    });
+
+    // Profil Siswa berada pada halaman terpisah: profil tidak dibuka di Dashboard.
+
+    document.getElementById("refreshGooglePhoto").addEventListener("click", perbaruiFotoGoogle);
+    document.getElementById("studentProfileForm").addEventListener("input", perbaruiVisibilitasSimpanProfilSiswa);
+    document.getElementById("studentProfileForm").addEventListener("change", perbaruiVisibilitasSimpanProfilSiswa);
+    document.getElementById("studentProfileForm").addEventListener("submit", simpanProfilSiswa);
+
+    document.addEventListener("visibilitychange", async () => {
+      if (!document.hidden && document.getElementById("profilePanel") && !document.getElementById("profilePanel").classList.contains("hidden")) {
+        const status = document.getElementById("photoRefreshStatus");
+        status.textContent = "Kamu kembali dari halaman Google. Tekan Perbarui Foto di Website untuk mengambil foto terbaru dari akun Google.";
+      }
+    });
+
+    document.querySelectorAll("[data-room-link]").forEach(link => {
+      link.addEventListener("click", event => {
+        if (link.classList.contains("disabled")) {
+          event.preventDefault();
+          alert("Ruang Kelas belum bisa dibuka karena keanggotaan kelas belum aktif.");
+        } else {
+          tutupMenu();
+        }
+      });
+    });
+
+    document.getElementById("currentDate").textContent =
+      new Intl.DateTimeFormat("id-ID", {
+        weekday:"long",
+        day:"numeric",
+        month:"long",
+        year:"numeric"
+      }).format(new Date());
+  </script>
+
+  <script type="module" src="./js/sidebar-theme.js"></script>
+</body>
+</html>
