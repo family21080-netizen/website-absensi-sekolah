@@ -15,7 +15,7 @@ const pageConfig={
  tugas:{title:"Tugas Saya",subtitle:"Daftar tugas dan instruksi dari guru kelas.",icon:"fa-file-pen"},
  riwayat:{title:"Riwayat Kehadiran",subtitle:"Riwayat catatan kehadiran akun ini.",icon:"fa-clock-rotate-left"},
  pengumpulan:{title:"Pengumpulan Tugas",subtitle:"Folder Google Drive yang dibagikan guru untuk kelas ini.",icon:"fa-folder-open"},
- anggota:{title:"Anggota Kelas",subtitle:"Daftar siswa aktif dalam kelas ini.",icon:"fa-users"},
+ anggota:{title:"Anggota Kelas",subtitle:"Daftar siswa aktif beserta kontak yang dibagikan pada profil mereka.",icon:"fa-users"},
  pengumuman:{title:"Pengumuman Kelas",subtitle:"Informasi dan tautan yang dibagikan guru untuk kelas ini.",icon:"fa-bullhorn"}
 };
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
