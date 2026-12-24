@@ -161,6 +161,8 @@ async function renderPage(user,profile,idKelas,namaKelas){
      const milikSaya=Number(x.nomorAbsen)===Number(profile.nomorAbsen);
      const email=String(x.email||"").trim();
      const phone=String(x.nomorTelepon||"").trim();
+     const memberStatus=String(x.statusKeanggotaan||"aktif").trim().toLowerCase();
+     const memberStatusLabel=memberStatus==="nonaktif_permanen"?"Nonaktif permanen":memberStatus==="nonaktif_sementara"?"Nonaktif sementara":"Aktif";
      let panelKehadiran='<div class="notice">Ringkasan kehadiran anggota lain tidak ditampilkan untuk menjaga privasi. Siswa dapat melihat catatan kehadirannya sendiri melalui menu Absensi Saya dan Riwayat Kehadiran.</div>';
      if(milikSaya){
       const records=await absensiMilikSaya(user.uid,idKelas);
