@@ -494,10 +494,10 @@ async function renderProfile(){
     if(!item)return;
     activeProfileSubjectId=item.id;
     $("profileSubjectActionDetail").textContent=(item.namaMataPelajaran||"Mata Pelajaran")+" · "+ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(item.id))||c.idMataPelajaran===item.id).length+" kelas";
-    $("profileEditSubjectAction").dataset.editMataPelajaran=item.id;
-    $("profileHideSubjectAction").dataset.hideMataPelajaran=item.id;
+    $("profileEditSubjectAction").setAttribute("data-edit-mata-pelajaran",item.id);
+    $("profileHideSubjectAction").setAttribute("data-hide-mata-pelajaran",item.id);
     $("profileHideSubjectAction").innerHTML=item.tampilUntukSiswa===false?'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa':'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa';
-    $("profileDeleteSubjectAction").dataset.deleteMataPelajaran=item.id;
+    $("profileDeleteSubjectAction").setAttribute("data-delete-mata-pelajaran",item.id);
     profileSubjectOverlay.classList.add("open");
     lockProfileSubjectBackground();
     $("closeProfileSubjectAction").focus();
@@ -549,7 +549,7 @@ async function renderProfile(){
   // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
   document.addEventListener("click",async event=>{
     const target=event.target instanceof Element ? event.target : event.target?.parentElement;
-    const button=target?.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
+    const button=target?.closest("[data-hide-mata-pelajaran],[data-edit-mata-pelajaran],[data-delete-mata-pelajaran]");
     if(!button||!profileSubjectOverlay.contains(button))return;
     event.preventDefault();
     event.stopPropagation();
@@ -561,8 +561,8 @@ async function renderProfile(){
       closeProfileSubjectAction();
     };
 
-    if(button.hasAttribute("data-edit-mataPelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.dataset.editMataPelajaran);
+    if(button.hasAttribute("data-edit-mata-pelajaran")){
+      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-edit-mata-pelajaran"));
       if(!item)return;
       closeMenu();
       editingMataPelajaranId=item.id;
@@ -577,8 +577,8 @@ async function renderProfile(){
       return;
     }
 
-    if(button.hasAttribute("data-hide-mataPelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.dataset.hideMataPelajaran);
+    if(button.hasAttribute("data-hide-mata-pelajaran")){
+      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-hide-mata-pelajaran"));
       if(!item)return;
       closeMenu();
       const show=item.tampilUntukSiswa===false;
@@ -604,8 +604,8 @@ async function renderProfile(){
       return;
     }
 
-    if(button.hasAttribute("data-delete-mataPelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.dataset.deleteMataPelajaran);
+    if(button.hasAttribute("data-delete-mata-pelajaran")){
+      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-delete-mata-pelajaran"));
       if(!item)return;
       closeMenu();
       const linked=ownedClasses.filter(cl=>(Array.isArray(cl.mataPelajaranIds)&&cl.mataPelajaranIds.includes(item.id))||cl.idMataPelajaran===item.id);
