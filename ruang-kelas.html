@@ -297,6 +297,8 @@
     .tabs {display:flex;align-items:center;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:13px 16px;border-bottom:1px solid var(--border);background:#fbfdff;scrollbar-width:thin;scrollbar-color:#c8d7eb transparent}
     .tab-btn {flex:0 0 auto;border:1px solid #e2eaf4;background:#fff;color:#63758d;border-radius:10px;padding:10px 14px;white-space:nowrap;font-size:11px;font-weight:700;transition:background .2s,border-color .2s,color .2s,transform .2s}
     .tab-btn:hover{background:#f1f6ff;border-color:#cbdcf2;color:#285f9f}
+    .room-update-dot{display:inline-block;width:8px;height:8px;flex:0 0 8px;margin-left:3px;border-radius:50%;background:#20b879;box-shadow:0 0 0 3px rgba(32,184,121,.13);vertical-align:middle}
+    .room-update-dot.hidden{display:none}
     .tab-btn.active{background:#eaf2ff;border-color:#cbdcf2;color:var(--primary-dark);box-shadow:inset 0 -2px 0 #3977d5}
     .tab-content{padding:clamp(14px,2.4vw,22px);min-height:185px}
     .tab-content .section-intro{margin-bottom:15px}
@@ -889,10 +891,10 @@
 
             <div class="tabs">
               <button class="tab-btn active" data-tab="ringkasan">Ringkasan</button>
-              <button class="tab-btn" data-tab="materi">Materi</button>
-              <button class="tab-btn" data-tab="tugas">Tugas</button>
-              <button class="tab-btn" data-tab="pengumpulan">Pengumpulan Tugas</button>
-              <button class="tab-btn" data-tab="jadwal">Jadwal</button>
+              <button class="tab-btn" data-tab="materi">Materi <span class="room-update-dot hidden" data-update-dot="materi" aria-label="Pembaruan baru"></span></button>
+              <button class="tab-btn" data-tab="tugas">Tugas <span class="room-update-dot hidden" data-update-dot="tugas" aria-label="Pembaruan baru"></span></button>
+              <button class="tab-btn" data-tab="pengumpulan">Pengumpulan Tugas <span class="room-update-dot hidden" data-update-dot="pengumpulan" aria-label="Pembaruan baru"></span></button>
+              <button class="tab-btn" data-tab="jadwal">Jadwal <span class="room-update-dot hidden" data-update-dot="jadwal" aria-label="Pembaruan baru"></span></button>
               <button class="tab-btn" data-tab="anggota">Anggota</button>
             </div>
 
@@ -903,7 +905,7 @@
 
           <section class="panel">
             <div class="panel-heading">
-              <h2>Pengumuman Kelas</h2>
+              <h2>Pengumuman Kelas <span class="room-update-dot hidden" data-update-dot="pengumuman" aria-label="Pembaruan baru"></span></h2>
               <i class="fa-solid fa-bullhorn" style="color:#c48b36"></i>
             </div>
             <div id="announcementList">
@@ -2265,6 +2267,30 @@
         isi("teacherName",namaGuru);
         isi("infoTeacher",namaGuru);
 
+        const updateCollections={materi:"materi",tugas:"tugas",pengumpulan:"pengumpulanTugas",jadwal:"jadwalPelajaran",pengumuman:"pengumuman"};
+        const updateMillis=value=>value?.toMillis?.()||(value instanceof Date?value.getTime():(typeof value==="number"?value:(typeof value==="string"?(Date.parse(value)||0):0)));
+        const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+tab;
+        const latestByTab={};
+        await Promise.all(Object.entries(updateCollections).map(async([tab,collectionName])=>{
+          try{
+            const snap=await getDocs(query(collection(db,collectionName),where("idKelas","==",idKelasAkses)));
+            const rows=snap.docs.map(d=>d.data()).filter(item=>!requestedSubjectId||item.idMataPelajaran===requestedSubjectId);
+            latestByTab[tab]=rows.reduce((latest,item)=>Math.max(latest,
+              updateMillis(item.diperbaruiPada)||updateMillis(item.updatedAt)||updateMillis(item.dibuatPada)||updateMillis(item.createdAt)||updateMillis(item.waktuPublikasi)||updateMillis(item.tanggalDibuat)),0);
+            let seen=0;try{seen=Number(localStorage.getItem(updateSeenKey(tab))||0)||0;}catch(_){}
+            document.querySelectorAll('[data-update-dot="'+tab+'"]').forEach(dot=>dot.classList.toggle("hidden",!(latestByTab[tab]>seen)));
+          }catch(updateError){console.warn("Indikator pembaruan "+tab+" tidak dapat dimuat:",updateError);}
+        }));
+        document.querySelectorAll("[data-tab]").forEach(button=>{
+          if(button.dataset.updateSeenBound==="true")return;
+          button.addEventListener("click",()=>{
+            const tab=button.dataset.tab;
+            if(!latestByTab[tab])return;
+            try{localStorage.setItem(updateSeenKey(tab),String(latestByTab[tab]));}catch(_){}
+            document.querySelectorAll('[data-update-dot="'+tab+'"]').forEach(dot=>dot.classList.add("hidden"));
+          });
+          button.dataset.updateSeenBound="true";
+        });
         const teacherProfileHost=document.getElementById("teacherPublicProfile");
         if(teacherProfileHost){
           try{
