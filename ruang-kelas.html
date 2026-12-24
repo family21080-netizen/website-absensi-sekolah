@@ -722,18 +722,25 @@
     .teacher-profile-summary small{font-size:11px;color:#718198}
     .teacher-profile-summary em{font-size:11px;font-style:normal;font-weight:700;color:#3977d5;margin-top:3px}
     .teacher-profile-chevron{color:#7890ad;font-size:13px}
-    .teacher-profile-dialog{width:min(420px,calc(100% - 32px));max-height:85vh;padding:0;border:0;border-radius:18px;box-shadow:0 20px 60px #14253d40;color:#24364d}
-    .teacher-profile-dialog::backdrop{background:#14253d80;backdrop-filter:blur(2px)}
-    .teacher-profile-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e8edf4}
-    .teacher-profile-dialog-head strong{font-size:15px}
-    .teacher-profile-dialog-head button{width:34px;height:34px;border:0;border-radius:9px;background:#f1f5fa;color:#53657c}
-    .teacher-profile-dialog-body{padding:22px;text-align:center}
-    .teacher-profile-dialog-avatar{width:86px;height:86px;margin:0 auto 12px;border-radius:22px;overflow:hidden;display:grid;place-items:center;background:#edf4ff;color:#3977d5;font-size:32px}
-    .teacher-profile-dialog-avatar img{width:100%;height:100%;object-fit:cover}
-    .teacher-profile-dialog-body h3{margin:0;font-size:17px}
-    .teacher-profile-dialog-body>p{margin:5px 0 18px;color:#718198;font-size:12px}
-    .teacher-profile-detail{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #edf0f5;text-align:left;font-size:12px}
-    .teacher-profile-detail span{color:#718198}.teacher-profile-detail strong{text-align:right}
+    .teacher-profile-overlay{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,29,50,.48);box-sizing:border-box}
+    .teacher-profile-overlay.open{display:flex}
+    .teacher-profile-panel{width:100%;max-width:560px;max-height:82vh;max-height:82dvh;overflow:auto;padding:22px;background:#fff;border:1px solid var(--border,#e5eaf1);border-radius:16px;box-shadow:0 18px 55px rgba(20,40,70,.22);box-sizing:border-box;animation:teacherProfilePanelIn .18s ease-out}
+    .teacher-profile-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .teacher-profile-panel-head h2{font-size:18px;margin:0;color:var(--text,#24364d)}
+    .teacher-profile-panel-head button{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--border,#e5eaf1);border-radius:9px;background:#f4f7fb;color:#53657c;cursor:pointer}
+    .teacher-profile-panel-body{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:15px;align-items:center}
+    .teacher-profile-panel-avatar{width:76px;height:76px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:#edf4ff;color:#3977d5;font-size:28px}
+    .teacher-profile-panel-avatar img{width:100%;height:100%;object-fit:cover}
+    .teacher-profile-panel-identity{min-width:0}
+    .teacher-profile-panel-identity h3{margin:0;color:var(--text,#24364d);font-size:16px;overflow-wrap:anywhere}
+    .teacher-profile-panel-identity p{margin:5px 0 0;color:var(--muted,#718198);font-size:12px}
+    .teacher-profile-detail{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px 0;border-top:1px solid #edf0f5;text-align:left;font-size:13px}
+    .teacher-profile-panel-identity+.teacher-profile-detail{margin-top:18px}
+    .teacher-profile-detail span{color:var(--muted,#718198)}
+    .teacher-profile-detail strong{text-align:right;overflow-wrap:anywhere;color:var(--text,#24364d)}
+    body.teacher-profile-modal-open{overflow:hidden}
+    @keyframes teacherProfilePanelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:480px){.teacher-profile-overlay{padding:14px}.teacher-profile-panel{max-height:calc(100dvh - 28px);padding:18px;border-radius:14px}.teacher-profile-panel-head h2{font-size:16px}}
   </style>
 </head>
 
@@ -2328,23 +2335,30 @@
               '</span><span class="teacher-profile-summary"><strong>'+amanHTML(teacherDisplayName)+'</strong>'+
               '<small>Guru Pengampu</small><small>Mata pelajaran: '+amanHTML(subjectLabel)+'</small><em>Lihat profil Guru <i class="fa-solid fa-arrow-right"></i></em></span>'+
               '<i class="fa-solid fa-chevron-right teacher-profile-chevron" aria-hidden="true"></i></button>';
-            let teacherDialog=document.getElementById("teacherPublicProfileDialog");
-            if(!teacherDialog){
-              teacherDialog=document.createElement("dialog");
-              teacherDialog.id="teacherPublicProfileDialog";
-              teacherDialog.className="teacher-profile-dialog";
-              document.body.appendChild(teacherDialog);
+            let teacherOverlay=document.getElementById("teacherPublicProfileOverlay");
+            if(!teacherOverlay){
+              teacherOverlay=document.createElement("div");
+              teacherOverlay.id="teacherPublicProfileOverlay";
+              teacherOverlay.className="teacher-profile-overlay";
+              teacherOverlay.setAttribute("role","dialog");
+              teacherOverlay.setAttribute("aria-modal","true");
+              teacherOverlay.setAttribute("aria-labelledby","teacherPublicProfileTitle");
+              document.body.appendChild(teacherOverlay);
             }
-            teacherDialog.innerHTML='<div class="teacher-profile-dialog-head"><strong>Profil Guru</strong><button type="button" data-close-teacher-profile aria-label="Tutup profil"><i class="fa-solid fa-xmark"></i></button></div>'+
-              '<div class="teacher-profile-dialog-body"><div class="teacher-profile-dialog-avatar">'+
+            teacherOverlay.innerHTML='<section class="teacher-profile-panel">'+
+              '<div class="teacher-profile-panel-head"><h2 id="teacherPublicProfileTitle">Profil Guru</h2>'+
+              '<button type="button" data-close-teacher-profile aria-label="Tutup profil"><i class="fa-solid fa-xmark"></i></button></div>'+
+              '<div class="teacher-profile-panel-body"><div class="teacher-profile-panel-avatar">'+
               (teacherPhoto?'<img src="'+amanHTML(teacherPhoto)+'" alt="Foto '+amanHTML(teacherDisplayName)+'">':'<i class="fa-solid fa-user-tie"></i>')+
-              '</div><h3>'+amanHTML(teacherDisplayName)+'</h3><p>Guru Pengampu</p>'+
+              '</div><div class="teacher-profile-panel-identity"><h3>'+amanHTML(teacherDisplayName)+'</h3><p>Guru Pengampu</p></div>'+
               '<div class="teacher-profile-detail"><span>Mata Pelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
-              '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div></div>';
+              '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div></div></section>';
             const openTeacherProfile=document.getElementById("openTeacherPublicProfile");
-            openTeacherProfile?.addEventListener("click",()=>teacherDialog.showModal());
-            teacherDialog.querySelector("[data-close-teacher-profile]")?.addEventListener("click",()=>teacherDialog.close());
-            teacherDialog.addEventListener("click",event=>{if(event.target===teacherDialog)teacherDialog.close();});
+            const closeTeacherProfile=()=>{teacherOverlay.classList.remove("open");document.body.classList.remove("teacher-profile-modal-open");};
+            openTeacherProfile?.addEventListener("click",()=>{teacherOverlay.classList.add("open");document.body.classList.add("teacher-profile-modal-open");});
+            teacherOverlay.querySelector("[data-close-teacher-profile]")?.addEventListener("click",closeTeacherProfile);
+            teacherOverlay.addEventListener("click",event=>{if(event.target===teacherOverlay)closeTeacherProfile();});
+            document.addEventListener("keydown",event=>{if(event.key==="Escape"&&teacherOverlay.classList.contains("open"))closeTeacherProfile();});
           }catch(profileError){
             console.warn("Profil Guru belum dapat dimuat:",profileError);
             teacherProfileHost.innerHTML='<div class="empty-state"><i class="fa-solid fa-user-tie"></i><p>Profil guru belum dapat dimuat. Periksa izin baca profil publik.</p></div>';
