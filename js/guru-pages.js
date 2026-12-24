@@ -546,92 +546,110 @@ async function renderProfile(){
     setSubjectFormOpen(false);
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
-  // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
-  document.addEventListener("click",async event=>{
-    const target=event.target instanceof Element ? event.target : event.target?.parentElement;
-    const button=target?.closest("[data-hide-mata-pelajaran],[data-edit-mata-pelajaran],[data-delete-mata-pelajaran]");
-    if(!button||!profileSubjectOverlay.contains(button))return;
-    event.preventDefault();
-    event.stopPropagation();
-    const closeMenu=()=>{
-      const menu=button.closest(".subject-menu");
-      const panel=menu?.querySelector(".subject-menu-panel");
-      if(panel)panel.hidden=true;
-      menu?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
+  // Setiap tombol tindakan dihubungkan langsung ke operasi Firestore.
+  // Listener berada pada tombol modal agar tidak bergantung pada delegasi event global.
+  $("profileEditSubjectAction").addEventListener("click",()=>{
+    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
+    if(!item){
+      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
       closeProfileSubjectAction();
-    };
-
-    if(button.hasAttribute("data-edit-mata-pelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-edit-mata-pelajaran"));
-      if(!item)return;
-      closeMenu();
-      editingMataPelajaranId=item.id;
-      $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
-      $("teacherMataPelajaranDescription").value=item.deskripsi||"";
-      $("teacherMataPelajaranFormTitle").textContent="Edit Mata Pelajaran";
-      $("teacherMataPelajaranSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';
-      $("teacherMataPelajaranCancel").style.display="inline-flex";
-      $("teacherMataPelajaranStatus").textContent="Mengubah: "+item.namaMataPelajaran;
-      setSubjectFormOpen(true);
-      mataPelajaranForm.scrollIntoView({behavior:"smooth",block:"center"});
       return;
     }
+    closeProfileSubjectAction();
+    editingMataPelajaranId=item.id;
+    $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
+    $("teacherMataPelajaranDescription").value=item.deskripsi||"";
+    $("teacherMataPelajaranFormTitle").textContent="Edit Mata Pelajaran";
+    $("teacherMataPelajaranSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';
+    $("teacherMataPelajaranCancel").style.display="inline-flex";
+    $("teacherMataPelajaranStatus").textContent="Mengubah: "+(item.namaMataPelajaran||"");
+    setSubjectFormOpen(true);
+    mataPelajaranForm.scrollIntoView({behavior:"smooth",block:"center"});
+  });
 
-    if(button.hasAttribute("data-hide-mata-pelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-hide-mata-pelajaran"));
-      if(!item)return;
-      closeMenu();
-      const show=item.tampilUntukSiswa===false;
-      button.disabled=true;
-      try{
-        await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{
-          tampilUntukSiswa:show,diperbaruiPada:serverTimestamp()
-        });
-        const audit=await catatAktivitasGuru(db,u,p,{
-          jenisAktivitas:show?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",
-          aktivitas:show?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",
-          targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",
-          keterangan:show?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",
-          statusBaru:show?"Ditampilkan":"Tersembunyi"
-        });
-        message(audit.ok?"Visibilitas mata pelajaran diperbarui dan dicatat di riwayat.":"Visibilitas berubah, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
-        await renderProfile();
-      }catch(error){
-        console.error("Gagal mengubah visibilitas mata pelajaran:",error);
-        $("teacherMataPelajaranStatus").textContent=error.code||error.message||"Gagal mengubah visibilitas.";
-        button.disabled=false;
-      }
+  $("profileHideSubjectAction").addEventListener("click",async()=>{
+    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
+    if(!item){
+      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
+      closeProfileSubjectAction();
       return;
     }
-
-    if(button.hasAttribute("data-delete-mata-pelajaran")){
-      const item=mataPelajaran.find(x=>x.id===button.getAttribute("data-delete-mata-pelajaran"));
-      if(!item)return;
-      closeMenu();
-      const linked=ownedClasses.filter(cl=>(Array.isArray(cl.mataPelajaranIds)&&cl.mataPelajaranIds.includes(item.id))||cl.idMataPelajaran===item.id);
-      if(linked.length){
-        $("teacherMataPelajaranStatus").textContent="Mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan mata pelajaran dari kelas terlebih dahulu.";
-        return;
-      }
-      if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'" dari akun ini?'))return;
-      button.disabled=true;
-      try{
-        const audit=await catatAktivitasGuru(db,u,p,{
-          jenisAktivitas:"mata_pelajaran_dihapus",aktivitas:"Menghapus mata pelajaran",
-          targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",
-          keterangan:"Mata pelajaran dihapus dari akun Guru.",statusBaru:"Dihapus"
-        });
-        if(!audit.ok)throw audit.error||new Error("Riwayat gagal dicatat.");
-        await deleteDoc(doc(db,"sekolah","utama","mataPelajaran",item.id));
-        message("Mata Pelajaran berhasil dihapus dan dicatat di riwayat.");
-        await renderProfile();
-      }catch(error){
-        console.error("Gagal menghapus mataPelajaran:",error);
-        $("teacherMataPelajaranStatus").textContent=error.code||error.message||"Gagal menghapus mataPelajaran.";
-        button.disabled=false;
-      }
+    const actionButton=$("profileHideSubjectAction");
+    const tampilkan=item.tampilUntukSiswa===false;
+    actionButton.disabled=true;
+    try{
+      await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{
+        tampilUntukSiswa:tampilkan,
+        diperbaruiPada:serverTimestamp()
+      });
+      closeProfileSubjectAction();
+      const audit=await catatAktivitasGuru(db,u,p,{
+        jenisAktivitas:tampilkan?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",
+        aktivitas:tampilkan?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",
+        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
+        targetUid:item.id,
+        idKelas:"",
+        namaKelas:"",
+        keterangan:tampilkan?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",
+        statusBaru:tampilkan?"Ditampilkan":"Tersembunyi"
+      });
+      $("teacherMataPelajaranStatus").textContent=audit.ok
+        ?"Perubahan visibilitas berhasil disimpan ke Firestore dan dicatat di riwayat."
+        :"Perubahan visibilitas tersimpan di Firestore, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message||"Kesalahan tidak diketahui");
+      await renderProfile();
+    }catch(error){
+      console.error("Gagal mengubah visibilitas mata pelajaran di Firestore:",error);
+      $("teacherMataPelajaranStatus").textContent="Gagal menyimpan ke Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");
+      closeProfileSubjectAction();
+    }finally{
+      actionButton.disabled=false;
     }
-  }, true);
+  });
+
+  $("profileDeleteSubjectAction").addEventListener("click",async()=>{
+    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
+    if(!item){
+      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
+      closeProfileSubjectAction();
+      return;
+    }
+    const linked=ownedClasses.filter(cl=>
+      (Array.isArray(cl.mataPelajaranIds)&&cl.mataPelajaranIds.includes(item.id))
+      ||cl.idMataPelajaran===item.id
+    );
+    if(linked.length){
+      closeProfileSubjectAction();
+      $("teacherMataPelajaranStatus").textContent="Tidak dapat menghapus: mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan dari kelas terlebih dahulu.";
+      return;
+    }
+    if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'" dari Firestore?'))return;
+    const actionButton=$("profileDeleteSubjectAction");
+    actionButton.disabled=true;
+    try{
+      const audit=await catatAktivitasGuru(db,u,p,{
+        jenisAktivitas:"mata_pelajaran_dihapus",
+        aktivitas:"Menghapus mata pelajaran",
+        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
+        targetUid:item.id,
+        idKelas:"",
+        namaKelas:"",
+        keterangan:"Mata pelajaran dihapus dari akun Guru setelah dipastikan tidak digunakan kelas.",
+        statusBaru:"Dihapus"
+      });
+      if(!audit.ok)throw audit.error||new Error("Riwayat gagal dicatat; penghapusan dibatalkan.");
+      await deleteDoc(doc(db,"sekolah","utama","mataPelajaran",item.id));
+      closeProfileSubjectAction();
+      $("teacherMataPelajaranStatus").textContent="Mata pelajaran berhasil dihapus dari Firestore.";
+      await renderProfile();
+    }catch(error){
+      console.error("Gagal menghapus mata pelajaran dari Firestore:",error);
+      $("teacherMataPelajaranStatus").textContent="Gagal menghapus dari Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");
+      closeProfileSubjectAction();
+    }finally{
+      actionButton.disabled=false;
+    }
+  });
+
   mataPelajaranForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const save=$("teacherMataPelajaranSave"),status=$("teacherMataPelajaranStatus");
