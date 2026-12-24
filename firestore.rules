@@ -2230,7 +2230,9 @@ service cloud.firestore {
         && punyaPeran(['guru'])
         && request.resource.data.keys().hasOnly([
           'namaLengkap','fotoProfil','peran','diperbaruiPada',
-          'nomorTelepon','email','tampilkanNomorTelepon','tampilkanEmail'
+          'nomorTelepon','email','tampilkanNomorTelepon','tampilkanEmail',
+          'nipNuptk','pendidikanTerakhir','bidangKeahlian','deskripsiGuru',
+          'tampilkanIdentitas','tampilkanPendidikan','tampilkanKeahlian','tampilkanDeskripsi'
         ])
         && request.resource.data.namaLengkap is string
         && request.resource.data.peran == 'Guru'
@@ -2240,7 +2242,19 @@ service cloud.firestore {
         && request.resource.data.nomorTelepon is string
         && request.resource.data.nomorTelepon.size() <= 25
         && request.resource.data.email is string
-        && request.resource.data.email.size() <= 254;
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.nipNuptk is string
+        && request.resource.data.nipNuptk.size() <= 40
+        && request.resource.data.pendidikanTerakhir is string
+        && request.resource.data.pendidikanTerakhir.size() <= 100
+        && request.resource.data.bidangKeahlian is string
+        && request.resource.data.bidangKeahlian.size() <= 150
+        && request.resource.data.deskripsiGuru is string
+        && request.resource.data.deskripsiGuru.size() <= 400
+        && request.resource.data.tampilkanIdentitas is bool
+        && request.resource.data.tampilkanPendidikan is bool
+        && request.resource.data.tampilkanKeahlian is bool
+        && request.resource.data.tampilkanDeskripsi is bool;
 
       allow delete: if false;
     }
