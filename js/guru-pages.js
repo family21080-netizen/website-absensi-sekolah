@@ -438,6 +438,10 @@ async function renderProfile(){
   let activeProfileSubjectId="";
   const profileSubjectOverlay=$("profileSubjectActionOverlay");
   document.body.appendChild(profileSubjectOverlay);
+  const lockProfileSubjectBackground=()=>{
+    document.documentElement.classList.add("profile-subject-modal-open");
+    document.body.classList.add("profile-subject-modal-open");
+  };
   const closeProfileSubjectAction=()=>{
     profileSubjectOverlay.classList.remove("open");
     activeProfileSubjectId="";
@@ -549,26 +553,71 @@ async function renderProfile(){
     const actionButton=$("profileHideSubjectAction");
     const subjectId=actionButton.dataset.hideMataPelajaran||activeProfileSubjectId;
     const item=mataPelajaran.find(x=>x.id===subjectId);
-    if(!item){$("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";return;}
+    if(!item){
+      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
+      return;
+    }
     if(actionButton.disabled)return;
-    const tampilkan=item.tampilUntukSiswa===false;
+
+    const sebelumnyaTampil=item.tampilUntukSiswa!==false;
+    const tampilkan=!sebelumnyaTampil;
     actionButton.disabled=true;
-    $("teacherMataPelajaranStatus").textContent="Menyimpan perubahan visibilitas...";
+    $("teacherMataPelajaranStatus").textContent="Menyimpan perubahan visibilitas dan riwayat...";
+
     try{
-      await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{tampilUntukSiswa:tampilkan,diperbaruiPada:serverTimestamp()});
+      // Samakan mekanisme dengan Kelola Mata Pelajaran:
+      // perubahan dokumen dan audit harus berhasil dalam satu batch.
+      const batch=writeBatch(db);
+      batch.update(
+        doc(db,"sekolah","utama","mataPelajaran",item.id),
+        {tampilUntukSiswa:tampilkan,diperbaruiPada:serverTimestamp()}
+      );
+
+      const auditRef=doc(collection(db,"riwayatAktivitasGuru"));
+      batch.set(auditRef,{
+        idAudit:auditRef.id,
+        jenisAktivitas:sebelumnyaTampil?"mata_pelajaran_disembunyikan":"mata_pelajaran_ditampilkan",
+        aktivitas:sebelumnyaTampil?"Menyembunyikan mata pelajaran dari siswa":"Menampilkan mata pelajaran kepada siswa",
+        pelakuUid:u.uid,
+        namaPelaku:p?.namaLengkap||u.displayName||u.email||"Guru",
+        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
+        targetUid:item.id,
+        idKelas:"",
+        namaKelas:"",
+        keterangan:sebelumnyaTampil
+          ?"Mata pelajaran disembunyikan dari tampilan siswa."
+          :"Mata pelajaran ditampilkan kembali kepada siswa.",
+        statusBaru:tampilkan?"Ditampilkan":"Tersembunyi",
+        dibuatPada:serverTimestamp(),
+        hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)
+      });
+
+      await batch.commit();
+
       item.tampilUntukSiswa=tampilkan;
-      actionButton.innerHTML=tampilkan?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa':'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
       actionButton.dataset.hideMataPelajaran=item.id;
-      const card=Array.from(subjectList.querySelectorAll("[data-subject-id]")).find(node=>node.dataset.subjectId===item.id);
-      const visibility=card&&card.querySelector("[data-subject-visibility]");
-      if(visibility){visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";visibility.style.color=tampilkan?"#16865b":"#687386";}
+      actionButton.innerHTML=tampilkan
+        ?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa'
+        :'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
+
+      const card=Array.from(subjectList.querySelectorAll("[data-subject-id]"))
+        .find(node=>node.dataset.subjectId===item.id);
+      const visibility=card?.querySelector("[data-subject-visibility]");
+      if(visibility){
+        visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";
+        visibility.style.color=tampilkan?"#16865b":"#687386";
+      }
+
+      $("teacherMataPelajaranStatus").textContent=tampilkan
+        ?"Mata pelajaran berhasil ditampilkan kepada siswa dan dicatat di riwayat."
+        :"Mata pelajaran berhasil disembunyikan dari siswa dan dicatat di riwayat.";
+    }catch(error){
+      console.error("Gagal mengubah visibilitas mata pelajaran:",error);
+      $("teacherMataPelajaranStatus").textContent=
+        "Perubahan tidak disimpan: "+(error.code||error.message||"Kesalahan tidak diketahui");
+    }finally{
       actionButton.disabled=false;
-      try{
-        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:tampilkan?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",aktivitas:tampilkan?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",targetNama:item.namaMataPelajaran||"Mata Pelajaran",targetUid:item.id,idKelas:"",namaKelas:"",keterangan:tampilkan?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",statusBaru:tampilkan?"Ditampilkan":"Tersembunyi"});
-        $("teacherMataPelajaranStatus").textContent=audit.ok?"Perubahan visibilitas berhasil disimpan dan dicatat di riwayat.":"Visibilitas berhasil diubah, tetapi riwayat gagal dicatat: "+(audit.error&&((audit.error.code)||(audit.error.message))||"Kesalahan tidak diketahui");
-      }catch(auditError){console.error("Riwayat perubahan visibilitas gagal dicatat:",auditError);$("teacherMataPelajaranStatus").textContent="Visibilitas berhasil diubah, tetapi riwayat gagal dicatat.";}
-    }catch(error){console.error("Gagal mengubah visibilitas mata pelajaran di Firestore:",error);$("teacherMataPelajaranStatus").textContent="Gagal menyimpan ke Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");}
-    finally{actionButton.disabled=false;}
+    }
   });
 
   $("profileDeleteSubjectAction").addEventListener("click",async()=>{
