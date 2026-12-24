@@ -1698,6 +1698,8 @@
         namaLengkap: nilaiAnggotaTeks(raw.namaLengkap ?? raw.namaSiswa ?? raw.nama, "Siswa"),
         nomorAbsen: nilaiAnggotaTeks(raw.nomorAbsen ?? raw.nomor, "—"),
         fotoProfil: typeof raw.fotoProfil === "string" ? raw.fotoProfil : "",
+        email: typeof raw.email === "string" ? raw.email : "",
+        nomorTelepon: typeof raw.nomorTelepon === "string" ? raw.nomorTelepon : "",
         idKelas: nilaiAnggotaTeks(raw.idKelas),
         namaKelas: nilaiAnggotaTeks(raw.namaKelas),
         statusKeanggotaan: status
@@ -1796,10 +1798,12 @@
                 <span class="member-status">Anggota Aktif</span>
               </div>
               <div class="class-info-grid">
-                <div class="class-info"><span>Nama</span><strong>${amanHTML(anggota.namaLengkap || "Belum tersedia")}</strong></div>
-                <div class="class-info"><span>Nomor Absen</span><strong>${amanHTML(anggota.nomorAbsen ?? "—")}</strong></div>
-                <div class="class-info"><span>Kelas</span><strong>${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
-                <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(labelStatusAnggota(anggota.statusKeanggotaan))}</strong></div>
+                <div class="class-info"><span>Nama Lengkap</span><strong>\${amanHTML(anggota.namaLengkap || "Belum tersedia")}</strong></div>
+                <div class="class-info"><span>Gmail</span><strong>\${anggota.email ? \`<a href="mailto:\${amanHTML(anggota.email)}">\${amanHTML(anggota.email)}</a>\` : "Belum diisi"}</strong></div>
+                <div class="class-info"><span>Nomor Telepon</span><strong>\${anggota.nomorTelepon ? \`<a href="tel:\${amanHTML(anggota.nomorTelepon)}">\${amanHTML(anggota.nomorTelepon)}</a>\` : "Belum diisi"}</strong></div>
+                <div class="class-info"><span>Nomor Absen</span><strong>\${amanHTML(anggota.nomorAbsen ?? "—")}</strong></div>
+                <div class="class-info"><span>Kelas</span><strong>\${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
+                <div class="class-info"><span>Status Keanggotaan</span><strong>\${amanHTML(labelStatusAnggota(anggota.statusKeanggotaan))}</strong></div>
               </div>
             </div>${panelKehadiran}
           `;
