@@ -548,7 +548,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
-              'namaLengkap', 'nomorTelepon', 'alamat', 'diperbaruiPada'
+              'namaLengkap', 'nomorTelepon', 'alamat', 'fotoProfil', 'diperbaruiPada'
             ])
           && request.resource.data.namaLengkap is string
           && request.resource.data.namaLengkap.size() >= 2
@@ -557,6 +557,9 @@ service cloud.firestore {
           && request.resource.data.nomorTelepon.size() <= 25
           && request.resource.data.alamat is string
           && request.resource.data.alamat.size() <= 250
+          && (!('fotoProfil' in request.resource.data)
+            || (request.resource.data.fotoProfil is string
+              && request.resource.data.fotoProfil.size() <= 2048))
           && request.resource.data.diperbaruiPada == request.time
         )
         || (
@@ -2183,6 +2186,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'namaLengkap',
           'fotoProfil',
+          'email',
+          'nomorTelepon',
           'idKelas',
           'namaKelas',
           'nomorAbsen',
@@ -2191,6 +2196,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'namaLengkap',
           'fotoProfil',
+          'email',
+          'nomorTelepon',
           'idKelas',
           'namaKelas',
           'nomorAbsen',
@@ -2198,6 +2205,9 @@ service cloud.firestore {
         ])
         && request.resource.data.namaLengkap is string
         && request.resource.data.fotoProfil is string
+        && request.resource.data.email is string
+        && request.resource.data.nomorTelepon is string
+        && request.resource.data.nomorTelepon.size() <= 25
         && request.resource.data.idKelas is string
         && request.resource.data.namaKelas is string
         && request.resource.data.nomorAbsen is int
@@ -2214,9 +2224,21 @@ service cloud.firestore {
           request.resource.data.nomorAbsen
         )
         && request.resource.data.namaLengkap
-          == get(profilPath(
+          == getAfter(profilPath(
             getAfter(pemetaanProfilPath(idProfil)).data.uid
           )).data.namaLengkap
+        && request.resource.data.email
+          == getAfter(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.email
+        && request.resource.data.nomorTelepon
+          == (getAfter(profilPath(
+            getAfter(pemetaanProfilPath(idProfil)).data.uid
+          )).data.nomorTelepon is string
+            ? getAfter(profilPath(
+                getAfter(pemetaanProfilPath(idProfil)).data.uid
+              )).data.nomorTelepon
+            : '')
         && request.resource.data.fotoProfil
           == (get(profilPath(
             getAfter(pemetaanProfilPath(idProfil)).data.uid
@@ -2237,6 +2259,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'namaLengkap',
           'fotoProfil',
+          'email',
+          'nomorTelepon',
           'idKelas',
           'namaKelas',
           'nomorAbsen',
@@ -2245,6 +2269,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'namaLengkap',
           'fotoProfil',
+          'email',
+          'nomorTelepon',
           'idKelas',
           'namaKelas',
           'nomorAbsen',
@@ -2252,6 +2278,9 @@ service cloud.firestore {
         ])
         && request.resource.data.namaLengkap is string
         && request.resource.data.fotoProfil is string
+        && request.resource.data.email is string
+        && request.resource.data.nomorTelepon is string
+        && request.resource.data.nomorTelepon.size() <= 25
         && request.resource.data.idKelas is string
         && request.resource.data.namaKelas is string
         && request.resource.data.nomorAbsen is int
@@ -2288,6 +2317,24 @@ service cloud.firestore {
               getAfter(pemetaanProfilPath(idProfil)).data.uid
             )
           ).data.namaLengkap
+        && request.resource.data.email
+          == getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.email
+        && request.resource.data.nomorTelepon
+          == (getAfter(
+            profilPath(
+              getAfter(pemetaanProfilPath(idProfil)).data.uid
+            )
+          ).data.nomorTelepon is string
+            ? getAfter(
+                profilPath(
+                  getAfter(pemetaanProfilPath(idProfil)).data.uid
+                )
+              ).data.nomorTelepon
+            : '')
         && request.resource.data.fotoProfil
           == getAfter(
             profilPath(
@@ -2398,6 +2445,31 @@ service cloud.firestore {
             || (resource.data.statusKeanggotaan == 'nonaktif_sementara'
               && request.resource.data.statusKeanggotaan == 'aktif')
           )
+        );
+
+      || (
+          punyaPeran(['siswa'])
+          && resource.data.idKelas == profilSaya().idKelas
+          && resource.data.statusKeanggotaan == 'aktif'
+          && exists(pemetaanProfilPath(idProfil))
+          && get(pemetaanProfilPath(idProfil)).data.uid == request.auth.uid
+          && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.nomorAbsen == resource.data.nomorAbsen
+          && request.resource.data.statusKeanggotaan == resource.data.statusKeanggotaan
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['namaLengkap', 'fotoProfil', 'email', 'nomorTelepon'])
+          && request.resource.data.namaLengkap
+            == getAfter(profilPath(request.auth.uid)).data.namaLengkap
+          && request.resource.data.email
+            == getAfter(profilPath(request.auth.uid)).data.email
+          && request.resource.data.nomorTelepon
+            == (getAfter(profilPath(request.auth.uid)).data.nomorTelepon is string
+              ? getAfter(profilPath(request.auth.uid)).data.nomorTelepon
+              : '')
+          && request.resource.data.fotoProfil
+            == (getAfter(profilPath(request.auth.uid)).data.fotoProfil is string
+              ? getAfter(profilPath(request.auth.uid)).data.fotoProfil
+              : '')
         );
 
       allow delete: if pengelolaUtama();
