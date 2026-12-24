@@ -1567,8 +1567,37 @@
         });
         await auth.currentUser.reload();
         penggunaAktif = auth.currentUser;
+
+        const emailProfil=String(profilAktif?.email||penggunaAktif.email||"").trim();
+        const kelasProfil=String(profilAktif?.idKelas||"");
+        const nomorProfil=Number(profilAktif?.nomorAbsen);
+        if(!kelasProfil||!Number.isInteger(nomorProfil)||nomorProfil<1){
+          throw new Error("Data kelas dan nomor absen tidak valid untuk sinkronisasi foto profil.");
+        }
+        const publicSnap=await getDocs(query(
+          collection(db,"profilAnggotaKelas"),
+          where("idKelas","==",kelasProfil),
+          where("nomorAbsen","==",nomorProfil),
+          where("statusKeanggotaan","==","aktif")
+        ));
+        if(publicSnap.size!==1){
+          throw new Error("Profil publik belum tersinkron. Minta Pengelola menjalankan Sinkronisasi Anggota.");
+        }
+        const batch=writeBatch(db);
+        batch.update(doc(db,"sekolah","utama","pengguna",penggunaAktif.uid),{
+          fotoProfil:penggunaAktif.photoURL||dataGoogle.picture,
+          diperbaruiPada:serverTimestamp()
+        });
+        batch.update(publicSnap.docs[0].ref,{
+          namaLengkap:profilAktif?.namaLengkap||penggunaAktif.displayName||"Siswa",
+          email:emailProfil,
+          nomorTelepon:String(profilAktif?.nomorTelepon||""),
+          fotoProfil:penggunaAktif.photoURL||dataGoogle.picture
+        });
+        await batch.commit();
+        profilAktif={...profilAktif,fotoProfil:penggunaAktif.photoURL||dataGoogle.picture};
         tampilkanFotoGoogle(penggunaAktif.photoURL || dataGoogle.picture);
-        status.textContent = "Foto profil terbaru dari Google sudah diterapkan pada akun website. Tidak ada foto yang diunggah ke Firebase Storage.";
+        status.textContent = "Foto profil Google berhasil diperbarui dan disinkronkan ke profil anggota kelas.";
       } catch (error) {
         console.error("Gagal memperbarui foto Google:", error);
         status.textContent = error.code === "auth/popup-closed-by-user"
