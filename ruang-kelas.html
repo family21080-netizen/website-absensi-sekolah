@@ -944,6 +944,8 @@
     let uidSiswaAktif = null;
     let hentikanPantauanMateri = null;
     let timerPembaruanPengumuman = null;
+    const requestedSubjectId = new URLSearchParams(window.location.search).get("subject") || "";
+    let subjectDataAktif = null;
 
     const cacheData = {
       materi:null,
@@ -1132,10 +1134,15 @@
 
       const snapshot = await getDocs(dataQuery);
 
-      return snapshot.docs.map(d => ({
+      const records = snapshot.docs.map(d => ({
         id:d.id,
         ...d.data()
       }));
+      // Ruang mata pelajaran hanya menampilkan dokumen yang secara eksplisit
+      // ditautkan ke mata pelajaran terpilih. Data kelas lama tidak dicampur.
+      return requestedSubjectId
+        ? records.filter(item => item.idMataPelajaran === requestedSubjectId)
+        : records;
     }
 
 
@@ -2100,6 +2107,26 @@
 
         const kelas = kelasSnap.data();
 
+        if (requestedSubjectId) {
+          const subjectIdsForClass = Array.isArray(kelas.mataPelajaranIds)
+            ? kelas.mataPelajaranIds
+            : (kelas.idMataPelajaran ? [kelas.idMataPelajaran] : []);
+          if (!subjectIdsForClass.includes(requestedSubjectId)) {
+            tampilkanError("Mata Pelajaran Tidak Terhubung", "Mata pelajaran ini tidak terdaftar pada kelas yang dipilih.");
+            return;
+          }
+          const subjectSnap = await getDoc(doc(db, "sekolah", "utama", "mataPelajaran", requestedSubjectId));
+          if (!subjectSnap.exists()) {
+            tampilkanError("Mata Pelajaran Tidak Ditemukan", "Data mata pelajaran tidak tersedia.");
+            return;
+          }
+          subjectDataAktif = { id: subjectSnap.id, ...subjectSnap.data() };
+          if (subjectDataAktif.statusMataPelajaran !== "aktif" || subjectDataAktif.tampilUntukSiswa === false) {
+            tampilkanError("Mata Pelajaran Tidak Tersedia", "Mata pelajaran ini sedang nonaktif atau disembunyikan dari siswa.");
+            return;
+          }
+        }
+
         if (!modeSiswaPengelola && String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
           tampilkanError(
             "Kelas Tidak Aktif",
@@ -2162,10 +2189,13 @@
         hentikanPantauanMateri = onSnapshot(
           materiKelasQuery,
           snapshot => {
-            cacheData.materi = snapshot.docs.map(item => ({
+            const materiRecords = snapshot.docs.map(item => ({
               id: item.id,
               ...item.data()
             }));
+            cacheData.materi = requestedSubjectId
+              ? materiRecords.filter(item => item.idMataPelajaran === requestedSubjectId)
+              : materiRecords;
             const tabMateriAktif = document.querySelector('[data-tab="materi"]');
             if (tabMateriAktif && tabMateriAktif.classList.contains("active")) {
               tampilkanMateri();
@@ -2178,6 +2208,8 @@
 
         dataRingkasan = {
           idKelas:idKelasAkses,
+          idMataPelajaran:requestedSubjectId || "",
+          namaMataPelajaran:subjectDataAktif?.namaMataPelajaran || "",
           namaKelas,
           jumlahSiswa,
           namaGuru,
@@ -2196,7 +2228,7 @@
           roleBadge.innerHTML='<i class="fa-solid fa-user-shield"></i> Mode Siswa Pengelola Utama';
         }
 
-        isi("classTitle",namaKelas);
+        isi("classTitle",requestedSubjectId ? namaKelas + " · " + (subjectDataAktif?.namaMataPelajaran || "Mata Pelajaran") : namaKelas);
         isi("infoClassName",namaKelas);
         const subjectIds = Array.isArray(kelas.mataPelajaranIds)
           ? kelas.mataPelajaranIds
@@ -2210,9 +2242,11 @@
         }
         const subtitle=document.getElementById("classMataPelajaranSubtitle");
         if(subtitle){
-          subtitle.textContent=namaMataPelajaran.length
-            ? "Mata pelajaran kelas: "+namaMataPelajaran.join(", ")+". Informasi pembelajaran ditampilkan di sini."
-            : "Belum ada mata pelajaran yang dihubungkan ke kelas ini.";
+          subtitle.textContent=requestedSubjectId
+            ? "Ruang khusus "+(subjectDataAktif?.namaMataPelajaran || "mata pelajaran")+". Materi, tugas, jadwal, folder pengumpulan, dan pengumuman difilter berdasarkan mata pelajaran ini."
+            : (namaMataPelajaran.length
+              ? "Mata pelajaran kelas: "+namaMataPelajaran.join(", ")+". Informasi pembelajaran ditampilkan di sini."
+              : "Belum ada mata pelajaran yang dihubungkan ke kelas ini.");
         }
         isi("infoStudentCount",jumlahSiswa);
         isi("infoClassStatus","Aktif");
