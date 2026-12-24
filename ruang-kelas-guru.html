@@ -190,6 +190,32 @@ a{color:inherit;text-decoration:none}
 .record-menu > div button:hover,.member-menu > div button:hover,.attendance-menu > div button:hover { background:#f1f6ff; }
 .record-menu > div button.danger,.member-menu > div button.danger,.attendance-menu > div button.danger { color:#bd4545; }
 
+
+/* Penyelarasan visual Ruang Kelas Guru dengan sistem visual Ruang Kelas Siswa. */
+:root{--border:#e8edf5;--shadow:0 8px 28px rgba(32,65,110,.06)}
+.page{width:min(1120px,92%);padding-bottom:45px}
+.breadcrumb{margin:22px 0 19px}
+.hero{min-height:185px;padding:30px;border-radius:17px;background:linear-gradient(115deg,#244f91,#4785d9);box-shadow:0 10px 25px rgba(57,119,213,.13)}
+.hero .eyebrow{display:inline-flex;gap:7px;padding:7px 10px;background:#ffffff24;border-radius:7px;font-size:10px;letter-spacing:.3px;margin-bottom:16px}
+.hero h1{font-size:27px;margin-bottom:9px}
+.hero p{color:#e0ebfb;font-size:12px;line-height:1.7}
+.hero-icon{width:auto;height:auto;flex:0 0 auto;border:0;background:transparent;border-radius:0;font-size:68px;opacity:.2;padding:0 25px}
+.class-picker{padding:14px 16px;margin:16px 0;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 7px 22px rgba(32,65,110,.04)}
+.class-picker select{min-height:42px;border-radius:9px}
+.stats{gap:10px;margin:16px 0}
+.stat{border-radius:12px;box-shadow:0 8px 28px rgba(32,65,110,.06)}
+.panel{border-radius:14px;box-shadow:0 8px 28px rgba(32,65,110,.06)}
+.panel-heading{padding:18px 20px}
+.tabs{display:flex;align-items:center;gap:7px;padding:11px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;background:#fff}
+.tab-button{flex:0 0 auto;justify-content:center;padding:9px 13px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#60718a;font-size:10px;white-space:nowrap}
+.tab-button.active{background:#eaf2ff;border-color:#dbe8fb;color:#285fae}
+.tab-button:hover{background:#f1f6ff}
+.tab-content{padding:20px}
+@media(max-width:900px){.page{width:calc(100% - 32px)}.tabs{display:flex;grid-template-columns:none}.tab-button{flex:0 0 auto}}
+@media(max-width:700px){.hero{padding:23px;min-height:155px}.hero h1{font-size:22px}.hero-icon{font-size:52px;padding:0}.page{margin-top:22px}}
+@media(max-width:620px){.page{width:92%}.hero{padding:20px;min-height:145px}.hero h1{font-size:19px}.hero p{font-size:10px}.hero-icon{font-size:40px}.class-picker{align-items:stretch}.class-picker select{width:100%}.tabs{padding:11px 12px;gap:7px}.tab-button{padding:9px 12px;font-size:10px}.tab-content{padding:14px}}
+@media(max-width:480px){.topbar{height:62px;padding:0 4%}.brand-small{font-size:12px}.menu-button{width:36px;height:36px}.page{width:92%}.breadcrumb{margin-bottom:19px}.hero{padding:20px}.hero-icon{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:12px}.stat-value{font-size:17px}.panel-heading{padding:16px}.tab-content{padding:14px}}
+
 </style>
   <link rel="stylesheet" href="./sidebar-theme.css">
 </head>
