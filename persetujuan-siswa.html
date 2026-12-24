@@ -833,6 +833,7 @@
         transaction.set(profileRef, {
           namaLengkap: data.namaLengkap,
           email: data.email,
+          nomorTelepon: String(data.nomorTelepon||""),
           peran: ["siswa"],
           statusAkun: "aktif",
           fotoProfil: "",
@@ -869,6 +870,8 @@
         transaction.set(publicMemberRef, {
           namaLengkap: data.namaLengkap || "Siswa",
           fotoProfil: "",
+          email: String(data.email||""),
+          nomorTelepon: String(data.nomorTelepon||""),
           idKelas: data.idKelas,
           namaKelas: data.namaKelas || classData.namaKelas || "",
           nomorAbsen: number,
