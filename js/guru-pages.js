@@ -415,7 +415,7 @@ async function renderProfile(){
     const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id).sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
     const dibuat=j.dibuatPada?.toDate?j.dibuatPada.toDate().toLocaleDateString("id-ID"):"Waktu belum tersedia";
     const visible=j.tampilUntukSiswa!==false;
-    return '<article class="item subject-profile-item" data-subject-id="'+esc(j.id)+'" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Tindakan mata pelajaran" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></article>';
+    return '<article class="item subject-profile-item" data-subject-id="'+esc(j.id)+'" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span data-subject-visibility style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Tindakan mata pelajaran" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></article>';
   }).join(""):'<div class="empty">Belum ada mata pelajaran. Tambahkan melalui formulir di bawah.</div>';
   const legacy=ownedClasses.filter(c=>!(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.length)&&!c.idMataPelajaran);
   $("content").innerHTML=
@@ -473,8 +473,24 @@ async function renderProfile(){
     activeProfileSubjectId="";
     unlockProfileSubjectBackground();
   };
-  $("closeProfileSubjectAction").addEventListener("click",closeProfileSubjectAction);
-  profileSubjectOverlay.addEventListener("click",event=>{if(event.target===profileSubjectOverlay)closeProfileSubjectAction();});
+  const closeSubjectActionButton=$("closeProfileSubjectAction");
+  closeSubjectActionButton.addEventListener("pointerdown",event=>event.stopPropagation());
+  closeSubjectActionButton.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    closeProfileSubjectAction();
+  });
+  profileSubjectOverlay.addEventListener("click",event=>{
+    const closeButton=event.target instanceof Element
+      ?event.target.closest("#closeProfileSubjectAction"):null;
+    if(closeButton){
+      event.preventDefault();
+      event.stopPropagation();
+      closeProfileSubjectAction();
+      return;
+    }
+    if(event.target===profileSubjectOverlay)closeProfileSubjectAction();
+  });
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&profileSubjectOverlay.classList.contains("open"))closeProfileSubjectAction();});
   const closeSubjectMenus=(except=null)=>{
     document.querySelectorAll("#teacherMataPelajaranList .subject-menu-panel:not([hidden])").forEach(panel=>{
@@ -582,7 +598,16 @@ async function renderProfile(){
         tampilUntukSiswa:tampilkan,
         diperbaruiPada:serverTimestamp()
       });
-      closeProfileSubjectAction();
+      item.tampilUntukSiswa=tampilkan;
+      actionButton.innerHTML=tampilkan
+        ?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa'
+        :'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
+      const card=subjectList.querySelector('[data-subject-id="'+CSS.escape(item.id)+'"]');
+      const visibility=card?.querySelector("[data-subject-visibility]");
+      if(visibility){
+        visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";
+        visibility.style.color=tampilkan?"#16865b":"#687386";
+      }
       const audit=await catatAktivitasGuru(db,u,p,{
         jenisAktivitas:tampilkan?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",
         aktivitas:tampilkan?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",
@@ -596,11 +621,9 @@ async function renderProfile(){
       $("teacherMataPelajaranStatus").textContent=audit.ok
         ?"Perubahan visibilitas berhasil disimpan ke Firestore dan dicatat di riwayat."
         :"Perubahan visibilitas tersimpan di Firestore, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message||"Kesalahan tidak diketahui");
-      await renderProfile();
     }catch(error){
       console.error("Gagal mengubah visibilitas mata pelajaran di Firestore:",error);
       $("teacherMataPelajaranStatus").textContent="Gagal menyimpan ke Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");
-      closeProfileSubjectAction();
     }finally{
       actionButton.disabled=false;
     }
