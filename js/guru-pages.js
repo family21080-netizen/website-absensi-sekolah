@@ -437,7 +437,37 @@ async function renderProfile(){
   subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
   let activeProfileSubjectId="";
   const profileSubjectOverlay=$("profileSubjectActionOverlay");
-  const closeProfileSubjectAction=()=>{profileSubjectOverlay.classList.remove("open");activeProfileSubjectId="";};
+  let profileSubjectScrollY=0;
+  let profileSubjectBodyLocked=false;
+  const lockProfileSubjectBackground=()=>{
+    if(profileSubjectBodyLocked)return;
+    profileSubjectScrollY=window.scrollY||window.pageYOffset||0;
+    document.documentElement.classList.add("profile-subject-modal-open");
+    document.body.classList.add("profile-subject-modal-open");
+    document.body.style.position="fixed";
+    document.body.style.top="-"+profileSubjectScrollY+"px";
+    document.body.style.left="0";
+    document.body.style.right="0";
+    document.body.style.width="100%";
+    profileSubjectBodyLocked=true;
+  };
+  const unlockProfileSubjectBackground=()=>{
+    if(!profileSubjectBodyLocked)return;
+    document.documentElement.classList.remove("profile-subject-modal-open");
+    document.body.classList.remove("profile-subject-modal-open");
+    document.body.style.position="";
+    document.body.style.top="";
+    document.body.style.left="";
+    document.body.style.right="";
+    document.body.style.width="";
+    profileSubjectBodyLocked=false;
+    window.scrollTo(0,profileSubjectScrollY);
+  };
+  const closeProfileSubjectAction=()=>{
+    profileSubjectOverlay.classList.remove("open");
+    activeProfileSubjectId="";
+    unlockProfileSubjectBackground();
+  };
   $("closeProfileSubjectAction").addEventListener("click",closeProfileSubjectAction);
   profileSubjectOverlay.addEventListener("click",event=>{if(event.target===profileSubjectOverlay)closeProfileSubjectAction();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&profileSubjectOverlay.classList.contains("open"))closeProfileSubjectAction();});
@@ -464,6 +494,8 @@ async function renderProfile(){
     $("profileHideSubjectAction").innerHTML=item.tampilUntukSiswa===false?'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa':'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa';
     $("profileDeleteSubjectAction").dataset.deleteMataPelajaran=item.id;
     profileSubjectOverlay.classList.add("open");
+    lockProfileSubjectBackground();
+    $("closeProfileSubjectAction").focus();
   });
   if(document.documentElement.dataset.teacherSubjectMenuEvents!=="ready"){
     document.documentElement.dataset.teacherSubjectMenuEvents="ready";
@@ -510,10 +542,10 @@ async function renderProfile(){
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
   // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
-  subjectList.addEventListener("click",async event=>{
+  profileSubjectOverlay.addEventListener("click",async event=>{
     const target=event.target instanceof Element ? event.target : event.target?.parentElement;
     const button=target?.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
-    if(!button||!subjectList.contains(button))return;
+    if(!button||!profileSubjectOverlay.contains(button))return;
     event.preventDefault();
     event.stopPropagation();
     const closeMenu=()=>{
