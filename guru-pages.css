@@ -205,7 +205,6 @@ html.profile-subject-modal-open,
 body.profile-subject-modal-open{
   overflow:hidden!important;
   overscroll-behavior:none!important;
-  touch-action:none!important;
 }
 .profile-subject-action-overlay{
   position:fixed!important;
