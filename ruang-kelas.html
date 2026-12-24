@@ -738,6 +738,9 @@
     .teacher-profile-panel-identity+.teacher-profile-detail{margin-top:18px}
     .teacher-profile-detail span{color:var(--muted,#718198)}
     .teacher-profile-detail strong{text-align:right;overflow-wrap:anywhere;color:var(--text,#24364d)}
+    .teacher-contact-link{display:inline-flex;align-items:center;gap:6px;color:#3977d5;text-decoration:none;overflow-wrap:anywhere}
+    .teacher-contact-link:hover{text-decoration:underline}
+    .teacher-whatsapp-link{color:#168b58}
     body.teacher-profile-modal-open{overflow:hidden}
     @keyframes teacherProfilePanelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
     @media(max-width:480px){.teacher-profile-overlay{padding:14px}.teacher-profile-panel{max-height:calc(100dvh - 28px);padding:18px;border-radius:14px}.teacher-profile-panel-head h2{font-size:16px}}
@@ -2328,6 +2331,11 @@
             const teacherProfile=teacherProfileSnap?.exists()?teacherProfileSnap.data():{};
             const teacherDisplayName=teacherProfile.namaLengkap||namaGuru;
             const teacherPhoto=urlAman(teacherProfile.fotoProfil||"");
+            const teacherPhone=teacherProfile.tampilkanNomorTelepon===true?String(teacherProfile.nomorTelepon||"").trim():"";
+            const teacherEmail=teacherProfile.tampilkanEmail===true?String(teacherProfile.email||"").trim():"";
+            const teacherPhoneDigits=teacherPhone.replace(/\\D/g,"");
+            const teacherWhatsAppNumber=teacherPhoneDigits?(teacherPhoneDigits.startsWith("0")?"62"+teacherPhoneDigits.slice(1):teacherPhoneDigits.startsWith("62")?teacherPhoneDigits:"62"+teacherPhoneDigits):"";
+            const teacherWhatsAppUrl=teacherWhatsAppNumber?"https://wa.me/"+teacherWhatsAppNumber:"";
             const subjectLabel=subjectDataAktif?.namaMataPelajaran||namaMataPelajaran.filter(Boolean).join(", ")||"Belum ada mata pelajaran";
             teacherProfileHost.innerHTML='<button type="button" id="openTeacherPublicProfile" class="teacher-profile-open" aria-haspopup="dialog" aria-controls="teacherPublicProfileDialog">'+
               '<span class="teacher-profile-avatar">'+
@@ -2352,7 +2360,10 @@
               (teacherPhoto?'<img src="'+amanHTML(teacherPhoto)+'" alt="Foto '+amanHTML(teacherDisplayName)+'">':'<i class="fa-solid fa-user-tie"></i>')+
               '</div><div class="teacher-profile-panel-identity"><h3>'+amanHTML(teacherDisplayName)+'</h3><p>Guru Pengampu</p></div>'+
               '<div class="teacher-profile-detail"><span>Mata Pelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
-              '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div></div></section>';
+              '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div>'+
+              (teacherPhone&&teacherWhatsAppUrl?'<div class="teacher-profile-detail"><span>WhatsApp</span><strong><a class="teacher-contact-link teacher-whatsapp-link" href="'+amanHTML(teacherWhatsAppUrl)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> '+amanHTML(teacherPhone)+'</a></strong></div>':'')+
+              (teacherEmail?'<div class="teacher-profile-detail"><span>Gmail</span><strong><a class="teacher-contact-link" href="mailto:'+amanHTML(teacherEmail)+'"><i class="fa-regular fa-envelope"></i> '+amanHTML(teacherEmail)+'</a></strong></div>':'')+
+              '</div></section>';
             const openTeacherProfile=document.getElementById("openTeacherPublicProfile");
             const closeTeacherProfile=()=>{teacherOverlay.classList.remove("open");document.body.classList.remove("teacher-profile-modal-open");};
             openTeacherProfile?.addEventListener("click",()=>{teacherOverlay.classList.add("open");document.body.classList.add("teacher-profile-modal-open");});
