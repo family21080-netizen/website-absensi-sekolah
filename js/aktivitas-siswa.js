@@ -22,6 +22,7 @@ function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 function dateText(v){let d=v?.toDate?.()|| (v instanceof Date?v:typeof v==="number"?new Date(v):typeof v==="string"?new Date(v):null);return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(d):"Tanggal belum tersedia";}
 function timeValue(v){if(v?.toMillis)return v.toMillis();if(v instanceof Date)return v.getTime();if(typeof v==="number")return v;if(typeof v==="string"){const n=Date.parse(v);return Number.isNaN(n)?0:n;}return 0;}
 function urlSafe(v){if(typeof v!=="string"||!v.trim())return "";try{const u=new URL(v);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}}
+function whatsappUrl(v){let n=String(v||"").replace(/\D/g,"");if(!n)return "";if(n.startsWith("0"))n="62"+n.slice(1);else if(!n.startsWith("62"))n="62"+n;return "https://wa.me/"+n;}
 function empty(title,msg,icon="fa-folder-open"){return '<div class="empty-state"><i class="fa-solid '+icon+'"></i><h3>'+safe(title)+'</h3><p>'+safe(msg)+'</p></div>';}
 function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(title)+'</div></div>'+(desc?'<div class="record-description">'+safe(desc)+'</div>':"")+(meta?'<div class="record-meta">'+meta+'</div>':"")+(link?'<a class="file-link" href="'+safe(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid '+icon+'"></i>'+safe(label)+'</a>':"")+'</article>';}
 function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').join("");}
@@ -177,7 +178,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
       '<div class="class-info-grid">'+
       '<div class="class-info"><span>Nama Lengkap</span><strong>'+safe(x.namaLengkap||"Belum tersedia")+'</strong></div>'+
       '<div class="class-info"><span>Gmail</span><strong>'+(email?'<a href="mailto:'+safe(email)+'">'+safe(email)+'</a>':"Belum diisi")+'</strong></div>'+
-      '<div class="class-info"><span>Nomor Telepon</span><strong>'+(phone?'<a href="tel:'+safe(phone)+'">'+safe(phone)+'</a>':"Belum diisi")+'</strong></div>'+
+      '<div class="class-info"><span>Nomor Telepon</span><strong>'+(phone?'<a href="'+safe(whatsappUrl(phone))+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> '+safe(phone)+' · Chat WhatsApp</a>':"Belum diisi")+'</strong></div>'+
       '<div class="class-info"><span>Nomor Absen</span><strong>'+safe(x.nomorAbsen??"—")+'</strong></div>'+
       '<div class="class-info"><span>Kelas</span><strong>'+safe(x.namaKelas||namaKelas)+'</strong></div>'+
       '<div class="class-info"><span>Status Keanggotaan</span><strong>'+safe(memberStatusLabel)+'</strong></div>'+
