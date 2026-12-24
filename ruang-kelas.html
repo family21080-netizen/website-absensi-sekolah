@@ -1872,8 +1872,8 @@
 
         const snapshot = await getDocs(anggotaQuery);
 
-        // Normalisasi menjaga format nama, nomor absen, foto, dan status.
-        // Sumber tetap profil publik khusus kelas; email dan UID tidak dibaca.
+        // Sumber profil publik khusus kelas; hanya data profil yang diizinkan
+        // dibaca. UID dan alamat pribadi tidak pernah dimuat ke tampilan siswa.
         semuaAnggotaKelas = snapshot.docs
           .map(d => normalisasiAnggotaPublik(d.data()))
           .filter(anggota => anggota.statusKeanggotaan === "aktif");
