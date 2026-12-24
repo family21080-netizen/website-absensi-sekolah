@@ -865,8 +865,8 @@
           nomorAbsen: number
         });
 
-        // Buat data profil publik yang aman ditampilkan.
-        // Tidak menyimpan email maupun UID siswa.
+        // Profil publik memuat kontak yang memang boleh dilihat teman sekelas.
+        // UID tetap hanya berada di dokumen pemetaan privat; alamat tidak disalin.
         transaction.set(publicMemberRef, {
           namaLengkap: data.namaLengkap || "Siswa",
           fotoProfil: "",
