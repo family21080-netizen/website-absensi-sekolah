@@ -774,6 +774,10 @@ async function saveTeacherProfile(event){
     try{await updateProfile(state.user,{displayName:namaLengkap});}
     catch(authError){console.warn("Sinkronisasi nama Firebase Auth gagal:",authError);}
     state.profile={...state.profile,namaLengkap,nomorTelepon,alamat};
+    try{await setDoc(doc(db,"profilGuruPublik",state.user.uid),{
+      namaLengkap,fotoProfil:state.profile.fotoProfil||state.user.photoURL||"",
+      peran:"Guru",diperbaruiPada:serverTimestamp()
+    },{merge:true});}catch(publicProfileError){console.warn("Profil publik Guru belum tersinkron:",publicProfileError);}
     status.textContent="Profil berhasil diperbarui.";
     message("Informasi profil berhasil disimpan.");
     renderProfile();
@@ -791,6 +795,14 @@ async function init(user){
   state.user=user;
   state.profile=await getProfilSesi(user,{force:true});
   if(!state.profile) throw new Error("Profil pengguna tidak ditemukan.");
+  try{
+    await setDoc(doc(db,"profilGuruPublik",user.uid),{
+      namaLengkap:state.profile.namaLengkap||state.profile["Nama lengkap "]||user.displayName||"Guru",
+      fotoProfil:state.profile.fotoProfil||user.photoURL||"",
+      peran:"Guru",
+      diperbaruiPada:serverTimestamp()
+    },{merge:true});
+  }catch(publicProfileError){console.warn("Sinkronisasi profil publik Guru belum berhasil:",publicProfileError);}
   const storedRoles=Array.isArray(state.profile.peran)?state.profile.peran:[];
   if(String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase()!=="aktif") throw new Error("Akun belum aktif.");
   let selectedRole="";try{selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
