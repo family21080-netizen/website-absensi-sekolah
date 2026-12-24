@@ -195,7 +195,7 @@ function showError(title,msg){$("pageContent").innerHTML=empty(title,msg,"fa-tri
 onAuthStateChanged(auth,async user=>{
  if(!user){showError("Belum Login","Silakan masuk menggunakan akun Google.");return;}
  try{
-  const profile=await getProfilSesi(user,{force:true});
+  const profile=await getProfilSesi(user,{maxAgeMs:10*60*1000});
   if(!profile)throw new Error("Profil akun tidak ditemukan.");
   if(String(profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
   const roles=Array.isArray(profile.peran)?profile.peran:[];
