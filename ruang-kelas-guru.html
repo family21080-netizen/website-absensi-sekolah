@@ -379,13 +379,13 @@ async function loadSubjectsForClass(classId,preferredId=""){
  state.subjectId=state.subjects.some(s=>s.id===preferredId)?preferredId:(state.subjects[0]?.id||"");
  select.value=state.subjectId;select.disabled=!state.subjects.length;
  const hint=document.querySelector(".class-picker .hint");
- if(hint)hint.textContent=state.subjects.length?"Konten dan aktivitas mengikuti mata pelajaran yang dipilih.":"Tambahkan atau hubungkan mata pelajaran ke kelas ini terlebih dahulu.";
+ if(hint)hint.textContent=state.subjects.length?"Konten baru akan ditautkan ke mata pelajaran terpilih. Data lama tetap tersedia pada daftar Guru.":"Tambahkan atau hubungkan mata pelajaran ke kelas ini terlebih dahulu.";
 }
 async function getClassDocs(name,classId=state.classId){
  if(!classId)throw new Error("Pilih kelas terlebih dahulu.");
  if(!state.subjectId)return [];
  const snap=await getDocs(query(collection(db,name),where("idKelas","==",classId)));
- return snap.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.idMataPelajaran===state.subjectId);
+ return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
 function recordMenu(kind,id,link=""){
  const actions=[];
@@ -502,7 +502,7 @@ async function loadSubmissionFolders(){
  });
  try{
   const snap=await getDocs(query(collection(db,"pengumpulanTugas"),where("idKelas","==",state.classId)));
-  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.idMataPelajaran===state.subjectId).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
+  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
   $("submissionFolderList").innerHTML=folders.length?folders.map(x=>'<article class="record-card"><div class="record-head"><div class="record-title">'+safe(x.judulFolder||"Folder Pengumpulan")+'</div>'+recordMenu("pengumpulanTugas",x.id,validWebUrl(x.linkFolder)?x.linkFolder:"")+'</div>'+(x.deskripsiFolder?'<div class="record-description">'+safe(x.deskripsiFolder)+'</div>':"")+'<div class="record-meta"><span><i class="fa-regular fa-calendar"></i> '+dateText(x.dibuatPada)+'</span></div><a class="btn outline" href="'+safe(x.linkFolder)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-google-drive"></i> Buka Folder Pengumpulan</a></article>').join(""):empty("Belum Ada Folder","Buka Google Drive, buat folder, lalu simpan tautannya melalui formulir di atas.","fa-folder-open");
   await bindRecordActions("submissionFolderList","pengumpulanTugas",loadSubmissionFolders);
  }catch(e){$("submissionFolderList").innerHTML=empty("Gagal memuat folder",e.code||e.message,"fa-triangle-exclamation");}
