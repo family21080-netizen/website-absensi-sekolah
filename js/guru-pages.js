@@ -427,7 +427,7 @@ async function renderProfile(){
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
     '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran</strong><p>Kelola mata pelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
-    '<form id="teacherMataPelajaranForm" class="profile-edit-form" style="margin-top:18px"><div class="profile-edit-heading"><strong id="teacherMataPelajaranFormTitle">Tambah Mata Pelajaran</strong><p>Isi nama mata pelajaran. Deskripsi bersifat opsional.</p></div><label>Nama mata pelajaran<input id="teacherMataPelajaranName" required minlength="2" maxlength="80" placeholder="Contoh: Matematika"></label><label>Deskripsi (opsional)<textarea id="teacherMataPelajaranDescription" rows="3" maxlength="500" placeholder="Keterangan singkat mata pelajaran"></textarea></label><div class="mataPelajaran-edit-actions" style="display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><button class="btn" id="teacherMataPelajaranSave" type="submit" style="display:inline-flex"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button><button class="btn" id="teacherMataPelajaranCancel" type="button" style="display:none;background:#eaf0f8;color:#294363">Batal</button><span id="teacherMataPelajaranStatus" class="hint" role="status"></span></div></form></section>'+
+    '<section class="subject-form-accordion" style="margin-top:18px"><button type="button" class="subject-form-accordion-toggle" id="teacherSubjectFormToggle" aria-expanded="false" aria-controls="teacherSubjectFormPanel"><span class="subject-form-accordion-copy"><strong id="teacherMataPelajaranFormTitle">Tambah Mata Pelajaran</strong><small id="teacherSubjectFormHint">Buka formulir untuk menambahkan mata pelajaran baru.</small></span><span class="subject-form-accordion-icon"><i class="fa-solid fa-chevron-down"></i></span></button><div id="teacherSubjectFormPanel" class="subject-form-accordion-panel" hidden><form id="teacherMataPelajaranForm" class="profile-edit-form"><label>Nama mata pelajaran<input id="teacherMataPelajaranName" required minlength="2" maxlength="80" placeholder="Contoh: Matematika"></label><label>Deskripsi (opsional)<textarea id="teacherMataPelajaranDescription" rows="3" maxlength="500" placeholder="Keterangan singkat mata pelajaran"></textarea></label><div class="mataPelajaran-edit-actions" style="display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><button class="btn" id="teacherMataPelajaranSave" type="submit" style="display:inline-flex"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button><button class="btn" id="teacherMataPelajaranCancel" type="button" style="display:none;background:#eaf0f8;color:#294363">Batal</button><span id="teacherMataPelajaranStatus" class="hint" role="status"></span></div></form></div></section>'+
     (legacy.length?'<p class="hint">Kelas belum memiliki mata pelajaran: '+esc(legacy.map(c=>c.namaKelas||c.id).join(", "))+'. Hubungkan melalui Manajemen Kelas.</p>':'')+'</section>';
   const subjectSection=$("teacherMataPelajaranList")?.closest(".profile-edit-card");
   const profileGrid=$("content").querySelector(".profile-grid");
@@ -490,6 +490,15 @@ async function renderProfile(){
 
   let editingMataPelajaranId = "";
   const mataPelajaranForm = $("teacherMataPelajaranForm");
+  const subjectFormToggle=$("teacherSubjectFormToggle");
+  const subjectFormPanel=$("teacherSubjectFormPanel");
+  const setSubjectFormOpen=(open)=>{
+    subjectFormPanel.hidden=!open;
+    subjectFormToggle.setAttribute("aria-expanded",String(open));
+    subjectFormToggle.classList.toggle("is-open",open);
+    $("teacherSubjectFormHint").textContent=open?"Formulir mata pelajaran. Isi data lalu simpan atau batalkan.":"Buka formulir untuk menambahkan mata pelajaran baru.";
+  };
+  subjectFormToggle.addEventListener("click",()=>setSubjectFormOpen(subjectFormPanel.hidden));
   const resetMataPelajaranForm = () => {
     editingMataPelajaranId = "";
     mataPelajaranForm.reset();
@@ -497,6 +506,7 @@ async function renderProfile(){
     $("teacherMataPelajaranSave").innerHTML = '<i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran';
     $("teacherMataPelajaranCancel").style.display = "none";
     $("teacherMataPelajaranStatus").textContent = "";
+    setSubjectFormOpen(false);
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
   // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
@@ -525,6 +535,7 @@ async function renderProfile(){
       $("teacherMataPelajaranSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';
       $("teacherMataPelajaranCancel").style.display="inline-flex";
       $("teacherMataPelajaranStatus").textContent="Mengubah: "+item.namaMataPelajaran;
+      setSubjectFormOpen(true);
       mataPelajaranForm.scrollIntoView({behavior:"smooth",block:"center"});
       return;
     }
