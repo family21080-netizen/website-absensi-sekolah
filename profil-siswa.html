@@ -1134,7 +1134,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
-    import { getProfilSesi } from "./js/session-akun.js";
+    import { getProfilSesi, hapusSesiAkun } from "./js/session-akun.js?v=20261224-student-session-cache-v1";
     import { logout } from "./js/auth.js";
 
     import {
@@ -1525,6 +1525,7 @@
           fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||"")
         });
         await batch.commit();
+        hapusSesiAkun(); // Profil berubah: halaman berikutnya mengambil profil terbaru dari server.
         try {
           await updateProfile(penggunaAktif, { displayName: namaLengkap });
         } catch (authError) {
@@ -1612,6 +1613,7 @@
           fotoProfil:penggunaAktif.photoURL||dataGoogle.picture
         });
         await batch.commit();
+        hapusSesiAkun(); // Profil berubah: halaman berikutnya mengambil profil terbaru dari server.
         profilAktif={...profilAktif,fotoProfil:penggunaAktif.photoURL||dataGoogle.picture};
         tampilkanFotoGoogle(penggunaAktif.photoURL || dataGoogle.picture);
         status.textContent = "Foto profil Google berhasil diperbarui dan disinkronkan ke profil anggota kelas.";
