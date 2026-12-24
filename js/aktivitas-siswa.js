@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase.js";
-import { getProfilSesi } from "./session-akun.js";
+import { getProfilSesi } from "./session-akun.js?v=20261224-auth-email-public-v1";
 import { catatAktivitas } from "./activity-log.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
