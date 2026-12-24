@@ -781,6 +781,12 @@ async function init(user){
   }
   if(!storedRoles.includes("guru")&&!managerGuruPreview&&!memberManagerAccess)throw new Error("Akun ini tidak memiliki peran yang sesuai untuk halaman ini.");
   state.roles=memberManagerAccess?storedRoles:(managerGuruPreview?storedRoles:["guru"]);
+  if(memberManagerAccess){
+    const targetDashboard=activeRole==="admin"?"./dashboard-admin.html":"./dashboard-pengelola.html";
+    const sidebar=document.querySelector(".sidebar");
+    if(sidebar)sidebar.innerHTML='<div class="brand"><i class="fa-solid fa-school"></i>Absensi Sekolah</div><div class="nav-label">MENU ADMINISTRASI</div><nav class="nav"><a href="'+targetDashboard+'" class="nav-link"><i class="fa-solid fa-house"></i><span>Kembali ke Dashboard</span></a><a href="./anggota-guru.html" class="nav-link active"><i class="fa-solid fa-address-book"></i><span>Anggota Kelas</span></a></nav>';
+    document.body.classList.add("member-manager-view");
+  }
   state.profile={...state.profile,peran:state.roles};
   const ref=collection(db,"sekolah","utama","kelas");
   let docs=[];
