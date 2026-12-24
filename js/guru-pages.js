@@ -32,6 +32,7 @@ const asDate = v => {
 };
 const dateText = v => { const d=asDate(v); return d ? new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d) : "—"; };
 const validHttps = v => { try { return new URL(String(v||"")).protocol === "https:"; } catch { return false; } };
+function whatsappUrl(value){let n=String(value||"").replace(/\D/g,"");if(!n)return "";if(n.startsWith("0"))n="62"+n.slice(1);else if(!n.startsWith("62"))n="62"+n;return "https://wa.me/"+n;}
 const statusText = v => {
   const s=String(v ?? "").trim().toLowerCase();
   if (["hadir","h","present","masuk"].includes(s)) return "Hadir";
@@ -325,7 +326,7 @@ async function renderStandaloneFeature(){
    const members=(await getClassMembers()).filter(m=>String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif");
    const host=$("memberResults");
    const statusLabel=v=>{const s=String(v||"aktif").trim().toLowerCase();return s==="nonaktif_permanen"?"Nonaktif permanen":s==="nonaktif_sementara"?"Nonaktif sementara":"Aktif";};
-   const safeLink=(v,kind)=>{const value=String(v||"").trim();if(!value)return "";return kind==="email"?'<a href="mailto:'+esc(value)+'">'+esc(value)+'</a>':'<a href="tel:'+esc(value)+'">'+esc(value)+'</a>';};
+   const safeLink=(v,kind)=>{const value=String(v||"").trim();if(!value)return "";return kind==="email"?'<a href="mailto:'+esc(value)+'">'+esc(value)+'</a>':'<a href="'+esc(whatsappUrl(value))+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> '+esc(value)+' · Chat WhatsApp</a>';};
    const draw=()=>{
     const q=$("memberSearch").value.trim().toLocaleLowerCase("id");
     const found=members.filter(m=>(String(m.namaLengkap||"")+" "+String(m.nomorAbsen??"")).toLocaleLowerCase("id").includes(q));
