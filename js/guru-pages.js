@@ -471,6 +471,9 @@ async function renderProfile(){
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
+    '<div class="profile-public-sharing"><strong>Informasi kontak untuk siswa</strong><p>Pilih informasi yang boleh dilihat siswa di Ruang Kelas. Kontak tidak dibagikan sebelum Guru mengaktifkannya.</p>'+
+    '<label><input type="checkbox" id="teacherSharePhone" '+(p.tampilkanNomorTelepon===true?'checked':'')+'> Tampilkan nomor telepon sebagai tombol WhatsApp</label>'+
+    '<label><input type="checkbox" id="teacherShareEmail" '+(p.tampilkanEmail===true?'checked':'')+'> Tampilkan alamat Gmail</label></div>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
     '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran</strong><p>Kelola mata pelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
@@ -549,6 +552,8 @@ async function renderProfile(){
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
   form.dataset.originalAddress=$("teacherEditAddress").value.trim();
+  form.dataset.originalSharePhone=String($("teacherSharePhone").checked);
+  form.dataset.originalShareEmail=String($("teacherShareEmail").checked);
   form.addEventListener("input",updateTeacherProfileSaveVisibility);
   form.addEventListener("change",updateTeacherProfileSaveVisibility);
   updateTeacherProfileSaveVisibility();
@@ -754,7 +759,9 @@ function updateTeacherProfileSaveVisibility(){
   if(!form)return;
   const changed=$("teacherEditName").value.trim()!==form.dataset.originalName
     ||$("teacherEditPhone").value.trim()!==form.dataset.originalPhone
-    ||$("teacherEditAddress").value.trim()!==form.dataset.originalAddress;
+    ||$("teacherEditAddress").value.trim()!==form.dataset.originalAddress
+    ||$("teacherSharePhone").checked!==form.dataset.originalSharePhone
+    ||$("teacherShareEmail").checked!==form.dataset.originalShareEmail;
   const button=$("teacherProfileSave");
   if(button)button.style.display=changed?"inline-flex":"none";
 }
@@ -764,6 +771,8 @@ async function saveTeacherProfile(event){
   const namaLengkap=$("teacherEditName").value.trim();
   const nomorTelepon=$("teacherEditPhone").value.trim();
   const alamat=$("teacherEditAddress").value.trim();
+  const tampilkanNomorTelepon=$("teacherSharePhone").checked&&!!nomorTelepon;
+  const tampilkanEmail=$("teacherShareEmail").checked&&!!String(state.profile.email||state.user.email||"").trim();
   if(namaLengkap.length<2){status.textContent="Nama lengkap minimal 2 karakter.";return;}
   if(nomorTelepon&&!/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)){status.textContent="Format nomor telepon belum benar.";return;}
   button.disabled=true;status.textContent="Menyimpan...";
@@ -776,6 +785,9 @@ async function saveTeacherProfile(event){
     state.profile={...state.profile,namaLengkap,nomorTelepon,alamat};
     try{await setDoc(doc(db,"profilGuruPublik",state.user.uid),{
       namaLengkap,fotoProfil:state.profile.fotoProfil||state.user.photoURL||"",
+      nomorTelepon:tampilkanNomorTelepon?nomorTelepon:"",
+      email:tampilkanEmail?String(state.profile.email||state.user.email||"").trim():"",
+      tampilkanNomorTelepon,tampilkanEmail,
       peran:"Guru",diperbaruiPada:serverTimestamp()
     },{merge:true});}catch(publicProfileError){console.warn("Profil publik Guru belum tersinkron:",publicProfileError);}
     status.textContent="Profil berhasil diperbarui.";
