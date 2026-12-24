@@ -1765,6 +1765,8 @@
       }
     }
 
+    const amanHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+    
     function waktuData(value) {
       if (value?.toDate) return value.toDate().getTime();
       if (value instanceof Date) return value.getTime();
