@@ -415,7 +415,7 @@ async function renderProfile(){
     const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id).sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
     const dibuat=j.dibuatPada?.toDate?j.dibuatPada.toDate().toLocaleDateString("id-ID"):"Waktu belum tersedia";
     const visible=j.tampilUntukSiswa!==false;
-    return '<article class="item subject-profile-item" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><details class="record-menu subject-record-menu"><summary aria-label="Buka menu mata pelajaran" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div><button type="button" data-edit-mataPelajaran="'+esc(j.id)+'">Edit</button><button type="button" data-hide-mataPelajaran="'+esc(j.id)+'">'+(visible?'Sembunyikan dari siswa':'Tampilkan ke siswa')+'</button><button type="button" class="danger" data-delete-mataPelajaran="'+esc(j.id)+'">Hapus</button></div></details></article>';
+    return '<article class="item subject-profile-item" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Buka menu mata pelajaran" aria-expanded="false" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button><div class="subject-menu-panel" hidden><button type="button" data-edit-mataPelajaran="'+esc(j.id)+'">Edit</button><button type="button" data-hide-mataPelajaran="'+esc(j.id)+'">'+(visible?'Sembunyikan dari siswa':'Tampilkan ke siswa')+'</button><button type="button" class="danger" data-delete-mataPelajaran="'+esc(j.id)+'">Hapus</button></div></div></article>';
   }).join(""):'<div class="empty">Belum ada mata pelajaran. Tambahkan melalui formulir di bawah.</div>';
   const legacy=ownedClasses.filter(c=>!(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.length)&&!c.idMataPelajaran);
   $("content").innerHTML=
@@ -432,6 +432,42 @@ async function renderProfile(){
   const subjectSection=$("teacherMataPelajaranList")?.closest(".profile-edit-card");
   const profileGrid=$("content").querySelector(".profile-grid");
   if(subjectSection&&profileGrid)profileGrid.before(subjectSection);
+  const subjectList=$("teacherMataPelajaranList");
+  const closeSubjectMenus=(except=null)=>{
+    subjectList.querySelectorAll(".subject-menu-panel:not([hidden])").forEach(panel=>{
+      const menu=panel.closest(".subject-menu");
+      if(menu===except)return;
+      panel.hidden=true;
+      menu.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
+    });
+  };
+  subjectList.addEventListener("click",event=>{
+    const toggle=event.target.closest("[data-subject-menu-toggle]");
+    if(!toggle)return;
+    event.preventDefault();
+    event.stopPropagation();
+    const menu=toggle.closest(".subject-menu");
+    const panel=menu?.querySelector(".subject-menu-panel");
+    if(!panel)return;
+    const shouldOpen=panel.hidden;
+    closeSubjectMenus(menu);
+    panel.hidden=!shouldOpen;
+    toggle.setAttribute("aria-expanded",String(shouldOpen));
+  });
+  const outsideSubjectMenuClick=event=>{
+    if(!event.target.closest("#teacherMataPelajaranList .subject-menu"))closeSubjectMenus();
+  };
+  document.addEventListener("click",outsideSubjectMenuClick);
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"){
+      const opened=subjectList.querySelector(".subject-menu-panel:not([hidden])");
+      if(opened){
+        const toggle=opened.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]");
+        closeSubjectMenus();
+        toggle?.focus();
+      }
+    }
+  });
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
@@ -455,7 +491,8 @@ async function renderProfile(){
   $("teacherMataPelajaranList").querySelectorAll("[data-hide-mataPelajaran]").forEach(button=>{
     button.addEventListener("click",async()=>{
       const item=mataPelajaran.find(x=>x.id===button.dataset.hideMataPelajaran);if(!item)return;
-      button.closest("details.record-menu")?.removeAttribute("open");
+      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
+      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
       const show=item.tampilUntukSiswa===false;button.disabled=true;
       try{
         await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{tampilUntukSiswa:show,diperbaruiPada:serverTimestamp()});
@@ -470,7 +507,8 @@ async function renderProfile(){
     button.addEventListener("click",()=>{
       const item=mataPelajaran.find(x=>x.id===button.dataset.editMataPelajaran);
       if(!item)return;
-      button.closest("details.record-menu")?.removeAttribute("open");
+      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
+      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
       editingMataPelajaranId=item.id;
       $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
       $("teacherMataPelajaranDescription").value=item.deskripsi||"";
@@ -485,7 +523,8 @@ async function renderProfile(){
     button.addEventListener("click",async()=>{
       const item=mataPelajaran.find(x=>x.id===button.dataset.deleteMataPelajaran);
       if(!item)return;
-      button.closest("details.record-menu")?.removeAttribute("open");
+      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
+      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
       const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(item.id))||c.idMataPelajaran===item.id);
       if(linked.length){
         $("teacherMataPelajaranStatus").textContent="Mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan mata pelajaran dari kelas terlebih dahulu.";
