@@ -415,7 +415,7 @@ async function renderProfile(){
     const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id).sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
     const dibuat=j.dibuatPada?.toDate?j.dibuatPada.toDate().toLocaleDateString("id-ID"):"Waktu belum tersedia";
     const visible=j.tampilUntukSiswa!==false;
-    return '<article class="item subject-profile-item" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Buka menu mata pelajaran" aria-expanded="false" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button><div class="subject-menu-panel" hidden><button type="button" data-edit-mataPelajaran="'+esc(j.id)+'">Edit</button><button type="button" data-hide-mataPelajaran="'+esc(j.id)+'">'+(visible?'Sembunyikan dari siswa':'Tampilkan ke siswa')+'</button><button type="button" class="danger" data-delete-mataPelajaran="'+esc(j.id)+'">Hapus</button></div></div></article>';
+    return '<article class="item subject-profile-item" data-subject-id="'+esc(j.id)+'" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Tindakan mata pelajaran" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></article>';
   }).join(""):'<div class="empty">Belum ada mata pelajaran. Tambahkan melalui formulir di bawah.</div>';
   const legacy=ownedClasses.filter(c=>!(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.length)&&!c.idMataPelajaran);
   $("content").innerHTML=
@@ -433,6 +433,14 @@ async function renderProfile(){
   const profileGrid=$("content").querySelector(".profile-grid");
   if(subjectSection&&profileGrid)profileGrid.before(subjectSection);
   const subjectList=$("teacherMataPelajaranList");
+  // Panel tindakan dibuat mengikuti pola modal pada halaman Kelola Mata Pelajaran.
+  subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
+  let activeProfileSubjectId="";
+  const profileSubjectOverlay=$("profileSubjectActionOverlay");
+  const closeProfileSubjectAction=()=>{profileSubjectOverlay.classList.remove("open");activeProfileSubjectId="";};
+  $("closeProfileSubjectAction").addEventListener("click",closeProfileSubjectAction);
+  profileSubjectOverlay.addEventListener("click",event=>{if(event.target===profileSubjectOverlay)closeProfileSubjectAction();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&profileSubjectOverlay.classList.contains("open"))closeProfileSubjectAction();});
   const closeSubjectMenus=(except=null)=>{
     document.querySelectorAll("#teacherMataPelajaranList .subject-menu-panel:not([hidden])").forEach(panel=>{
       const menu=panel.closest(".subject-menu");
@@ -446,13 +454,16 @@ async function renderProfile(){
     if(!toggle)return;
     event.preventDefault();
     event.stopPropagation();
-    const menu=toggle.closest(".subject-menu");
-    const panel=menu?.querySelector(".subject-menu-panel");
-    if(!panel)return;
-    const shouldOpen=panel.hidden;
-    closeSubjectMenus(menu);
-    panel.hidden=!shouldOpen;
-    toggle.setAttribute("aria-expanded",String(shouldOpen));
+    const card=toggle.closest("[data-subject-id]");
+    const item=mataPelajaran.find(x=>x.id===card?.dataset.subjectId);
+    if(!item)return;
+    activeProfileSubjectId=item.id;
+    $("profileSubjectActionDetail").textContent=(item.namaMataPelajaran||"Mata Pelajaran")+" · "+ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(item.id))||c.idMataPelajaran===item.id).length+" kelas";
+    $("profileEditSubjectAction").dataset.editMataPelajaran=item.id;
+    $("profileHideSubjectAction").dataset.hideMataPelajaran=item.id;
+    $("profileHideSubjectAction").innerHTML=item.tampilUntukSiswa===false?'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa':'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa';
+    $("profileDeleteSubjectAction").dataset.deleteMataPelajaran=item.id;
+    profileSubjectOverlay.classList.add("open");
   });
   if(document.documentElement.dataset.teacherSubjectMenuEvents!=="ready"){
     document.documentElement.dataset.teacherSubjectMenuEvents="ready";
@@ -500,6 +511,7 @@ async function renderProfile(){
       const panel=menu?.querySelector(".subject-menu-panel");
       if(panel)panel.hidden=true;
       menu?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
+      closeProfileSubjectAction();
     };
 
     if(button.hasAttribute("data-edit-mataPelajaran")){
