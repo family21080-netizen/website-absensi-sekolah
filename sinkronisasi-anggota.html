@@ -126,12 +126,12 @@ async function scan(){
      publicDoc.statusKeanggotaan!=="aktif"
    )){row.status="Profil tidak cocok";row.error=true;row.detail="Kelas, nomor absen, atau status profil publik tidak cocok; tidak diubah otomatis.";records.push(row);continue}
    const missingMap=!map,missingPublic=!publicDoc;
-   const expectedPhoto=typeof account.fotoProfil==="string"?account.fotoProfil:String(member.fotoProfil||"");
+   const expectedPhoto=typeof account.fotoProfil==="string"?account.fotoProfil:null;
    const needsPublicUpdate=!!publicDoc&&(
     publicDoc.namaLengkap!==name||
     String(publicDoc.email||"")!==String(account.email||"")||
     String(publicDoc.nomorTelepon||"")!==String(account.nomorTelepon||"")||
-    String(publicDoc.fotoProfil||"")!==expectedPhoto
+    (expectedPhoto!==null&&String(publicDoc.fotoProfil||"")!==expectedPhoto)
    );
    row.account=account;row.member=member;row.needMap=missingMap;row.needPublic=missingPublic;row.needPublicUpdate=needsPublicUpdate;
    row.repairable=missingMap||missingPublic||needsPublicUpdate;
@@ -171,7 +171,7 @@ async function repair(row){
    if(!mapSnap.exists())tx.set(mapRef,{uid:row.uid,idKelas:row.classId,nomorAbsen:row.number});
    const publicFields={
     namaLengkap:account.namaLengkap||member.namaSiswa||"Siswa",
-    fotoProfil:typeof account.fotoProfil==="string"?account.fotoProfil:String(member.fotoProfil||""),
+    fotoProfil:typeof account.fotoProfil==="string"?account.fotoProfil:(publicSnap.exists()?String(publicSnap.data().fotoProfil||""):""),
     email:String(account.email||""),
     nomorTelepon:String(account.nomorTelepon||""),
     idKelas:member.idKelas,
