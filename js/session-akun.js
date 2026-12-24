@@ -15,9 +15,10 @@ const MAX_CACHE_AGE_MS = 60_000;
 let memory = null;
 let pending = null;
 
-function cacheMasihSegar(savedAt) {
+function cacheMasihSegar(savedAt, maxAgeMs = MAX_CACHE_AGE_MS) {
   const age = Date.now() - Number(savedAt || 0);
-  return Number.isFinite(age) && age >= 0 && age <= MAX_CACHE_AGE_MS;
+  const batas = Number.isFinite(Number(maxAgeMs)) ? Math.max(0, Number(maxAgeMs)) : MAX_CACHE_AGE_MS;
+  return Number.isFinite(age) && age >= 0 && age <= batas;
 }
 
 function emailNormal(email) {
@@ -84,8 +85,9 @@ export async function getProfilSesi(user, options = {}) {
 
   const force = options.force === true;
   const syncEmail = options.syncGoogleEmail === true;
+  const maxAgeMs = options.maxAgeMs ?? MAX_CACHE_AGE_MS;
 
-  if (!force && memory?.uid === user.uid && cacheMasihSegar(memory.savedAt)) {
+  if (!force && memory?.uid === user.uid && cacheMasihSegar(memory.savedAt, maxAgeMs)) {
     return syncEmail
       ? sinkronkanEmailGoogle(user, memory.profile)
       : memory.profile;
@@ -94,7 +96,7 @@ export async function getProfilSesi(user, options = {}) {
   if (!force) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-      if (saved?.uid === user.uid && cacheMasihSegar(saved.savedAt)) {
+      if (saved?.uid === user.uid && cacheMasihSegar(saved.savedAt, maxAgeMs)) {
         if (saved.exists === true && saved.profile) {
           memory = { uid: user.uid, profile: saved.profile, savedAt: saved.savedAt };
           return syncEmail
