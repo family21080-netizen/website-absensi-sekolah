@@ -1499,6 +1499,7 @@
           namaLengkap,
           nomorTelepon,
           alamat,
+          fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||""),
           diperbaruiPada:serverTimestamp()
         });
         batch.update(publicSnap.docs[0].ref,{
