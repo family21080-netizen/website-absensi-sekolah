@@ -182,3 +182,19 @@ a{color:var(--g-blue)}
 .profile-subject-action-buttons button{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--g-line,#e5ebf3);border-radius:9px;background:#fff;color:var(--g-text,#24344d);text-align:left;font:inherit;font-size:12px;cursor:pointer}
 .profile-subject-action-buttons button:hover{background:#f1f6ff;border-color:#b9cfee}
 .profile-subject-action-buttons button.danger{color:#bd4545}
+
+
+/* Accordion formulir mata pelajaran: ringkas saat tertutup, konsisten dengan kartu Profil Guru. */
+.subject-form-accordion{width:100%;min-width:0;border:1px solid var(--g-line,#e5ebf3);border-radius:13px;background:#fbfdff;overflow:hidden}
+.subject-form-accordion-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:66px;padding:13px 15px;border:0;background:linear-gradient(135deg,#f4f8ff,#fff);color:var(--g-navy,#17345f);text-align:left;cursor:pointer}
+.subject-form-accordion-toggle:hover,.subject-form-accordion-toggle.is-open{background:#edf4ff}
+.subject-form-accordion-copy{display:grid;gap:5px;min-width:0}
+.subject-form-accordion-copy strong{font-size:13px;font-weight:750}
+.subject-form-accordion-copy small{color:var(--g-muted,#8290a5);font-size:10px;line-height:1.5;font-weight:400}
+.subject-form-accordion-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #dce7f5;border-radius:9px;background:#fff;color:#5274a3;transition:transform .18s ease,background .18s ease}
+.subject-form-accordion-toggle.is-open .subject-form-accordion-icon{transform:rotate(180deg);background:#e8f1ff}
+.subject-form-accordion-panel{padding:15px;border-top:1px solid var(--g-line,#e5ebf3);background:#fff}
+.subject-form-accordion-panel[hidden]{display:none!important}
+.subject-form-accordion-panel .profile-edit-form{margin:0!important}
+@media(max-width:600px){.subject-form-accordion-toggle{min-height:62px;padding:11px 12px}.subject-form-accordion-panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.subject-form-accordion-icon{transition:none}}
