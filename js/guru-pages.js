@@ -437,6 +437,8 @@ async function renderProfile(){
   subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
   let activeProfileSubjectId="";
   const profileSubjectOverlay=$("profileSubjectActionOverlay");
+  // Tempatkan modal langsung di body agar tidak terpengaruh overflow/kartu induk.
+  document.body.appendChild(profileSubjectOverlay);
   profileSubjectOverlay.addEventListener("touchmove",event=>{
     if(!event.target.closest(".profile-subject-action-panel"))event.preventDefault();
   },{passive:false});
@@ -545,7 +547,7 @@ async function renderProfile(){
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
   // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
-  profileSubjectOverlay.addEventListener("click",async event=>{
+  document.addEventListener("click",async event=>{
     const target=event.target instanceof Element ? event.target : event.target?.parentElement;
     const button=target?.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
     if(!button||!profileSubjectOverlay.contains(button))return;
