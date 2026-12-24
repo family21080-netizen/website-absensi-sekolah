@@ -553,10 +553,12 @@ service cloud.firestore {
           && request.resource.data.namaLengkap is string
           && request.resource.data.namaLengkap.size() >= 2
           && request.resource.data.namaLengkap.size() <= 100
-          && request.resource.data.nomorTelepon is string
-          && request.resource.data.nomorTelepon.size() <= 25
-          && request.resource.data.alamat is string
-          && request.resource.data.alamat.size() <= 250
+          && (!('nomorTelepon' in request.resource.data)
+            || (request.resource.data.nomorTelepon is string
+              && request.resource.data.nomorTelepon.size() <= 25))
+          && (!('alamat' in request.resource.data)
+            || (request.resource.data.alamat is string
+              && request.resource.data.alamat.size() <= 250))
           && (!('fotoProfil' in request.resource.data)
             || (request.resource.data.fotoProfil is string
               && request.resource.data.fotoProfil.size() <= 2048))
