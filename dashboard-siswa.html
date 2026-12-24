@@ -1488,10 +1488,10 @@
         const publicSnap=await getDocs(query(
           collection(db,"profilAnggotaKelas"),
           where("idKelas","==",kelasProfil),
-          where("nomorAbsen","==",nomorProfil),
           where("statusKeanggotaan","==","aktif")
         ));
-        if(publicSnap.size!==1){
+        const matchingPublicDocs=publicSnap.docs.filter(item=>Number(item.data().nomorAbsen)===nomorProfil);
+        if(matchingPublicDocs.length!==1){
           throw new Error("Profil publik anggota belum tersinkron atau ditemukan lebih dari satu. Pengelola perlu menjalankan Sinkronisasi Anggota sebelum profil dapat disimpan.");
         }
         const batch=writeBatch(db);
@@ -1502,7 +1502,7 @@
           fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||""),
           diperbaruiPada:serverTimestamp()
         });
-        batch.update(publicSnap.docs[0].ref,{
+        batch.update(matchingPublicDocs[0].ref,{
           namaLengkap,
           email:emailProfil,
           nomorTelepon,
@@ -1578,10 +1578,10 @@
         const publicSnap=await getDocs(query(
           collection(db,"profilAnggotaKelas"),
           where("idKelas","==",kelasProfil),
-          where("nomorAbsen","==",nomorProfil),
           where("statusKeanggotaan","==","aktif")
         ));
-        if(publicSnap.size!==1){
+        const matchingPublicDocs=publicSnap.docs.filter(item=>Number(item.data().nomorAbsen)===nomorProfil);
+        if(matchingPublicDocs.length!==1){
           throw new Error("Profil publik belum tersinkron. Minta Pengelola menjalankan Sinkronisasi Anggota.");
         }
         const batch=writeBatch(db);
@@ -1589,7 +1589,7 @@
           fotoProfil:penggunaAktif.photoURL||dataGoogle.picture,
           diperbaruiPada:serverTimestamp()
         });
-        batch.update(publicSnap.docs[0].ref,{
+        batch.update(matchingPublicDocs[0].ref,{
           namaLengkap:profilAktif?.namaLengkap||penggunaAktif.displayName||"Siswa",
           email:emailProfil,
           nomorTelepon:String(profilAktif?.nomorTelepon||""),
