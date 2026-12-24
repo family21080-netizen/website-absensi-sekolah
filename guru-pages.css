@@ -308,3 +308,10 @@ body.profile-subject-modal-open{
   #content .subject-form-accordion-panel{padding:12px!important}
   #content .subject-form-accordion-panel .mataPelajaran-edit-actions .btn{flex:1 1 auto}
 }
+
+
+/* Perbaikan interaksi sentuh modal tindakan Profil Guru. */
+.profile-subject-action-overlay{touch-action:auto!important;pointer-events:auto!important}
+.profile-subject-action-panel{touch-action:auto!important;pointer-events:auto!important}
+#closeProfileSubjectAction,.profile-subject-action-buttons button{position:relative;z-index:2;touch-action:manipulation!important;pointer-events:auto!important}
+#closeProfileSubjectAction i{pointer-events:none!important}
