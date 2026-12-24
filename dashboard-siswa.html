@@ -1807,7 +1807,7 @@
           .filter(x=>x.statusMataPelajaran==="aktif"&&x.tampilUntukSiswa!==false)
           .sort((a,b)=>String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
         if(subjects.length){
-          host.innerHTML=subjects.map((x,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'</strong><small>'+amanHTML(x.deskripsi||("Mata pelajaran kelas "+(kelasData.namaKelas||"aktif")))+'</small></div></article>').join("");
+          host.innerHTML=subjects.map((x,i)=>{const tujuan="./ruang-kelas.html?class="+encodeURIComponent(idKelas)+"&subject="+encodeURIComponent(x.id);return '<a class="student-subject-item" href="'+amanHTML(tujuan)+'" aria-label="Buka ruang mata pelajaran '+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'</strong><small>'+amanHTML(x.deskripsi||("Buka ruang mata pelajaran kelas "+(kelasData.namaKelas||"aktif")))+'</small></div><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';}).join("");
           status.textContent=subjects.length+" mata pelajaran aktif";
           desc.textContent="Daftar mata pelajaran yang ditampilkan untuk kelas "+(kelasData.namaKelas||"ini")+".";
         }else{
