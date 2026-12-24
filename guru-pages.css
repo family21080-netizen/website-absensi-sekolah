@@ -168,3 +168,17 @@ a{color:var(--g-blue)}
 .subject-menu-panel button{width:100%;min-height:36px;padding:9px 10px;border:0;border-radius:7px;background:#fff;color:var(--g-text);text-align:left;font:inherit;font-size:12px;cursor:pointer}
 .subject-menu-panel button:hover{background:#f1f6ff}
 .subject-menu-panel button.danger{color:#bd4545}
+
+
+/* Panel tindakan Profil Guru disamakan dengan modal Kelola Mata Pelajaran. */
+.profile-subject-action-overlay{display:none;position:fixed;inset:0;z-index:5000;align-items:center;justify-content:center;padding:18px;background:rgba(15,31,53,.48)}
+.profile-subject-action-overlay.open{display:flex}
+.profile-subject-action-panel{width:min(100%,420px);max-height:min(80vh,620px);overflow:auto;padding:18px;border:1px solid var(--g-line,#e5ebf3);border-radius:15px;background:#fff;box-shadow:0 18px 55px rgba(15,31,53,.24)}
+.profile-subject-action-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-subject-action-panel>header strong{font-size:15px;color:var(--g-navy,#17345f)}
+.profile-subject-action-panel>header button{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--g-line,#e5ebf3);border-radius:9px;background:#fff;color:var(--g-text,#24344d);cursor:pointer}
+.profile-subject-action-panel>p{margin:10px 0 14px;color:var(--g-muted,#8290a5);font-size:11px;line-height:1.6}
+.profile-subject-action-buttons{display:grid;gap:8px}
+.profile-subject-action-buttons button{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--g-line,#e5ebf3);border-radius:9px;background:#fff;color:var(--g-text,#24344d);text-align:left;font:inherit;font-size:12px;cursor:pointer}
+.profile-subject-action-buttons button:hover{background:#f1f6ff;border-color:#b9cfee}
+.profile-subject-action-buttons button.danger{color:#bd4545}
