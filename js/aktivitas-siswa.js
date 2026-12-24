@@ -171,14 +171,14 @@ async function renderPage(user,profile,idKelas,namaKelas){
       panelKehadiran='<section class="record-card" style="margin-top:16px"><h3>Status Kehadiran Saya</h3><div class="summary-grid">'+Object.entries(counts).map(([k,v])=>'<div class="summary-card"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+'</div><p class="record-meta">Status terakhir: <strong>'+safe(latestStatus)+'</strong></p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="file-link" href="./absensi-saya.html">Buka Absensi Saya</a><a class="file-link" href="./riwayat-kehadiran.html">Buka Riwayat Kehadiran</a></div></section>';
      }
      host.innerHTML='<button type="button" id="backToMembers" class="file-link" style="margin:0 0 18px;border:0"><i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota</button><div class="record-card">'+
-      '<div style="text-align:center;padding:12px 0 22px"><div style="width:104px;height:104px;margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;font-size:32px">'+(photo?'<img src="'+safe(photo)+'" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">':'<i class="fa-solid fa-user"></i>')+'</div><h2 style="font-size:18px;margin-bottom:7px">'+safe(x.namaLengkap||"Siswa")+'</h2><span class="status-label">Anggota Aktif</span></div>'+
+      '<div style="text-align:center;padding:12px 0 22px"><div style="width:104px;height:104px;margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#eaf1fb;color:#3977d5;display:grid;place-items:center;font-size:32px">'+(photo?'<img src="'+safe(photo)+'" alt="Foto profil" style="width:100%;height:100%;object-fit:cover">':'<i class="fa-solid fa-user"></i>')+'</div><h2 style="font-size:18px;margin-bottom:7px">'+safe(x.namaLengkap||"Siswa")+'</h2><span class="status-label">Anggota '+safe(memberStatusLabel)+'</span></div>'+
       '<div class="class-info-grid">'+
       '<div class="class-info"><span>Nama Lengkap</span><strong>'+safe(x.namaLengkap||"Belum tersedia")+'</strong></div>'+
       '<div class="class-info"><span>Gmail</span><strong>'+(email?'<a href="mailto:'+safe(email)+'">'+safe(email)+'</a>':"Belum diisi")+'</strong></div>'+
       '<div class="class-info"><span>Nomor Telepon</span><strong>'+(phone?'<a href="tel:'+safe(phone)+'">'+safe(phone)+'</a>':"Belum diisi")+'</strong></div>'+
       '<div class="class-info"><span>Nomor Absen</span><strong>'+safe(x.nomorAbsen??"—")+'</strong></div>'+
       '<div class="class-info"><span>Kelas</span><strong>'+safe(x.namaKelas||namaKelas)+'</strong></div>'+
-      '<div class="class-info"><span>Status Keanggotaan</span><strong>'+safe(x.statusKeanggotaan||"Aktif")+'</strong></div>'+
+      '<div class="class-info"><span>Status Keanggotaan</span><strong>'+safe(memberStatusLabel)+'</strong></div>'+
       '</div></div>'+panelKehadiran;
      $("backToMembers").addEventListener("click",renderList);
     }));
