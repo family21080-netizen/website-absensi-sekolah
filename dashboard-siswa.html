@@ -1727,19 +1727,17 @@
       try {
         // Gunakan query milik siswa, bukan getDoc berdasarkan ID yang mungkin belum ada.
         // Coba nama field UID baru dan format lama yang masih didukung Firestore Rules.
-        let dokumenAbsensi = null;
-        for (const fieldUid of ["uidSiswa", "idSiswa", "siswaUid", "uid"]) {
-          const snap = await getDocs(query(
+        const fieldUidList = ["uidSiswa", "idSiswa", "siswaUid", "uid"];
+        const attendanceSnapshots = await Promise.all(fieldUidList.map(fieldUid =>
+          getDocs(query(
             collection(db, "absensi"),
             where("idKelas", "==", idKelas),
             where(fieldUid, "==", user.uid),
             where("tanggal", "==", tanggal)
-          ));
-          if (!snap.empty) {
-            dokumenAbsensi = snap.docs[0];
-            break;
-          }
-        }
+          ))
+        ));
+        const dokumenAbsensi = attendanceSnapshots
+          .find(snapshot => !snapshot.empty)?.docs[0] || null;
 
         if (!dokumenAbsensi) {
           nilai.textContent = "Belum diisi";
@@ -1879,7 +1877,11 @@
       }
 
       const anggotaRef = doc(db, "anggotaKelas", user.uid);
-      const anggotaSnap = await getDoc(anggotaRef);
+      const kelasRef = doc(db, "sekolah", "utama", "kelas", idKelas);
+      const [anggotaSnap, kelasSnap] = await Promise.all([
+        getDoc(anggotaRef),
+        getDoc(kelasRef)
+      ]);
 
       if (!anggotaSnap.exists()) {
         document.getElementById("infoMembership").textContent =
@@ -1917,9 +1919,6 @@
 
         return;
       }
-
-      const kelasRef = doc(db, "sekolah", "utama", "kelas", idKelas);
-      const kelasSnap = await getDoc(kelasRef);
 
       if (!kelasSnap.exists()) {
         document.getElementById("infoMembership").textContent =
