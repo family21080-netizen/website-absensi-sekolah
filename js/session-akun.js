@@ -2,7 +2,12 @@ import { db } from "./firebase.js";
 import {
   doc,
   getDocFromServer,
-  updateDoc
+  updateDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const KEY = "absensi.account.session.v1";
@@ -33,29 +38,40 @@ function simpanCache(uid, profile) {
 }
 
 async function sinkronkanEmailGoogle(user, profile) {
-  if (
-    !profile ||
-    !user?.email ||
-    user.emailVerified !== true ||
-    emailNormal(profile.email) === emailNormal(user.email)
-  ) {
+  if (!profile || !user?.email || user.emailVerified !== true) {
     if (profile) simpanCache(user.uid, profile);
     return profile;
   }
-
+  const emailAktual = String(user.email).trim();
+  const emailBerubah = emailNormal(profile.email) !== emailNormal(emailAktual);
+  const updated = emailBerubah ? { ...profile, email: emailAktual } : profile;
   try {
-    await updateDoc(
-      doc(db, "sekolah", "utama", "pengguna", user.uid),
-      { email: user.email }
-    );
-    const updated = { ...profile, email: user.email };
+    const batch = writeBatch(db);
+    let adaPerubahan = false;
+    if (emailBerubah) {
+      batch.update(doc(db, "sekolah", "utama", "pengguna", user.uid), { email: emailAktual });
+      adaPerubahan = true;
+    }
+    if (profile.idKelas && Number.isInteger(Number(profile.nomorAbsen))) {
+      const publicSnap = await getDocs(query(
+        collection(db, "profilAnggotaKelas"),
+        where("idKelas", "==", String(profile.idKelas))
+      ));
+      const matches = publicSnap.docs.filter(item =>
+        Number(item.data().nomorAbsen) === Number(profile.nomorAbsen) &&
+        item.data().statusKeanggotaan === "aktif"
+      );
+      if (matches.length === 1 &&
+          emailNormal(matches[0].data().email) !== emailNormal(emailAktual)) {
+        batch.update(matches[0].ref, { email: emailAktual });
+        adaPerubahan = true;
+      }
+    }
+    if (adaPerubahan) await batch.commit();
     simpanCache(user.uid, updated);
     return updated;
   } catch (error) {
-    console.warn(
-      "Sinkronisasi email Google ke profil Firestore gagal. Login tetap dilanjutkan:",
-      error
-    );
+    console.warn("Sinkronisasi email akun Google ke profil anggota gagal. Login tetap dilanjutkan:", error);
     simpanCache(user.uid, profile);
     return profile;
   }
