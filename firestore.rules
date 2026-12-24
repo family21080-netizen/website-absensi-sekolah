@@ -34,6 +34,17 @@ service cloud.firestore {
         );
     }
 
+    // Guru hanya dapat membuat konten pada mata pelajaran aktif yang
+    // benar-benar terhubung ke kelas dan dimiliki/diampunya.
+    function mataPelajaranTerhubungUntukPenulis(idKelas, idMataPelajaran) {
+      return idKelas is string
+        && idMataPelajaran is string
+        && exists(kelasPath(idKelas))
+        && get(kelasPath(idKelas)).data.mataPelajaranIds is list
+        && get(kelasPath(idKelas)).data.mataPelajaranIds.hasAny([idMataPelajaran])
+        && mataPelajaranMilikGuru(idMataPelajaran, request.auth.uid);
+    }
+
     // Batas jumlah kelas. Validasi kepemilikan khusus Guru dilakukan
     // terpisah untuk maksimal dua mata pelajaran agar tetap di bawah
     // batas pemanggilan dokumen Firestore Security Rules.
@@ -1559,8 +1570,11 @@ service cloud.firestore {
       allow create: if pengelolaMateri()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-          && request.resource.data.diunggahOleh
-            == request.auth.uid
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
+          && request.resource.data.diunggahOleh == request.auth.uid
         );
 
       // Pengelola dapat mengubah semua materi.
@@ -1594,7 +1608,13 @@ service cloud.firestore {
 
       // Guru hanya dapat membuat tugas di kelas yang ditugaskan.
       allow create: if pengelolaUtama()
-        || guruDitugaskanUntukKelas(request.resource.data.idKelas);
+        || (
+          guruDitugaskanUntukKelas(request.resource.data.idKelas)
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
+        );
 
       // Guru hanya dapat mengubah tugas di kelas yang sama.
       allow update: if pengelolaUtama()
@@ -1619,7 +1639,13 @@ service cloud.firestore {
         || siswaAktifUntukKelas(resource.data.idKelas);
 
       allow create: if pengelolaUtama()
-        || guruDitugaskanUntukKelas(request.resource.data.idKelas);
+        || (
+          guruDitugaskanUntukKelas(request.resource.data.idKelas)
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
+        );
 
       allow update: if pengelolaUtama()
         || (
@@ -1924,7 +1950,13 @@ service cloud.firestore {
         || siswaAktifUntukKelas(resource.data.idKelas);
 
       allow create: if pengelolaUtama()
-        || guruUntukKelas(request.resource.data.idKelas);
+        || (
+          guruUntukKelas(request.resource.data.idKelas)
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
+        );
 
       allow update: if pengelolaUtama()
         || (
@@ -1947,7 +1979,13 @@ service cloud.firestore {
         || siswaAktifUntukKelas(resource.data.idKelas);
 
       allow create: if pengelolaUtama()
-        || guruUntukKelas(request.resource.data.idKelas);
+        || (
+          guruUntukKelas(request.resource.data.idKelas)
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
+        );
 
       allow update: if pengelolaUtama()
         || (
