@@ -1136,6 +1136,7 @@
       query,
       where,
       updateDoc,
+      writeBatch,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -1478,12 +1479,35 @@
       button.disabled = true;
       message.textContent = "Menyimpan perubahan...";
       try {
-        await updateDoc(doc(db, "sekolah", "utama", "pengguna", penggunaAktif.uid), {
+        const emailProfil=String(profilAktif.email||penggunaAktif.email||"").trim();
+        const kelasProfil=String(profilAktif.idKelas||"");
+        const nomorProfil=Number(profilAktif.nomorAbsen);
+        if(!kelasProfil||!Number.isInteger(nomorProfil)||nomorProfil<1){
+          throw new Error("Data kelas atau nomor absen profil tidak valid. Hubungi Pengelola.");
+        }
+        const publicSnap=await getDocs(query(
+          collection(db,"profilAnggotaKelas"),
+          where("idKelas","==",kelasProfil),
+          where("nomorAbsen","==",nomorProfil),
+          where("statusKeanggotaan","==","aktif")
+        ));
+        if(publicSnap.size!==1){
+          throw new Error("Profil publik anggota belum tersinkron atau ditemukan lebih dari satu. Pengelola perlu menjalankan Sinkronisasi Anggota sebelum profil dapat disimpan.");
+        }
+        const batch=writeBatch(db);
+        batch.update(doc(db,"sekolah","utama","pengguna",penggunaAktif.uid),{
           namaLengkap,
           nomorTelepon,
           alamat,
-          diperbaruiPada: serverTimestamp()
+          diperbaruiPada:serverTimestamp()
         });
+        batch.update(publicSnap.docs[0].ref,{
+          namaLengkap,
+          email:emailProfil,
+          nomorTelepon,
+          fotoProfil:String(profilAktif.fotoProfil||penggunaAktif.photoURL||"")
+        });
+        await batch.commit();
         try {
           await updateProfile(penggunaAktif, { displayName: namaLengkap });
         } catch (authError) {
