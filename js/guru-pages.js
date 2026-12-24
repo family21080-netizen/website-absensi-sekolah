@@ -776,12 +776,12 @@ function updateTeacherProfileSaveVisibility(){
   const changed=$("teacherEditName").value.trim()!==form.dataset.originalName
     ||$("teacherEditPhone").value.trim()!==form.dataset.originalPhone
     ||$("teacherEditAddress").value.trim()!==form.dataset.originalAddress
-    ||$("teacherSharePhone").checked!==form.dataset.originalSharePhone
-    ||$("teacherShareEmail").checked!==form.dataset.originalShareEmail
-    ||$("teacherShareIdentity").checked!==form.dataset.originalShareIdentity
-    ||$("teacherShareEducation").checked!==form.dataset.originalShareEducation
-    ||$("teacherShareExpertise").checked!==form.dataset.originalShareExpertise
-    ||$("teacherShareBio").checked!==form.dataset.originalShareBio
+    ||String($("teacherSharePhone").checked)!==form.dataset.originalSharePhone
+    ||String($("teacherShareEmail").checked)!==form.dataset.originalShareEmail
+    ||String($("teacherShareIdentity").checked)!==form.dataset.originalShareIdentity
+    ||String($("teacherShareEducation").checked)!==form.dataset.originalShareEducation
+    ||String($("teacherShareExpertise").checked)!==form.dataset.originalShareExpertise
+    ||String($("teacherShareBio").checked)!==form.dataset.originalShareBio
     ||$("teacherEditNip").value.trim()!==form.dataset.originalNip
     ||$("teacherEditEducation").value.trim()!==form.dataset.originalEducation
     ||$("teacherEditExpertise").value.trim()!==form.dataset.originalExpertise
