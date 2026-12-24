@@ -198,3 +198,25 @@ a{color:var(--g-blue)}
 .subject-form-accordion-panel .profile-edit-form{margin:0!important}
 @media(max-width:600px){.subject-form-accordion-toggle{min-height:62px;padding:11px 12px}.subject-form-accordion-panel{padding:12px}}
 @media(prefers-reduced-motion:reduce){.subject-form-accordion-icon{transition:none}}
+
+
+/* Kunci halaman di belakang modal tindakan Profil Guru. */
+html.profile-subject-modal-open,
+body.profile-subject-modal-open{
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:none!important;
+}
+.profile-subject-action-overlay{
+  position:fixed!important;
+  inset:0!important;
+  z-index:10000!important;
+  overflow:hidden!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+}
+.profile-subject-action-panel{
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+}
