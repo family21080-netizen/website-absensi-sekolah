@@ -320,9 +320,29 @@ async function renderStandaloneFeature(){
    save:async v=>{const start=new Date(v.start),end=v.end?new Date(v.end):null;if(end&&end<=start)throw new Error("Waktu kedaluwarsa harus setelah waktu tayang.");return addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:v.title,judulPengumuman:v.title,isiPengumuman:v.desc,linkDrivePengumuman:v.link,statusPengumuman:v.type,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(start),waktuHapus:end?Timestamp.fromDate(end):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()})}}
  };
     if(page==="anggota"){
-  $("content").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar anggota aktif kelas '+esc(c.namaKelas||c.id)+'.</p></div><div class="field"><label>Cari nama siswa</label><input id="memberSearch" type="search" placeholder="Ketik nama siswa..."></div><div id="memberResults" class="record-list">Memuat anggota...</div>';
-  try{const members=await getClassMembers();const draw=()=>{const q=$("memberSearch").value.trim().toLocaleLowerCase("id");const found=members.filter(m=>String(m.namaLengkap||"").toLocaleLowerCase("id").includes(q));$("memberResults").innerHTML=found.length?found.map(m=>'<article class="item"><strong>'+esc(m.namaLengkap||"Siswa")+'</strong><p>Nomor absen: '+esc(m.nomorAbsen??"—")+'</p><small>Status: '+esc(m.statusKeanggotaan||"aktif")+'</small></article>').join(""):'<div class="empty">Siswa tidak ditemukan.</div>';};draw();$("memberSearch").addEventListener("input",draw);message("Data anggota dimuat dari Firestore.");}catch(e){message("Gagal memuat anggota: "+(e.code||e.message),true);}return;
+  $("content").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar anggota aktif kelas '+esc(c.namaKelas||c.id)+'. Pilih nama untuk melihat profil dan kontak yang dibagikan.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama atau nomor absen..." aria-label="Cari anggota kelas"></div><span id="memberCount" class="hint"></span></div><div id="memberResults" class="record-list">Memuat anggota...</div>';
+  try{
+   const members=(await getClassMembers()).filter(m=>String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif");
+   const host=$("memberResults");
+   const statusLabel=v=>{const s=String(v||"aktif").trim().toLowerCase();return s==="nonaktif_permanen"?"Nonaktif permanen":s==="nonaktif_sementara"?"Nonaktif sementara":"Aktif";};
+   const safeLink=(v,kind)=>{const value=String(v||"").trim();if(!value)return "";return kind==="email"?'<a href="mailto:'+esc(value)+'">'+esc(value)+'</a>':'<a href="tel:'+esc(value)+'">'+esc(value)+'</a>';};
+   const draw=()=>{
+    const q=$("memberSearch").value.trim().toLocaleLowerCase("id");
+    const found=members.filter(m=>(String(m.namaLengkap||"")+" "+String(m.nomorAbsen??"")).toLocaleLowerCase("id").includes(q));
+    $("memberCount").textContent=found.length+" dari "+members.length+" anggota";
+    host.innerHTML=found.length?found.map((m,i)=>'<article class="item member-profile-row"><div class="member-profile-avatar">'+(validHttps(m.fotoProfil)?'<img src="'+esc(m.fotoProfil)+'" alt="" loading="lazy">':'<i class="fa-solid fa-user"></i>')+'</div><div class="item-content"><strong>'+esc(m.namaLengkap||"Siswa")+'</strong><p>Nomor absen '+esc(m.nomorAbsen??"—")+' · '+esc(m.namaKelas||c.namaKelas||c.id)+'</p><small class="member-profile-status">'+esc(statusLabel(m.statusKeanggotaan))+'</small></div><button class="btn member-view-button" type="button" data-member-view="'+i+'">Lihat Profil</button></article>').join(""):'<div class="empty">Tidak ada anggota yang cocok.</div>';
+    host.querySelectorAll("[data-member-view]").forEach(button=>button.addEventListener("click",()=>{
+     const m=found[Number(button.dataset.memberView)];if(!m)return;
+     const email=String(m.email||"").trim(),phone=String(m.nomorTelepon||"").trim();
+     host.innerHTML='<button type="button" class="btn outline" id="backMemberList"><i class="fa-solid fa-arrow-left"></i> Kembali ke Anggota</button><article class="member-profile-detail"><div class="member-profile-heading"><div class="member-profile-photo">'+(validHttps(m.fotoProfil)?'<img src="'+esc(m.fotoProfil)+'" alt="Foto profil">':'<i class="fa-solid fa-user"></i>')+'</div><h3>'+esc(m.namaLengkap||"Siswa")+'</h3><span class="member-profile-status">'+esc(statusLabel(m.statusKeanggotaan))+'</span></div><div class="member-profile-fields"><div class="member-profile-field"><span>Nama Lengkap</span><strong>'+esc(m.namaLengkap||"Belum tersedia")+'</strong></div><div class="member-profile-field"><span>Gmail</span><strong>'+(email?safeLink(email,"email"):"Belum diisi")+'</strong></div><div class="member-profile-field"><span>Nomor Telepon</span><strong>'+(phone?safeLink(phone,"phone"):"Belum diisi")+'</strong></div><div class="member-profile-field"><span>Nomor Absen</span><strong>'+esc(m.nomorAbsen??"—")+'</strong></div><div class="member-profile-field"><span>Kelas</span><strong>'+esc(m.namaKelas||c.namaKelas||c.id)+'</strong></div><div class="member-profile-field"><span>Status Keanggotaan</span><strong>'+esc(statusLabel(m.statusKeanggotaan))+'</strong></div></div></article>';
+     $("backMemberList").addEventListener("click",draw);
+    }));
+   };
+   draw();$("memberSearch").addEventListener("input",draw);message("Data anggota dan profil berhasil dimuat.");
+  }catch(e){$("memberResults").innerHTML='<div class="empty">Gagal memuat anggota: '+esc(e.code||e.message)+'</div>';message("Gagal memuat anggota kelas.",true);}
+  return;
  }
+
  const cfg=configs[page];if(!cfg){renderEmpty("Halaman tidak tersedia.");return;}
  $("content").innerHTML='<div class="section-intro"><h3>'+cfg.title+'</h3><p>'+cfg.desc+' Kelas: <strong>'+esc(c.namaKelas||c.id)+'</strong></p></div><form id="featureForm" class="form-grid">'+cfg.form+'<div class="field full"><button class="btn" id="featureSave" type="submit">Simpan</button></div></form><div class="section-intro" style="margin-top:24px"><h3>Data tersimpan</h3></div><div id="featureRows" class="record-list">Memuat data dari Firestore...</div>';
  const list=async()=>{const rows=await getClassRows(cfg.collection);rows.sort((a,b)=>(asDate(b.dibuatPada)?.getTime()||0)-(asDate(a.dibuatPada)?.getTime()||0));$("featureRows").innerHTML=rows.length?rows.map(r=>{
@@ -751,18 +771,16 @@ async function init(user){
   const previewUid=(()=>{try{return sessionStorage.getItem("absensi.previewUserUid")||"";}catch(_){return "";}})();
   const managerGuruPreview=storedRoles.some(r=>["developer_admin","super_admin"].includes(r))&&previewMode==="super_admin"&&previewUid===user.uid&&selectedRole==="guru";
   const activeRole=storedRoles.includes(selectedRole)?selectedRole:(managerGuruPreview?"guru":(storedRoles.length===1?storedRoles[0]:""));
-  if(activeRole!=="guru"){
+  const memberManagerAccess=page==="anggota"&&["admin","super_admin","developer_admin"].includes(activeRole);
+  if(activeRole!=="guru"&&!memberManagerAccess){
     if(activeRole==="admin")location.replace("./dashboard-admin.html");
     else if(activeRole==="super_admin"||activeRole==="developer_admin")location.replace("./dashboard-pengelola.html");
     else if(activeRole==="siswa")location.replace("./dashboard-siswa.html");
     else throw new Error("Pilih mode Guru melalui Tukar Peran terlebih dahulu.");
     return;
   }
-  if(!storedRoles.includes("guru")&&!managerGuruPreview)throw new Error("Akun ini tidak memiliki peran Guru yang sah.");
-  // Mode Guru untuk Pengelola adalah pratinjau operasional, bukan perubahan
-  // jabatan akun. Pertahankan peran asli agar cakupan kelas dan Firestore
-  // tetap mengikuti hak Pengelola; Guru biasa tetap dibatasi ke kelas tugasnya.
-  state.roles=managerGuruPreview?storedRoles:["guru"];
+  if(!storedRoles.includes("guru")&&!managerGuruPreview&&!memberManagerAccess)throw new Error("Akun ini tidak memiliki peran yang sesuai untuk halaman ini.");
+  state.roles=memberManagerAccess?storedRoles:(managerGuruPreview?storedRoles:["guru"]);
   state.profile={...state.profile,peran:state.roles};
   const ref=collection(db,"sekolah","utama","kelas");
   let docs=[];
