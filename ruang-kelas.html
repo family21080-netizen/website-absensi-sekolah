@@ -1799,8 +1799,8 @@
               </div>
               <div class="class-info-grid">
                 <div class="class-info"><span>Nama Lengkap</span><strong>${amanHTML(anggota.namaLengkap || "Belum tersedia")}</strong></div>
-                <div class="class-info"><span>Gmail</span><strong>${anggota.email ? \`<a href="mailto:${amanHTML(anggota.email)}">${amanHTML(anggota.email)}</a>\` : "Belum diisi"}</strong></div>
-                <div class="class-info"><span>Nomor Telepon</span><strong>${anggota.nomorTelepon ? \`<a href="tel:${amanHTML(anggota.nomorTelepon)}">${amanHTML(anggota.nomorTelepon)}</a>\` : "Belum diisi"}</strong></div>
+                <div class="class-info"><span>Gmail</span><strong>${anggota.email ? `<a href="mailto:${amanHTML(anggota.email)}">${amanHTML(anggota.email)}</a>` : "Belum diisi"}</strong></div>
+                <div class="class-info"><span>Nomor Telepon</span><strong>${anggota.nomorTelepon ? `<a href="tel:${amanHTML(anggota.nomorTelepon)}">${amanHTML(anggota.nomorTelepon)}</a>` : "Belum diisi"}</strong></div>
                 <div class="class-info"><span>Nomor Absen</span><strong>${amanHTML(anggota.nomorAbsen ?? "—")}</strong></div>
                 <div class="class-info"><span>Kelas</span><strong>${amanHTML(anggota.namaKelas || dataRingkasan.namaKelas)}</strong></div>
                 <div class="class-info"><span>Status Keanggotaan</span><strong>${amanHTML(labelStatusAnggota(anggota.statusKeanggotaan))}</strong></div>
