@@ -645,6 +645,13 @@
     .student-subject-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}
     .student-subject-empty{grid-column:1/-1;padding:14px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6;background:#f8faff}\n    #profilePanel{display:none!important}
 
+    .student-subject-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+    .student-subject-item{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#fff;min-width:0}
+    .student-subject-item .subject-number{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#eaf1fb;color:#285b9e;display:grid;place-items:center;font-size:12px;font-weight:800}
+    .student-subject-item strong{display:block;font-size:12px;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
+    .student-subject-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}
+    .student-subject-empty{grid-column:1/-1;padding:14px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6;background:#f8faff}
+    #profilePanel{display:none!important}
     /* Pastikan menu Akses Cepat siswa tetap tampil saat mode tab pengelola aktif. */
     #studentQuickAccess > a.quick-link {
       display:block !important;
@@ -1781,84 +1788,57 @@
       const navDot=document.getElementById("jurusanNavDot");
       const quickDot=document.getElementById("jurusanQuickDot");
       if(!host||!status)return;
-      const rawIds=Array.isArray(kelasData?.mataPelajaranIds)
-        ? kelasData.mataPelajaranIds
-        : (kelasData?.idMataPelajaran ? [kelasData.idMataPelajaran] : []);
-      const ids=[...new Set(rawIds.filter(id=>typeof id==="string"&&id.trim()))];
-      const setActivityState=(name,message,hasNew=false)=>{
+      const raw=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
+      const ids=[...new Set(raw.filter(id=>typeof id==="string"&&id.trim()))];
+      const activity=(name,msg,hasNew=false)=>{
         if(activityName)activityName.textContent=name;
-        if(activityDescription)activityDescription.textContent=message;
+        if(activityDescription)activityDescription.textContent=msg;
         activityDot?.classList.toggle("hidden",!hasNew);
         activityCard?.classList.toggle("disabled",!idKelas);
         if(activityCard)activityCard.setAttribute("aria-disabled",String(!idKelas));
       };
       host.innerHTML='<div class="student-subject-empty">Memuat mata pelajaran kelas...</div>';
-      if(!idKelas){
-        host.innerHTML='<div class="student-subject-empty">Pilih kelas terlebih dahulu untuk melihat mata pelajaran.</div>';
-        status.textContent="Kelas belum dipilih";
-        desc.textContent="Mata pelajaran ditampilkan berdasarkan kelas aktif.";
-        setActivityState("Aktivitas Kelas","Pilih kelas untuk melihat kegiatan pembelajaran.");
-        [navDot,quickDot].forEach(el=>el?.classList.add("hidden"));
-        return;
-      }
+      if(!idKelas){host.innerHTML='<div class="student-subject-empty">Kelas belum tersedia.</div>';status.textContent="Kelas belum dipilih";desc.textContent="Mata pelajaran mengikuti kelas aktif.";activity("Aktivitas Kelas","Pilih kelas untuk melihat kegiatan.");[navDot,quickDot].forEach(x=>x?.classList.add("hidden"));return;}
       try{
-        const snaps=ids.length
-          ? await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null)))
-          : [];
-        const subjects=snaps
-          .filter(s=>s&&s.exists())
-          .map(s=>({id:s.id,...s.data()}))
+        const snaps=ids.length?await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
+        const subjects=snaps.filter(x=>x?.exists()).map(x=>({id:x.id,...x.data()}))
           .filter(x=>x.statusMataPelajaran==="aktif"&&x.tampilUntukSiswa!==false)
           .sort((a,b)=>String(a.namaMataPelajaran||"").localeCompare(String(b.namaMataPelajaran||""),"id"));
         if(subjects.length){
-          host.innerHTML=subjects.map((x,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'</strong>'+(x.deskripsi?'<small>'+amanHTML(x.deskripsi)+'</small>':'<small>Mata pelajaran kelas '+amanHTML(kelasData.namaKelas||"aktif")+'</small>')+'</div></article>').join("");
+          host.innerHTML=subjects.map((x,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaMataPelajaran||"Mata Pelajaran")+'</strong><small>'+amanHTML(x.deskripsi||("Mata pelajaran kelas "+(kelasData.namaKelas||"aktif")))+'</small></div></article>').join("");
           status.textContent=subjects.length+" mata pelajaran aktif";
-          desc.textContent="Mata pelajaran yang ditampilkan untuk kelas "+(kelasData.namaKelas||"ini")+".";
+          desc.textContent="Daftar mata pelajaran yang ditampilkan untuk kelas "+(kelasData.namaKelas||"ini")+".";
         }else{
-          const legacyNames=Array.isArray(kelasData?.namaMataPelajaranList)
-            ? kelasData.namaMataPelajaranList
-            : (kelasData?.namaMataPelajaran?[kelasData.namaMataPelajaran]:[]);
-          if(!ids.length&&legacyNames.length){
-            host.innerHTML=legacyNames.filter(Boolean).map((name,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(name)+'</strong><small>Nama mata pelajaran tersimpan pada data kelas</small></div></article>').join("");
-            status.textContent=legacyNames.length+" mata pelajaran";
-            desc.textContent="Data ini berasal dari informasi kelas yang tersimpan.";
+          const legacy=Array.isArray(kelasData?.namaMataPelajaranList)?kelasData.namaMataPelajaranList:(kelasData?.namaMataPelajaran?[kelasData.namaMataPelajaran]:[]);
+          if(!ids.length&&legacy.length){
+            host.innerHTML=legacy.filter(Boolean).map((name,i)=>'<article class="student-subject-item"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(name)+'</strong><small>Nama mata pelajaran tersimpan pada data kelas</small></div></article>').join("");
+            status.textContent=legacy.length+" mata pelajaran";desc.textContent="Data berasal dari informasi kelas yang tersimpan.";
           }else{
-            host.innerHTML='<div class="student-subject-empty">Belum ada mata pelajaran aktif yang ditampilkan untuk kelas ini. Guru atau Pengelola dapat memeriksa pengaturan mata pelajaran kelas.</div>';
-            status.textContent="Belum tersedia";
-            desc.textContent="Mata pelajaran yang nonaktif atau disembunyikan tidak ditampilkan kepada siswa.";
+            host.innerHTML='<div class="student-subject-empty">Belum ada mata pelajaran aktif yang ditampilkan untuk kelas ini. Periksa pengaturan mata pelajaran kelas.</div>';
+            status.textContent="Belum tersedia";desc.textContent="Mata pelajaran nonaktif atau disembunyikan tidak ditampilkan.";
           }
         }
-        setActivityState("Aktivitas Kelas","Pengumuman, materi, dan tugas ditampilkan berdasarkan kelas.");
+        activity("Aktivitas Kelas","Pengumuman, materi, dan tugas ditampilkan berdasarkan kelas.");
       }catch(error){
         console.error("Gagal memuat mata pelajaran siswa:",error);
         host.innerHTML='<div class="student-subject-empty">Mata pelajaran belum dapat dimuat. Periksa koneksi dan izin baca Firestore.</div>';
-        status.textContent="Gagal memuat";
-        desc.textContent="Coba muat ulang halaman. Jika masalah berlanjut, periksa Firestore Rules.";
-        setActivityState("Aktivitas Kelas","Buka ruang kelas untuk melihat kegiatan pembelajaran.");
+        status.textContent="Gagal memuat";desc.textContent="Muat ulang halaman atau periksa Firestore Rules.";
+        activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
       }
       try{
-        const [annSnap,matSnap,taskSnap]=await Promise.all([
+        const [a,m,t]=await Promise.all([
           getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
           getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
           getDocs(query(collection(db,"tugas"),where("idKelas","==",idKelas)))
         ]);
-        const now=Date.now();
-        const records=[
-          ...annSnap.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{
-            const pub=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman");
-            const finish=waktuData(x.waktuHapus);
-            return (!pub||pub<=now)&&(!finish||finish>now);
-          }),
-          ...matSnap.docs.map(d=>({jenis:"materi",...d.data()})),
-          ...taskSnap.docs.map(d=>({jenis:"tugas",...d.data()}))
+        const now=Date.now(),records=[
+          ...a.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{const p=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman"),f=waktuData(x.waktuHapus);return(!p||p<=now)&&(!f||f>now)}),
+          ...m.docs.map(d=>({jenis:"materi",...d.data()})),
+          ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
         ];
-        records.sort((a,b)=>waktuTerbaru(b,b.jenis)-waktuTerbaru(a,a.jenis));
-        const hasNew=records.length>0;
-        setActivityState("Aktivitas Kelas",hasNew?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",hasNew);
-      }catch(error){
-        console.error("Aktivitas kelas gagal dimuat:",error);
-        setActivityState("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
-      }
+        records.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
+        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",records.length>0);
+      }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
     }
 
     async function periksaKeanggotaan(user, profil) {
