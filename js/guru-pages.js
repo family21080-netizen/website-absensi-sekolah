@@ -488,27 +488,22 @@ async function renderProfile(){
     $("teacherMataPelajaranStatus").textContent = "";
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
-  $("teacherMataPelajaranList").querySelectorAll("[data-hide-mataPelajaran]").forEach(button=>{
-    button.addEventListener("click",async()=>{
-      const item=mataPelajaran.find(x=>x.id===button.dataset.hideMataPelajaran);if(!item)return;
-      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
-      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
-      const show=item.tampilUntukSiswa===false;button.disabled=true;
-      try{
-        await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{tampilUntukSiswa:show,diperbaruiPada:serverTimestamp()});
-        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:show?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",aktivitas:show?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",keterangan:show?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",statusBaru:show?"Ditampilkan":"Tersembunyi"});
-        message(audit.ok?"Visibilitas mata pelajaran diperbarui dan dicatat di riwayat.":"Visibilitas berubah, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
-        await renderProfile();
-      }catch(error){console.error(error);$("teacherMataPelajaranStatus").textContent=error.code||error.message}
-      finally{button.disabled=false}
-    });
-  });
-  $("teacherMataPelajaranList").querySelectorAll("[data-edit-mataPelajaran]").forEach(button=>{
-    button.addEventListener("click",()=>{
+  subjectList.addEventListener("click",async event=>{
+    const button=event.target.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
+    if(!button||!subjectList.contains(button))return;
+    event.preventDefault();
+    event.stopPropagation();
+    const closeMenu=()=>{
+      const menu=button.closest(".subject-menu");
+      const panel=menu?.querySelector(".subject-menu-panel");
+      if(panel)panel.hidden=true;
+      menu?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
+    };
+
+    if(button.hasAttribute("data-edit-mataPelajaran")){
       const item=mataPelajaran.find(x=>x.id===button.dataset.editMataPelajaran);
       if(!item)return;
-      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
-      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
+      closeMenu();
       editingMataPelajaranId=item.id;
       $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
       $("teacherMataPelajaranDescription").value=item.deskripsi||"";
@@ -517,15 +512,41 @@ async function renderProfile(){
       $("teacherMataPelajaranCancel").style.display="inline-flex";
       $("teacherMataPelajaranStatus").textContent="Mengubah: "+item.namaMataPelajaran;
       mataPelajaranForm.scrollIntoView({behavior:"smooth",block:"center"});
-    });
-  });
-  $("teacherMataPelajaranList").querySelectorAll("[data-delete-mataPelajaran]").forEach(button=>{
-    button.addEventListener("click",async()=>{
+      return;
+    }
+
+    if(button.hasAttribute("data-hide-mataPelajaran")){
+      const item=mataPelajaran.find(x=>x.id===button.dataset.hideMataPelajaran);
+      if(!item)return;
+      closeMenu();
+      const show=item.tampilUntukSiswa===false;
+      button.disabled=true;
+      try{
+        await updateDoc(doc(db,"sekolah","utama","mataPelajaran",item.id),{
+          tampilUntukSiswa:show,diperbaruiPada:serverTimestamp()
+        });
+        const audit=await catatAktivitasGuru(db,u,p,{
+          jenisAktivitas:show?"mata_pelajaran_ditampilkan":"mata_pelajaran_disembunyikan",
+          aktivitas:show?"Menampilkan mata pelajaran kepada siswa":"Menyembunyikan mata pelajaran dari siswa",
+          targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",
+          keterangan:show?"Mata pelajaran ditampilkan kembali kepada siswa.":"Mata pelajaran disembunyikan dari tampilan siswa.",
+          statusBaru:show?"Ditampilkan":"Tersembunyi"
+        });
+        message(audit.ok?"Visibilitas mata pelajaran diperbarui dan dicatat di riwayat.":"Visibilitas berubah, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
+        await renderProfile();
+      }catch(error){
+        console.error("Gagal mengubah visibilitas mata pelajaran:",error);
+        $("teacherMataPelajaranStatus").textContent=error.code||error.message||"Gagal mengubah visibilitas.";
+        button.disabled=false;
+      }
+      return;
+    }
+
+    if(button.hasAttribute("data-delete-mataPelajaran")){
       const item=mataPelajaran.find(x=>x.id===button.dataset.deleteMataPelajaran);
       if(!item)return;
-      button.closest(".subject-menu")?.querySelector(".subject-menu-panel")?.setAttribute("hidden","");
-      button.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
-      const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(item.id))||c.idMataPelajaran===item.id);
+      closeMenu();
+      const linked=ownedClasses.filter(cl=>(Array.isArray(cl.mataPelajaranIds)&&cl.mataPelajaranIds.includes(item.id))||cl.idMataPelajaran===item.id);
       if(linked.length){
         $("teacherMataPelajaranStatus").textContent="Mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan mata pelajaran dari kelas terlebih dahulu.";
         return;
@@ -533,7 +554,11 @@ async function renderProfile(){
       if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'" dari akun ini?'))return;
       button.disabled=true;
       try{
-        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:"mata_pelajaran_dihapus",aktivitas:"Menghapus mata pelajaran",targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",keterangan:"Mata pelajaran dihapus dari akun Guru.",statusBaru:"Dihapus"});
+        const audit=await catatAktivitasGuru(db,u,p,{
+          jenisAktivitas:"mata_pelajaran_dihapus",aktivitas:"Menghapus mata pelajaran",
+          targetNama:item.namaMataPelajaran,targetUid:item.id,idKelas:"",namaKelas:"",
+          keterangan:"Mata pelajaran dihapus dari akun Guru.",statusBaru:"Dihapus"
+        });
         if(!audit.ok)throw audit.error||new Error("Riwayat gagal dicatat.");
         await deleteDoc(doc(db,"sekolah","utama","mataPelajaran",item.id));
         message("Mata Pelajaran berhasil dihapus dan dicatat di riwayat.");
@@ -543,7 +568,7 @@ async function renderProfile(){
         $("teacherMataPelajaranStatus").textContent=error.code||error.message||"Gagal menghapus mataPelajaran.";
         button.disabled=false;
       }
-    });
+    }
   });
   mataPelajaranForm.addEventListener("submit",async event=>{
     event.preventDefault();
