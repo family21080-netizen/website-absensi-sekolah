@@ -869,6 +869,18 @@
             </div>
           </section>
 
+          <section class="panel" id="teacherProfilePanel">
+            <div class="panel-heading">
+              <h2>Profil Guru</h2>
+              <i class="fa-solid fa-chalkboard-user" style="color:#3977d5"></i>
+            </div>
+            <div class="panel-body">
+              <div id="teacherPublicProfile" class="teacher-public-profile">
+                <div class="loading-inline">Memuat profil guru...</div>
+              </div>
+            </div>
+          </section>
+
           <section class="panel">
             <div class="panel-heading">
               <h2>Aktivitas Kelas</h2>
@@ -2252,6 +2264,27 @@
         isi("infoClassStatus","Aktif");
         isi("teacherName",namaGuru);
         isi("infoTeacher",namaGuru);
+
+        const teacherProfileHost=document.getElementById("teacherPublicProfile");
+        if(teacherProfileHost){
+          try{
+            const teacherUid=String(kelas.guruPengampu||"").trim();
+            const teacherProfileSnap=teacherUid?await getDoc(doc(db,"profilGuruPublik",teacherUid)):null;
+            const teacherProfile=teacherProfileSnap?.exists()?teacherProfileSnap.data():{};
+            const teacherDisplayName=teacherProfile.namaLengkap||namaGuru;
+            const teacherPhoto=urlAman(teacherProfile.fotoProfil||"");
+            const subjectLabel=subjectDataAktif?.namaMataPelajaran||namaMataPelajaran.filter(Boolean).join(", ")||"Belum ada mata pelajaran";
+            teacherProfileHost.innerHTML='<div style="display:flex;align-items:center;gap:14px;min-width:0">'+
+              '<div style="width:58px;height:58px;flex:0 0 58px;border-radius:16px;background:#edf4ff;display:grid;place-items:center;overflow:hidden;color:#3977d5;font-size:22px">'+
+              (teacherPhoto?'<img src="'+amanHTML(teacherPhoto)+'" alt="Foto '+amanHTML(teacherDisplayName)+'" style="width:100%;height:100%;object-fit:cover">':'<i class="fa-solid fa-user-tie"></i>')+
+              '</div><div style="min-width:0"><strong style="display:block;color:#24364d;font-size:14px">'+amanHTML(teacherDisplayName)+'</strong>'+
+              '<span style="display:block;color:#718198;font-size:11px;margin-top:4px">Guru Pengampu</span>'+
+              '<span style="display:block;color:#718198;font-size:11px;margin-top:5px">Mata pelajaran: '+amanHTML(subjectLabel)+'</span></div></div>';
+          }catch(profileError){
+            console.warn("Profil Guru belum dapat dimuat:",profileError);
+            teacherProfileHost.innerHTML='<div class="empty-state"><i class="fa-solid fa-user-tie"></i><p>Profil guru belum dapat dimuat. Periksa izin baca profil publik.</p></div>';
+          }
+        }
 
         if (foto) {
           const img = document.createElement("img");
