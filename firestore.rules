@@ -2226,11 +2226,18 @@ service cloud.firestore {
         && request.auth.uid == uid
         && punyaPeran(['guru'])
         && request.resource.data.keys().hasOnly([
-          'namaLengkap','fotoProfil','peran','diperbaruiPada'
+          'namaLengkap','fotoProfil','peran','diperbaruiPada',
+          'nomorTelepon','email','tampilkanNomorTelepon','tampilkanEmail'
         ])
         && request.resource.data.namaLengkap is string
         && request.resource.data.peran == 'Guru'
-        && request.resource.data.fotoProfil is string;
+        && request.resource.data.fotoProfil is string
+        && request.resource.data.tampilkanNomorTelepon is bool
+        && request.resource.data.tampilkanEmail is bool
+        && request.resource.data.nomorTelepon is string
+        && request.resource.data.nomorTelepon.size() <= 25
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254;
 
       allow delete: if false;
     }
