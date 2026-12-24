@@ -437,6 +437,9 @@ async function renderProfile(){
   subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
   let activeProfileSubjectId="";
   const profileSubjectOverlay=$("profileSubjectActionOverlay");
+  profileSubjectOverlay.addEventListener("touchmove",event=>{
+    if(!event.target.closest(".profile-subject-action-panel"))event.preventDefault();
+  },{passive:false});
   let profileSubjectScrollY=0;
   let profileSubjectBodyLocked=false;
   const lockProfileSubjectBackground=()=>{
