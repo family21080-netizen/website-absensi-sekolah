@@ -112,6 +112,12 @@ async function scan(){
    let map=userMaps[0]||null;
    if(map&&(map.idKelas!==member.idKelas||Number(map.nomorAbsen)!==Number(member.nomorAbsen))){row.status="Pemetaan tidak cocok";row.error=true;row.detail="Pemetaan yang ada tidak sesuai dengan anggota.";records.push(row);continue}
    let publicDoc=map?publicDocs.find(x=>x.id===map.id):null;
+   if(map&&!publicDoc){
+    const orphanProfiles=publicDocs.filter(x=>x.idKelas===member.idKelas&&Number(x.nomorAbsen)===Number(member.nomorAbsen));
+    if(orphanProfiles.length){
+     row.status="Pemetaan perlu pemeriksaan";row.error=true;row.detail="Pemetaan menunjuk dokumen yang hilang, tetapi ditemukan profil lain pada nomor absen ini. Tidak dibuat duplikat otomatis.";records.push(row);continue;
+    }
+   }
    if(!map){
     const matches=publicDocs.filter(x=>x.idKelas===member.idKelas&&Number(x.nomorAbsen)===Number(member.nomorAbsen));
     if(matches.length>1){row.status="Profil ganda";row.error=true;row.detail="Ada beberapa profil pada nomor absen ini.";records.push(row);continue}
