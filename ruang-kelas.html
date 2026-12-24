@@ -2333,6 +2333,10 @@
             const teacherPhoto=urlAman(teacherProfile.fotoProfil||"");
             const teacherPhone=teacherProfile.tampilkanNomorTelepon===true?String(teacherProfile.nomorTelepon||"").trim():"";
             const teacherEmail=teacherProfile.tampilkanEmail===true?String(teacherProfile.email||"").trim():"";
+            const teacherNip=teacherProfile.tampilkanIdentitas===true?String(teacherProfile.nipNuptk||"").trim():"";
+            const teacherEducation=teacherProfile.tampilkanPendidikan===true?String(teacherProfile.pendidikanTerakhir||"").trim():"";
+            const teacherExpertise=teacherProfile.tampilkanKeahlian===true?String(teacherProfile.bidangKeahlian||"").trim():"";
+            const teacherBio=teacherProfile.tampilkanDeskripsi===true?String(teacherProfile.deskripsiGuru||"").trim():"";
             const teacherPhoneDigits=teacherPhone.replace(/\\D/g,"");
             const teacherWhatsAppNumber=teacherPhoneDigits?(teacherPhoneDigits.startsWith("0")?"62"+teacherPhoneDigits.slice(1):teacherPhoneDigits.startsWith("62")?teacherPhoneDigits:"62"+teacherPhoneDigits):"";
             const teacherWhatsAppUrl=teacherWhatsAppNumber?"https://wa.me/"+teacherWhatsAppNumber:"";
@@ -2361,6 +2365,10 @@
               '</div><div class="teacher-profile-panel-identity"><h3>'+amanHTML(teacherDisplayName)+'</h3><p>Guru Pengampu</p></div>'+
               '<div class="teacher-profile-detail"><span>Mata Pelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
               '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div>'+
+              (teacherNip?'<div class="teacher-profile-detail"><span>NIP / NUPTK</span><strong>'+amanHTML(teacherNip)+'</strong></div>':'')+
+              (teacherEducation?'<div class="teacher-profile-detail"><span>Pendidikan terakhir</span><strong>'+amanHTML(teacherEducation)+'</strong></div>':'')+
+              (teacherExpertise?'<div class="teacher-profile-detail"><span>Bidang keahlian</span><strong>'+amanHTML(teacherExpertise)+'</strong></div>':'')+
+              (teacherBio?'<div class="teacher-profile-detail teacher-profile-bio"><span>Perkenalan</span><strong>'+amanHTML(teacherBio)+'</strong></div>':'')+
               (teacherPhone&&teacherWhatsAppUrl?'<div class="teacher-profile-detail"><span>WhatsApp</span><strong><a class="teacher-contact-link teacher-whatsapp-link" href="'+amanHTML(teacherWhatsAppUrl)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> '+amanHTML(teacherPhone)+'</a></strong></div>':'')+
               (teacherEmail?'<div class="teacher-profile-detail"><span>Email</span><strong><a class="teacher-contact-link" href="mailto:'+amanHTML(teacherEmail)+'"><i class="fa-regular fa-envelope"></i> '+amanHTML(teacherEmail)+'</a></strong></div>':'')+
               '</div></section>';
