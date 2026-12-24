@@ -2204,6 +2204,38 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // PROFIL GURU PUBLIK
+    // Hanya memuat nama dan foto yang aman ditampilkan kepada siswa.
+    // ==========================================
+    match /profilGuruPublik/{uid} {
+      allow get: if sudahLogin()
+        && (
+          pengelolaUtama()
+          || punyaPeran(['admin'])
+          || (
+            punyaPeran(['siswa'])
+            && profilSaya().idKelas is string
+            && exists(kelasPath(profilSaya().idKelas))
+            && get(kelasPath(profilSaya().idKelas)).data.guruPengampu == uid
+          )
+        );
+
+      allow list: if false;
+
+      allow create, update: if sudahLogin()
+        && request.auth.uid == uid
+        && punyaPeran(['guru'])
+        && request.resource.data.keys().hasOnly([
+          'namaLengkap','fotoProfil','peran','diperbaruiPada'
+        ])
+        && request.resource.data.namaLengkap is string
+        && request.resource.data.peran == 'Guru'
+        && request.resource.data.fotoProfil is string;
+
+      allow delete: if false;
+    }
+
+    // ==========================================
     // 22. PROFIL ANGGOTA KELAS
     // ==========================================
 
