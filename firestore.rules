@@ -560,9 +560,24 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
               'namaLengkap', 'nomorTelepon', 'alamat', 'fotoProfil',
-              'tampilkanNomorTelepon', 'tampilkanEmail', 'diperbaruiPada'
+              'tampilkanNomorTelepon', 'tampilkanEmail',
+              'nipNuptk','pendidikanTerakhir','bidangKeahlian','deskripsiGuru',
+              'tampilkanIdentitas','tampilkanPendidikan','tampilkanKeahlian','tampilkanDeskripsi',
+              'diperbaruiPada'
             ])
           && request.resource.data.tampilkanNomorTelepon is bool
+          && request.resource.data.tampilkanIdentitas is bool
+          && request.resource.data.tampilkanPendidikan is bool
+          && request.resource.data.tampilkanKeahlian is bool
+          && request.resource.data.tampilkanDeskripsi is bool
+          && request.resource.data.nipNuptk is string
+          && request.resource.data.nipNuptk.size() <= 40
+          && request.resource.data.pendidikanTerakhir is string
+          && request.resource.data.pendidikanTerakhir.size() <= 100
+          && request.resource.data.bidangKeahlian is string
+          && request.resource.data.bidangKeahlian.size() <= 150
+          && request.resource.data.deskripsiGuru is string
+          && request.resource.data.deskripsiGuru.size() <= 400
           && request.resource.data.tampilkanEmail is bool
           && request.resource.data.namaLengkap is string
           && request.resource.data.namaLengkap.size() >= 2
