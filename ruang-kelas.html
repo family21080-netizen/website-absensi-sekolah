@@ -2294,10 +2294,10 @@
         const teacherProfileHost=document.getElementById("teacherPublicProfile");
         if(teacherProfileHost){
           try{
-            const teacherUid=String(subjectDataAktif?.guruUid||kelas.guruPengampu||"").trim();
+            const teacherUid=String(kelas.guruPengampu||"").trim();
             const teacherProfileSnap=teacherUid?await getDoc(doc(db,"profilGuruPublik",teacherUid)):null;
             const teacherProfile=teacherProfileSnap?.exists()?teacherProfileSnap.data():{};
-            const teacherDisplayName=teacherProfile.namaLengkap||subjectDataAktif?.namaGuru||namaGuru;
+            const teacherDisplayName=teacherProfile.namaLengkap||namaGuru;
             const teacherPhoto=urlAman(teacherProfile.fotoProfil||"");
             const subjectLabel=subjectDataAktif?.namaMataPelajaran||namaMataPelajaran.filter(Boolean).join(", ")||"Belum ada mata pelajaran";
             teacherProfileHost.innerHTML='<div style="display:flex;align-items:center;gap:14px;min-width:0">'+
