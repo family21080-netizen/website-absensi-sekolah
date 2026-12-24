@@ -2208,6 +2208,7 @@ service cloud.firestore {
         && request.resource.data.namaLengkap is string
         && request.resource.data.fotoProfil is string
         && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.nomorTelepon is string
         && request.resource.data.nomorTelepon.size() <= 25
         && request.resource.data.idKelas is string
@@ -2281,6 +2282,7 @@ service cloud.firestore {
         && request.resource.data.namaLengkap is string
         && request.resource.data.fotoProfil is string
         && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.nomorTelepon is string
         && request.resource.data.nomorTelepon.size() <= 25
         && request.resource.data.idKelas is string
