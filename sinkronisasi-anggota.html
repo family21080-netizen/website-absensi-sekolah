@@ -117,21 +117,25 @@ async function scan(){
     if(matches.length>1){row.status="Profil ganda";row.error=true;row.detail="Ada beberapa profil pada nomor absen ini.";records.push(row);continue}
     if(matches.length===1){
      publicDoc=matches[0];
-     if(publicDoc.namaLengkap!==name){row.status="Profil perlu pemeriksaan";row.error=true;row.detail="Nama profil tidak sama dengan akun siswa.";records.push(row);continue}
      row.mappingId=publicDoc.id;
     }else row.mappingId=doc(collection(db,"pemetaanProfilAnggota")).id;
    }else row.mappingId=map.id;
    if(publicDoc&&(
      publicDoc.idKelas!==member.idKelas||
      Number(publicDoc.nomorAbsen)!==Number(member.nomorAbsen)||
-     publicDoc.statusKeanggotaan!=="aktif"||
-     publicDoc.namaLengkap!==name
-   )){row.status="Profil tidak cocok";row.error=true;row.detail="Profil publik tidak cocok; tidak diubah otomatis.";records.push(row);continue}
+     publicDoc.statusKeanggotaan!=="aktif"
+   )){row.status="Profil tidak cocok";row.error=true;row.detail="Kelas, nomor absen, atau status profil publik tidak cocok; tidak diubah otomatis.";records.push(row);continue}
    const missingMap=!map,missingPublic=!publicDoc;
-   row.account=account;row.member=member;row.needMap=missingMap;row.needPublic=missingPublic;
-   row.repairable=missingMap||missingPublic;
-   row.status=row.repairable?"Belum lengkap":"Tersinkron";
-   row.detail=row.repairable?((missingMap?"Pemetaan belum ada. ":"")+(missingPublic?"Profil publik belum ada. ":"")):"";
+   const needsPublicUpdate=!!publicDoc&&(
+    publicDoc.namaLengkap!==name||
+    String(publicDoc.email||"")!==String(account.email||"")||
+    String(publicDoc.nomorTelepon||"")!==String(account.nomorTelepon||"")||
+    String(publicDoc.fotoProfil||"")!==String(account.fotoProfil||"")
+   );
+   row.account=account;row.member=member;row.needMap=missingMap;row.needPublic=missingPublic;row.needPublicUpdate=needsPublicUpdate;
+   row.repairable=missingMap||missingPublic||needsPublicUpdate;
+   row.status=row.repairable?"Perlu disinkronkan":"Tersinkron";
+   row.detail=row.repairable?((missingMap?"Pemetaan belum ada. ":"")+(missingPublic?"Profil publik belum ada. ":"")+(needsPublicUpdate?"Data profil publik berbeda dari profil akun. ":"")):"";
    records.push(row);
   }
   render();
@@ -161,17 +165,26 @@ async function repair(row){
    if(mapSnap.exists()&&(mapSnap.data().uid!==row.uid||mapSnap.data().idKelas!==row.classId||Number(mapSnap.data().nomorAbsen)!==row.number))throw new Error("ID pemetaan sudah digunakan oleh data lain.");
    if(publicSnap.exists()){
     const p=publicSnap.data();
-    if(p.idKelas!==row.classId||Number(p.nomorAbsen)!==row.number||p.namaLengkap!==account.namaLengkap||p.statusKeanggotaan!=="aktif")throw new Error("Dokumen profil publik sudah ada tetapi datanya berbeda.");
+    if(p.idKelas!==row.classId||Number(p.nomorAbsen)!==row.number||p.statusKeanggotaan!=="aktif")throw new Error("Kelas, nomor absen, atau status profil publik berubah. Jalankan pemeriksaan ulang.");
    }
    if(!mapSnap.exists())tx.set(mapRef,{uid:row.uid,idKelas:row.classId,nomorAbsen:row.number});
-   if(!publicSnap.exists())tx.set(publicRef,{
+   const publicFields={
     namaLengkap:account.namaLengkap||member.namaSiswa||"Siswa",
     fotoProfil:account.fotoProfil||"",
+    email:String(account.email||""),
+    nomorTelepon:String(account.nomorTelepon||""),
     idKelas:member.idKelas,
     namaKelas:account.namaKelas||member.namaKelas||"",
     nomorAbsen:row.number,
     statusKeanggotaan:"aktif"
-   });
+   };
+   if(!publicSnap.exists())tx.set(publicRef,publicFields);
+   else if(
+    publicSnap.data().namaLengkap!==publicFields.namaLengkap||
+    String(publicSnap.data().fotoProfil||"")!==publicFields.fotoProfil||
+    String(publicSnap.data().email||"")!==publicFields.email||
+    String(publicSnap.data().nomorTelepon||"")!==publicFields.nomorTelepon
+   )tx.update(publicRef,publicFields);
   });
   const audit=await catatAktivitas(db,currentUser,{
    jenisAktivitas:"anggota_disinkronkan",
