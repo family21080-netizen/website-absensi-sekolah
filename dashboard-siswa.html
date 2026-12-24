@@ -1795,12 +1795,21 @@
       if(!host||!status)return;
       const raw=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
       const ids=[...new Set(raw.filter(id=>typeof id==="string"&&id.trim()))];
-      const activity=(name,msg,hasNew=false)=>{
+      const activity=(name,msg,hasNew=false,latestAt=0)=>{
         if(activityName)activityName.textContent=name;
         if(activityDescription)activityDescription.textContent=msg;
         activityDot?.classList.toggle("hidden",!hasNew);
         activityCard?.classList.toggle("disabled",!idKelas);
-        if(activityCard)activityCard.setAttribute("aria-disabled",String(!idKelas));
+        if(activityCard){
+          activityCard.setAttribute("aria-disabled",String(!idKelas));
+          activityCard.href=idKelas?"./ruang-kelas.html?class="+encodeURIComponent(idKelas):"#";
+          activityCard.dataset.latestActivity=String(latestAt||0);
+          activityCard.onclick=()=>{
+            if(!idKelas)return false;
+            try{localStorage.setItem("absensi.roomSeen."+idKelas,String(latestAt||Date.now()));}catch(_){}
+            return true;
+          };
+        }
       };
       host.innerHTML='<div class="student-subject-empty">Memuat mata pelajaran kelas...</div>';
       if(!idKelas){host.innerHTML='<div class="student-subject-empty">Kelas belum tersedia.</div>';status.textContent="Kelas belum dipilih";desc.textContent="Mata pelajaran mengikuti kelas aktif.";activity("Aktivitas Kelas","Pilih kelas untuk melihat kegiatan.");[navDot,quickDot].forEach(x=>x?.classList.add("hidden"));return;}
@@ -1842,7 +1851,10 @@
           ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
         ];
         records.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
-        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",records.length>0);
+        const latestActivityAt=records.reduce((latest,item)=>Math.max(latest,waktuTerbaru(item,item.jenis)),0);
+        let lastSeenAt=0;try{lastSeenAt=Number(localStorage.getItem("absensi.roomSeen."+idKelas)||0)||0;}catch(_){}
+        const hasNewActivity=records.length>0&&latestActivityAt>lastSeenAt;
+        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.": "Belum ada aktivitas pembelajaran terbaru.",hasNewActivity,latestActivityAt);
       }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
     }
 
