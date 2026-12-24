@@ -488,8 +488,10 @@ async function renderProfile(){
     $("teacherMataPelajaranStatus").textContent = "";
   };
   $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
+  // Fase capture menjaga aksi tetap terdeteksi jika handler kartu menghentikan bubbling.
   subjectList.addEventListener("click",async event=>{
-    const button=event.target.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
+    const target=event.target instanceof Element ? event.target : event.target?.parentElement;
+    const button=target?.closest("[data-hide-mataPelajaran],[data-edit-mataPelajaran],[data-delete-mataPelajaran]");
     if(!button||!subjectList.contains(button))return;
     event.preventDefault();
     event.stopPropagation();
@@ -569,7 +571,7 @@ async function renderProfile(){
         button.disabled=false;
       }
     }
-  });
+  }, true);
   mataPelajaranForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const save=$("teacherMataPelajaranSave"),status=$("teacherMataPelajaranStatus");
