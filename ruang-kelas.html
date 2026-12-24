@@ -2362,7 +2362,7 @@
               '<div class="teacher-profile-detail"><span>Mata Pelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
               '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div>'+
               (teacherPhone&&teacherWhatsAppUrl?'<div class="teacher-profile-detail"><span>WhatsApp</span><strong><a class="teacher-contact-link teacher-whatsapp-link" href="'+amanHTML(teacherWhatsAppUrl)+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> '+amanHTML(teacherPhone)+'</a></strong></div>':'')+
-              (teacherEmail?'<div class="teacher-profile-detail"><span>Gmail</span><strong><a class="teacher-contact-link" href="mailto:'+amanHTML(teacherEmail)+'"><i class="fa-regular fa-envelope"></i> '+amanHTML(teacherEmail)+'</a></strong></div>':'')+
+              (teacherEmail?'<div class="teacher-profile-detail"><span>Email</span><strong><a class="teacher-contact-link" href="mailto:'+amanHTML(teacherEmail)+'"><i class="fa-regular fa-envelope"></i> '+amanHTML(teacherEmail)+'</a></strong></div>':'')+
               '</div></section>';
             const openTeacherProfile=document.getElementById("openTeacherPublicProfile");
             const closeTeacherProfile=()=>{teacherOverlay.classList.remove("open");document.body.classList.remove("teacher-profile-modal-open");};
