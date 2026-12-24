@@ -247,7 +247,7 @@ if (sidebar) {
       ["Pengumpulan Tugas","pengumpulan-tugas.html","fa-folder-open"],["Pengumuman Kelas","pengumuman-siswa.html","fa-bullhorn"],
       ["Anggota Kelas","anggota-kelas.html","fa-users"],["Riwayat Kehadiran","riwayat-kehadiran.html","fa-clock-rotate-left"]
     ];
-    const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "dashboard-siswa.html#profilePanel" : "profil-admin.html";
+    const profilePage = activeRole === "guru" ? "profil-guru.html" : activeRole === "siswa" ? "profil-siswa.html" : "profil-admin.html";
     const manager = activeRole === "developer_admin" || activeRole === "super_admin";
     let groups = [];
     const managerTestLinks = [
