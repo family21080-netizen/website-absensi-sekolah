@@ -471,9 +471,17 @@ async function renderProfile(){
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Alamat<textarea id="teacherEditAddress" rows="3" maxlength="250" autocomplete="street-address" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)">'+esc(p.alamat||"")+'</textarea></label>'+
-    '<div class="profile-public-sharing"><strong>Informasi kontak untuk siswa</strong><p>Pilih informasi yang boleh dilihat siswa di Ruang Kelas. Kontak tidak dibagikan sebelum Guru mengaktifkannya.</p>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">NIP / NUPTK (opsional)<input id="teacherEditNip" maxlength="40" value="'+esc(p.nipNuptk||"")+'" placeholder="Masukkan jika ada" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Pendidikan terakhir<input id="teacherEditEducation" maxlength="100" value="'+esc(p.pendidikanTerakhir||"")+'" placeholder="Contoh: S1 Pendidikan" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Bidang keahlian<input id="teacherEditExpertise" maxlength="150" value="'+esc(p.bidangKeahlian||"")+'" placeholder="Contoh: Jaringan komputer" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
+    '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Deskripsi singkat<textarea id="teacherEditBio" rows="3" maxlength="400" placeholder="Perkenalan singkat untuk siswa">'+esc(p.deskripsiGuru||"")+'</textarea></label>'+
+    '<div class="profile-public-sharing"><strong>Informasi yang dapat dilihat siswa</strong><p>Setiap informasi hanya dibagikan jika Guru mengaktifkan pilihannya. Alamat dan UID akun tetap privat.</p>'+
     '<label><input type="checkbox" id="teacherSharePhone" '+(p.tampilkanNomorTelepon===true?'checked':'')+'> Tampilkan nomor telepon sebagai tombol WhatsApp</label>'+
-    '<label><input type="checkbox" id="teacherShareEmail" '+(p.tampilkanEmail===true?'checked':'')+'> Tampilkan alamat Gmail</label></div>'+
+    '<label><input type="checkbox" id="teacherShareEmail" '+(p.tampilkanEmail===true?'checked':'')+'> Tampilkan alamat Email</label>'+
+    '<label><input type="checkbox" id="teacherShareIdentity" '+(p.tampilkanIdentitas===true?'checked':'')+'> Tampilkan NIP / NUPTK</label>'+
+    '<label><input type="checkbox" id="teacherShareEducation" '+(p.tampilkanPendidikan===true?'checked':'')+'> Tampilkan pendidikan terakhir</label>'+
+    '<label><input type="checkbox" id="teacherShareExpertise" '+(p.tampilkanKeahlian===true?'checked':'')+'> Tampilkan bidang keahlian</label>'+
+    '<label><input type="checkbox" id="teacherShareBio" '+(p.tampilkanDeskripsi===true?'checked':'')+'> Tampilkan deskripsi singkat</label></div>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
     '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
     '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran</strong><p>Kelola mata pelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
@@ -554,6 +562,14 @@ async function renderProfile(){
   form.dataset.originalAddress=$("teacherEditAddress").value.trim();
   form.dataset.originalSharePhone=String($("teacherSharePhone").checked);
   form.dataset.originalShareEmail=String($("teacherShareEmail").checked);
+  form.dataset.originalShareIdentity=String($("teacherShareIdentity").checked);
+  form.dataset.originalShareEducation=String($("teacherShareEducation").checked);
+  form.dataset.originalShareExpertise=String($("teacherShareExpertise").checked);
+  form.dataset.originalShareBio=String($("teacherShareBio").checked);
+  form.dataset.originalNip=$("teacherEditNip").value.trim();
+  form.dataset.originalEducation=$("teacherEditEducation").value.trim();
+  form.dataset.originalExpertise=$("teacherEditExpertise").value.trim();
+  form.dataset.originalBio=$("teacherEditBio").value.trim();
   form.addEventListener("input",updateTeacherProfileSaveVisibility);
   form.addEventListener("change",updateTeacherProfileSaveVisibility);
   updateTeacherProfileSaveVisibility();
@@ -761,7 +777,15 @@ function updateTeacherProfileSaveVisibility(){
     ||$("teacherEditPhone").value.trim()!==form.dataset.originalPhone
     ||$("teacherEditAddress").value.trim()!==form.dataset.originalAddress
     ||$("teacherSharePhone").checked!==form.dataset.originalSharePhone
-    ||$("teacherShareEmail").checked!==form.dataset.originalShareEmail;
+    ||$("teacherShareEmail").checked!==form.dataset.originalShareEmail
+    ||$("teacherShareIdentity").checked!==form.dataset.originalShareIdentity
+    ||$("teacherShareEducation").checked!==form.dataset.originalShareEducation
+    ||$("teacherShareExpertise").checked!==form.dataset.originalShareExpertise
+    ||$("teacherShareBio").checked!==form.dataset.originalShareBio
+    ||$("teacherEditNip").value.trim()!==form.dataset.originalNip
+    ||$("teacherEditEducation").value.trim()!==form.dataset.originalEducation
+    ||$("teacherEditExpertise").value.trim()!==form.dataset.originalExpertise
+    ||$("teacherEditBio").value.trim()!==form.dataset.originalBio;
   const button=$("teacherProfileSave");
   if(button)button.style.display=changed?"inline-flex":"none";
 }
@@ -771,25 +795,39 @@ async function saveTeacherProfile(event){
   const namaLengkap=$("teacherEditName").value.trim();
   const nomorTelepon=$("teacherEditPhone").value.trim();
   const alamat=$("teacherEditAddress").value.trim();
+  const nipNuptk=$("teacherEditNip").value.trim();
+  const pendidikanTerakhir=$("teacherEditEducation").value.trim();
+  const bidangKeahlian=$("teacherEditExpertise").value.trim();
+  const deskripsiGuru=$("teacherEditBio").value.trim();
   const tampilkanNomorTelepon=$("teacherSharePhone").checked&&!!nomorTelepon;
   const tampilkanEmail=$("teacherShareEmail").checked&&!!String(state.profile.email||state.user.email||"").trim();
+  const tampilkanIdentitas=$("teacherShareIdentity").checked&&!!nipNuptk;
+  const tampilkanPendidikan=$("teacherShareEducation").checked&&!!pendidikanTerakhir;
+  const tampilkanKeahlian=$("teacherShareExpertise").checked&&!!bidangKeahlian;
+  const tampilkanDeskripsi=$("teacherShareBio").checked&&!!deskripsiGuru;
   if(namaLengkap.length<2){status.textContent="Nama lengkap minimal 2 karakter.";return;}
   if(nomorTelepon&&!/^[0-9+()\\-\\s]{7,25}$/.test(nomorTelepon)){status.textContent="Format nomor telepon belum benar.";return;}
   button.disabled=true;status.textContent="Menyimpan...";
   try{
     await updateDoc(doc(db,"sekolah","utama","pengguna",state.user.uid),{
-      namaLengkap,nomorTelepon,alamat,
-      tampilkanNomorTelepon,tampilkanEmail,
+      namaLengkap,nomorTelepon,alamat,nipNuptk,pendidikanTerakhir,bidangKeahlian,deskripsiGuru,
+      tampilkanNomorTelepon,tampilkanEmail,tampilkanIdentitas,tampilkanPendidikan,tampilkanKeahlian,tampilkanDeskripsi,
       diperbaruiPada:serverTimestamp()
     });
     try{await updateProfile(state.user,{displayName:namaLengkap});}
     catch(authError){console.warn("Sinkronisasi nama Firebase Auth gagal:",authError);}
-    state.profile={...state.profile,namaLengkap,nomorTelepon,alamat};
+    state.profile={...state.profile,namaLengkap,nomorTelepon,alamat,nipNuptk,pendidikanTerakhir,bidangKeahlian,deskripsiGuru,
+      tampilkanNomorTelepon,tampilkanEmail,tampilkanIdentitas,tampilkanPendidikan,tampilkanKeahlian,tampilkanDeskripsi};
     try{await setDoc(doc(db,"profilGuruPublik",state.user.uid),{
       namaLengkap,fotoProfil:state.profile.fotoProfil||state.user.photoURL||"",
       nomorTelepon:tampilkanNomorTelepon?nomorTelepon:"",
       email:tampilkanEmail?String(state.profile.email||state.user.email||"").trim():"",
       tampilkanNomorTelepon,tampilkanEmail,
+      nipNuptk:tampilkanIdentitas?nipNuptk:"",
+      pendidikanTerakhir:tampilkanPendidikan?pendidikanTerakhir:"",
+      bidangKeahlian:tampilkanKeahlian?bidangKeahlian:"",
+      deskripsiGuru:tampilkanDeskripsi?deskripsiGuru:"",
+      tampilkanIdentitas,tampilkanPendidikan,tampilkanKeahlian,tampilkanDeskripsi,
       peran:"Guru",diperbaruiPada:serverTimestamp()
     },{merge:true});}catch(publicProfileError){console.warn("Profil publik Guru belum tersinkron:",publicProfileError);}
     status.textContent="Profil berhasil diperbarui.";
@@ -817,6 +855,14 @@ async function init(user){
       email:state.profile.tampilkanEmail===true?String(state.profile.email||user.email||""):"",
       tampilkanNomorTelepon:state.profile.tampilkanNomorTelepon===true,
       tampilkanEmail:state.profile.tampilkanEmail===true,
+      nipNuptk:state.profile.tampilkanIdentitas===true?String(state.profile.nipNuptk||""):"",
+      pendidikanTerakhir:state.profile.tampilkanPendidikan===true?String(state.profile.pendidikanTerakhir||""):"",
+      bidangKeahlian:state.profile.tampilkanKeahlian===true?String(state.profile.bidangKeahlian||""):"",
+      deskripsiGuru:state.profile.tampilkanDeskripsi===true?String(state.profile.deskripsiGuru||""):"",
+      tampilkanIdentitas:state.profile.tampilkanIdentitas===true,
+      tampilkanPendidikan:state.profile.tampilkanPendidikan===true,
+      tampilkanKeahlian:state.profile.tampilkanKeahlian===true,
+      tampilkanDeskripsi:state.profile.tampilkanDeskripsi===true,
       peran:"Guru",
       diperbaruiPada:serverTimestamp()
     },{merge:true});
