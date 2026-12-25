@@ -26,7 +26,7 @@ function whatsappUrl(v){let n=String(v||"").replace(/\D/g,"");if(!n)return "";if
 function empty(title,msg,icon="fa-folder-open"){return '<div class="empty-state"><i class="fa-solid '+icon+'"></i><h3>'+safe(title)+'</h3><p>'+safe(msg)+'</p></div>';}
 function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(title)+'</div></div>'+(desc?'<div class="record-description">'+safe(desc)+'</div>':"")+(meta?'<div class="record-meta">'+meta+'</div>':"")+(link?'<a class="file-link" href="'+safe(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid '+icon+'"></i>'+safe(label)+'</a>':"")+'</article>';}
 function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').join("");}
-const STUDENT_DATA_CACHE_TTL=2*60*1000;
+const STUDENT_DATA_CACHE_TTL=30*1000;
 const STUDENT_DATA_CACHE_PREFIX="absensi.student.data.v1.";
 // Hapus cache lama yang sempat menyimpan absensi, izin, atau data kontak anggota.
 try{
