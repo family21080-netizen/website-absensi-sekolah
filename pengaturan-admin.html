@@ -1137,7 +1137,7 @@ body.record-modal-open { overflow: hidden; }
         tampilkanProfil(data, user);
         tampilkanDashboard();
         await loadAdminData();
-        await loadAdminSettings();
+        if(document.body.dataset.adminPage==="adminPengaturan") await loadAdminSettings();
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
@@ -1526,59 +1526,49 @@ function positionRecordMenu(menu) {
     }
 
     async function loadAdminData() {
-      const today = dateKey();
-      const dateInput = document.getElementById("attendanceDate");
-      dateInput.value = today;
-
-      const results = await Promise.allSettled([
-        getDocs(collection(db, "sekolah", "utama", "pengguna")),
-        getDocs(collection(db, "sekolah", "utama", "kelas")),
-        getDocs(query(collection(db, "absensi"), where("tanggal", "==", today))),
-        getDocs(query(collection(db, "pengajuanSiswa"), where("statusPengajuan", "==", "menunggu")))
-      ]);
-
-      const labels = ["profil pengguna","data kelas","absensi hari ini","pengajuan siswa"];
-      results.forEach((result,index) => {
-        if (result.status === "rejected") console.warn("Gagal membaca "+labels[index], result.reason);
-      });
-
-      if (results[0].status === "fulfilled") adminData.users = results[0].value.docs.map(s => ({ id:s.id, ...s.data() }));
-      if (results[1].status === "fulfilled") adminData.classes = results[1].value.docs.map(s => ({ id:s.id, ...s.data() }));
-      if (results[2].status === "fulfilled") adminData.attendance = results[2].value.docs.map(s => ({ id:s.id, ...s.data() }));
-      if (results[3].status === "fulfilled") document.getElementById("statPending").textContent = String(results[3].value.size);
-
-      document.getElementById("statUsers").textContent = String(adminData.users.filter(item => item.statusAkun === "aktif").length);
-      document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
-      fillClassFilters();
-      renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
+      const page=document.body.dataset.adminPage||"dashboard";
+      const today=dateKey();
+      const dateInput=document.getElementById("attendanceDate");
+      if(dateInput)dateInput.value=today;
+      const needsUsers=["adminPengguna","adminGuru","adminSiswa","adminKelas","adminLaporan","dashboard"].includes(page);
+      const needsClasses=needsUsers||page==="adminAbsensi";
+      const needsAttendance=page==="adminAbsensi"||page==="dashboard";
+      const needsPending=page==="dashboard";
+      const jobs=[];
+      if(needsUsers)jobs.push({label:"profil pengguna",load:()=>getDocs(collection(db,"sekolah","utama","pengguna")),apply:s=>{adminData.users=s.docs.map(d=>({id:d.id,...d.data()}));}});
+      if(needsClasses)jobs.push({label:"data kelas",load:()=>getDocs(collection(db,"sekolah","utama","kelas")),apply:s=>{adminData.classes=s.docs.map(d=>({id:d.id,...d.data()}));}});
+      if(needsAttendance)jobs.push({label:"absensi hari ini",load:()=>getDocs(query(collection(db,"absensi"),where("tanggal","==",today))),apply:s=>{adminData.attendance=s.docs.map(d=>({id:d.id,...d.data()}));}});
+      if(needsPending)jobs.push({label:"pengajuan siswa",load:()=>getDocs(query(collection(db,"pengajuanSiswa"),where("statusPengajuan","==","menunggu"))),apply:s=>{const el=document.getElementById("statPending");if(el)el.textContent=String(s.size);}});
+      const results=await Promise.allSettled(jobs.map(job=>job.load()));
+      results.forEach((result,index)=>{if(result.status==="fulfilled")jobs[index].apply(result.value);else console.warn("Gagal membaca "+jobs[index].label,result.reason);});
+      const usersStat=document.getElementById("statUsers"),classesStat=document.getElementById("statClasses");
+      if(usersStat&&needsUsers)usersStat.textContent=String(adminData.users.filter(x=>x.statusAkun==="aktif").length);
+      if(classesStat&&needsClasses)classesStat.textContent=String(adminData.classes.filter(x=>(x.statusKelas||"aktif")==="aktif").length);
+      if(needsClasses)fillClassFilters();
+      if(needsUsers){renderUsers();renderTeachers();renderStudents();}
+      if(page==="adminKelas"||page==="dashboard")renderClasses();
+      if(needsAttendance)renderAttendance();
       initLazyAdminReportActivity();
-
-      const handlers = [
+      const handlers=[
         ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
         ["searchTeachers","input",renderTeachers],["filterTeacherClass","change",renderTeachers],["filterTeacherStatus","change",renderTeachers],
         ["searchStudents","input",renderStudents],["filterStudentClass","change",renderStudents],["filterStudentStatus","change",renderStudents],
         ["searchClasses","input",renderClasses],["filterClassStatus","change",renderClasses],
         ["filterAttendanceClass","change",renderAttendance],["filterAttendanceStatus","change",renderAttendance]
       ];
-      handlers.forEach(([id,event,fn]) => document.getElementById(id).addEventListener(event,fn));
-      dateInput.addEventListener("change", async () => {
-        const selected = dateInput.value;
-        if (!selected) return;
-        const body = document.getElementById("attendanceTable");
-        body.innerHTML = '<tr><td colspan="5" class="table-empty">Memuat absensi...</td></tr>';
-        try {
-          const snap = await getDocs(query(collection(db,"absensi"),where("tanggal","==",selected)));
-          adminData.attendance = snap.docs.map(s => ({id:s.id,...s.data()}));
-          renderAttendance();
-        } catch (error) {
-          body.innerHTML = '<tr><td colspan="5" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code || "unknown")+'</td></tr>';
-        }
-      });
-
-      const failures = results.filter(item => item.status === "rejected").length;
-      if (failures) {
-        console.warn("Sebagian data Admin belum dapat dimuat. Periksa Firestore Rules dan indeks jika diminta.");
+      handlers.forEach(([id,event,fn])=>{const el=document.getElementById(id);if(el&&!el.dataset.adminBound){el.addEventListener(event,fn);el.dataset.adminBound="1";}});
+      if(dateInput&&needsAttendance&&!dateInput.dataset.adminBound){
+        dateInput.addEventListener("change",async()=>{
+          const selected=dateInput.value;if(!selected)return;
+          const body=document.getElementById("attendanceTable");
+          body.innerHTML='<tr><td colspan="6" class="table-empty">Memuat absensi...</td></tr>';
+          try{const snap=await getDocs(query(collection(db,"absensi"),where("tanggal","==",selected)));adminData.attendance=snap.docs.map(d=>({id:d.id,...d.data()}));renderAttendance();}
+          catch(error){body.innerHTML='<tr><td colspan="6" class="table-empty">Gagal memuat absensi: '+escapeHTML(error.code||"unknown")+'</td></tr>';}
+        });
+        dateInput.dataset.adminBound="1";
       }
+      const failures=results.filter(x=>x.status==="rejected").length;
+      if(failures)console.warn("Sebagian data Admin belum dapat dimuat. Periksa Firestore Rules dan indeks jika diminta.");
     }
 
     const adminReport = { rows: [], records: [] };
