@@ -62,7 +62,8 @@ async function sinkronkanEmailGoogle(user, profile) {
     if (profile.idKelas && Number.isInteger(Number(profile.nomorAbsen))) {
       const publicSnap = await getDocs(query(
         collection(db, "profilAnggotaKelas"),
-        where("idKelas", "==", String(profile.idKelas))
+        where("idKelas", "==", String(profile.idKelas)),
+        where("statusKeanggotaan", "==", "aktif")
       ));
       const matches = publicSnap.docs.filter(item =>
         Number(item.data().nomorAbsen) === Number(profile.nomorAbsen) &&
