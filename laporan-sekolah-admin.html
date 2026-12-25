@@ -1518,11 +1518,19 @@ function positionRecordMenu(menu) {
       const dateInput = document.getElementById("attendanceDate");
       if (dateInput) dateInput.value = today;
       const needsUsers = ["adminPengguna","adminGuru","adminSiswa","adminKelas","adminLaporan","dashboard"].includes(page);
+      const userRoleFilter = ({
+        adminGuru:"guru",
+        adminSiswa:"siswa",
+        adminKelas:"guru",
+        adminLaporan:"siswa"
+      })[page] || "";
       const needsClasses = needsUsers || page === "adminAbsensi";
       const needsAttendance = page === "adminAbsensi" || page === "dashboard";
       const needsPending = page === "dashboard";
       const jobs = [];
-      if (needsUsers) jobs.push({label:"profil pengguna",load:()=>getDocs(collection(db,"sekolah","utama","pengguna")),apply:s=>{adminData.users=s.docs.map(d=>({id:d.id,...d.data()}));}});
+      if (needsUsers) jobs.push({label:"profil pengguna",load:()=>getDocs(userRoleFilter
+        ? query(collection(db,"sekolah","utama","pengguna"),where("peran","array-contains",userRoleFilter))
+        : collection(db,"sekolah","utama","pengguna")),apply:s=>{adminData.users=s.docs.map(d=>({id:d.id,...d.data()}));}});
       if (needsClasses) jobs.push({label:"data kelas",load:()=>getDocs(collection(db,"sekolah","utama","kelas")),apply:s=>{adminData.classes=s.docs.map(d=>({id:d.id,...d.data()}));}});
       if (needsAttendance) jobs.push({label:"absensi hari ini",load:()=>getDocs(query(collection(db,"absensi"),where("tanggal","==",today))),apply:s=>{adminData.attendance=s.docs.map(d=>({id:d.id,...d.data()}));}});
       if (needsPending) jobs.push({label:"pengajuan siswa",load:()=>getDocs(query(collection(db,"pengajuanSiswa"),where("statusPengajuan","==","menunggu"))),apply:s=>{const el=document.getElementById("statPending");if(el)el.textContent=String(s.size);}});
