@@ -53,13 +53,15 @@ async function cachedStudentData(key,loader){
  return data;
 }
 async function classDocs(name,idKelas){
- return cachedStudentData("kelas:"+idKelas+":"+name,async()=>{
+ const load=async()=>{
   const snap=await getDocs(query(collection(db,name),where("idKelas","==",idKelas)));
   return snap.docs.map(d=>({id:d.id,...d.data()}));
- });
+ };
+ // Cache hanya untuk konten kelas non-pribadi. Absensi tidak disimpan di storage browser.
+ if(!["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"].includes(name))return load();
+ return cachedStudentData("kelas:"+idKelas+":"+name,load);
 }
 async function absensiMilikSaya(uid,idKelas){
- return cachedStudentData("absensi:"+uid+":"+idKelas,async()=>{
  const fields=["uidSiswa","idSiswa","siswaUid","uid"];const hasil=new Map();
  const results=await Promise.allSettled(fields.map(field=>
   getDocs(query(collection(db,"absensi"),where("idKelas","==",idKelas),where(field,"==",uid)))
@@ -71,7 +73,6 @@ async function absensiMilikSaya(uid,idKelas){
  });
  if(!hasil.size&&errors.length===fields.length)throw errors[0];
  return [...hasil.values()].sort((a,b)=>timeValue(b.dibuatPada||b.tanggal||b.waktu)-timeValue(a.dibuatPada||a.tanggal||a.waktu));
- });
 }
 function statusText(v){const s=String(v??"").trim().toLowerCase();if(["hadir","h","present","masuk"].includes(s))return "Hadir";if(["sakit","s"].includes(s))return "Sakit";if(["izin","i","ijin"].includes(s))return "Izin";if(["alpa","alpha","a","tidak hadir","tanpa keterangan"].includes(s))return "Alpa";return v?String(v).trim():"Belum diketahui";}
 function statusClass(v){return ({Hadir:"status-hadir",Sakit:"status-sakit",Izin:"status-izin",Alpa:"status-alpa"})[v]||"status-unknown";}
@@ -105,7 +106,6 @@ async function sendLeaveRequest(event,user,idKelas,profile){
    nomorAbsen:Number(profile.nomorAbsen)||0,jenisIzin:jenis,tanggalIzin:tanggal,
    deskripsi,linkSurat:link,statusPermohonan:"menunggu",diajukanPada:serverTimestamp()
   });
-  hapusCacheDataSiswa("izin:"+user.uid+":"+idKelas);
   const audit=await catatAktivitas(db,user,{
    jenisAktivitas:"permohonan_izin_diajukan",
    aktivitas:"Mengajukan permohonan izin",
@@ -123,10 +123,8 @@ async function sendLeaveRequest(event,user,idKelas,profile){
 }
 async function renderLeaveRequests(user,idKelas,profile){
  const host=document.getElementById("leaveRequestArea");if(!host)return;
- const rows=await cachedStudentData("izin:"+user.uid+":"+idKelas,async()=>{
-  const snap=await getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",idKelas),where("uidSiswa","==",user.uid)));
-  return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggalIzin||"").localeCompare(String(a.tanggalIzin||"")));
- });
+ const snap=await getDocs(query(collection(db,"permohonanIzin"),where("idKelas","==",idKelas),where("uidSiswa","==",user.uid)));
+ const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggalIzin||"").localeCompare(String(a.tanggalIzin||"")));
  const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
  host.innerHTML='<section class="record-card" style="margin-top:18px"><h3>Ajukan Izin</h3><p class="record-description">Ajukan izin sakit atau keperluan lain. Surat sakit Google Drive bersifat opsional.</p>'+
  '<form id="leaveRequestForm" style="display:grid;gap:10px;margin-top:12px">'+
@@ -189,10 +187,8 @@ async function renderPage(user,profile,idKelas,namaKelas){
    host.innerHTML=tayang.length?'<div class="record-list">'+tayang.map(x=>{const judul=pickValue(x,["judulPengumuman","Judul_pengumuman","judul"])||"Pengumuman";const isi=pickValue(x,["isiPengumuman","isi","deskripsi"])||"";const link=urlSafe(pickValue(x,["linkDrivePengumuman","linkPengumuman","linkDrive"]));return card(judul,isi,meta([safe(x.namaGuru||x.dibuatOleh||"Guru"),safe(dateText(x.dibuatPada)),safe(x.statusPengumuman||"Informasi")]),link,"Buka Lampiran","fa-brands fa-google-drive");}).join("")+'</div>':empty("Belum Ada Pengumuman","Belum ada pengumuman yang sedang tayang untuk kelas ini.","fa-bullhorn");return;
   }
   if(pageKey==="anggota"){
-   const active=await cachedStudentData("anggota:"+idKelas,async()=>{
-    const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));
-    return memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
-   });
+   const memberSnap=await getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",idKelas),where("statusKeanggotaan","==","aktif")));
+   const active=memberSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
    const renderList=()=>{
     host.innerHTML=active.length?'<div class="record-list">'+active.map((x,i)=>{
      const photo=urlSafe(x.fotoProfil);
