@@ -28,8 +28,15 @@ function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){r
 function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').join("");}
 async function classDocs(name,idKelas){const snap=await getDocs(query(collection(db,name),where("idKelas","==",idKelas)));return snap.docs.map(d=>({id:d.id,...d.data()}));}
 async function absensiMilikSaya(uid,idKelas){
- const fields=["uidSiswa","idSiswa","siswaUid","uid"];const hasil=new Map();const errors=[];
- for(const field of fields){try{const snap=await getDocs(query(collection(db,"absensi"),where("idKelas","==",idKelas),where(field,"==",uid)));snap.docs.forEach(d=>hasil.set(d.id,{id:d.id,...d.data()}));}catch(e){errors.push(e);}}
+ const fields=["uidSiswa","idSiswa","siswaUid","uid"];const hasil=new Map();
+ const results=await Promise.allSettled(fields.map(field=>
+  getDocs(query(collection(db,"absensi"),where("idKelas","==",idKelas),where(field,"==",uid)))
+ ));
+ const errors=[];
+ results.forEach(result=>{
+  if(result.status==="rejected"){errors.push(result.reason);return;}
+  result.value.docs.forEach(d=>hasil.set(d.id,{id:d.id,...d.data()}));
+ });
  if(!hasil.size&&errors.length===fields.length)throw errors[0];
  return [...hasil.values()].sort((a,b)=>timeValue(b.dibuatPada||b.tanggal||b.waktu)-timeValue(a.dibuatPada||a.tanggal||a.waktu));
 }
@@ -219,9 +226,11 @@ onAuthStateChanged(auth,async user=>{
    if(!roles.includes("siswa"))throw new Error("Halaman ini hanya untuk Siswa. Pengelola dapat mengujinya melalui mode Siswa.");
    idKelas=profile.idKelas||"";
    if(!idKelas)throw new Error("Akun siswa belum memiliki kelas.");
-   const member=await getDoc(doc(db,"anggotaKelas",user.uid));
+   const [member,kelasSnap]=await Promise.all([
+    getDoc(doc(db,"anggotaKelas",user.uid)),
+    getDoc(doc(db,"sekolah","utama","kelas",idKelas))
+   ]);
    if(!member.exists()||member.data().uid!==user.uid||member.data().idKelas!==idKelas||String(member.data().statusKeanggotaan||"").trim().toLowerCase()!=="aktif")throw new Error("Keanggotaan kelas belum aktif.");
-   const kelasSnap=await getDoc(doc(db,"sekolah","utama","kelas",idKelas));
    if(!kelasSnap.exists()||String(kelasSnap.data().statusKelas||"").trim().toLowerCase()!=="aktif")throw new Error("Kelas tidak ditemukan atau tidak aktif.");
    kelasData=kelasSnap.data();
   }
