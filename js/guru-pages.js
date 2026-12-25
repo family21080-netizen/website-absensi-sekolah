@@ -895,26 +895,37 @@ async function init(user){
   state.user=user;
   state.profile=await getProfilSesi(user,{maxAgeMs:10*60*1000});
   if(!state.profile) throw new Error("Profil pengguna tidak ditemukan.");
+  const publicProfileSyncKey="absensi.teacher.publicProfileSync.v1."+user.uid;
+  let shouldSyncPublicProfile=true;
   try{
-    await setDoc(doc(db,"profilGuruPublik",user.uid),{
-      namaLengkap:state.profile.namaLengkap||state.profile["Nama lengkap "]||user.displayName||"Guru",
-      fotoProfil:state.profile.fotoProfil||user.photoURL||"",
-      nomorTelepon:state.profile.tampilkanNomorTelepon===true?String(state.profile.nomorTelepon||""):"",
-      email:state.profile.tampilkanEmail===true?String(state.profile.email||user.email||""):"",
-      tampilkanNomorTelepon:state.profile.tampilkanNomorTelepon===true,
-      tampilkanEmail:state.profile.tampilkanEmail===true,
-      nipNuptk:state.profile.tampilkanIdentitas===true?String(state.profile.nipNuptk||""):"",
-      pendidikanTerakhir:state.profile.tampilkanPendidikan===true?String(state.profile.pendidikanTerakhir||""):"",
-      bidangKeahlian:state.profile.tampilkanKeahlian===true?String(state.profile.bidangKeahlian||""):"",
-      deskripsiGuru:state.profile.tampilkanDeskripsi===true?String(state.profile.deskripsiGuru||""):"",
-      tampilkanIdentitas:state.profile.tampilkanIdentitas===true,
-      tampilkanPendidikan:state.profile.tampilkanPendidikan===true,
-      tampilkanKeahlian:state.profile.tampilkanKeahlian===true,
-      tampilkanDeskripsi:state.profile.tampilkanDeskripsi===true,
-      peran:"Guru",
-      diperbaruiPada:serverTimestamp()
-    },{merge:true});
-  }catch(publicProfileError){console.warn("Sinkronisasi profil publik Guru belum berhasil:",publicProfileError);}
+    const lastSync=Number(sessionStorage.getItem(publicProfileSyncKey)||0);
+    shouldSyncPublicProfile=!(lastSync>0&&Date.now()-lastSync>=0&&Date.now()-lastSync<10*60*1000);
+  }catch(_){}
+  // Navigasi antarhalaman tidak perlu menulis profil publik yang sama berulang kali.
+  // Penyimpanan profil Guru tetap menyinkronkan dokumen ini setiap kali ada perubahan.
+  if(shouldSyncPublicProfile){
+    try{
+      await setDoc(doc(db,"profilGuruPublik",user.uid),{
+        namaLengkap:state.profile.namaLengkap||state.profile["Nama lengkap "]||user.displayName||"Guru",
+        fotoProfil:state.profile.fotoProfil||user.photoURL||"",
+        nomorTelepon:state.profile.tampilkanNomorTelepon===true?String(state.profile.nomorTelepon||""):"",
+        email:state.profile.tampilkanEmail===true?String(state.profile.email||user.email||""):"",
+        tampilkanNomorTelepon:state.profile.tampilkanNomorTelepon===true,
+        tampilkanEmail:state.profile.tampilkanEmail===true,
+        nipNuptk:state.profile.tampilkanIdentitas===true?String(state.profile.nipNuptk||""):"",
+        pendidikanTerakhir:state.profile.tampilkanPendidikan===true?String(state.profile.pendidikanTerakhir||""):"",
+        bidangKeahlian:state.profile.tampilkanKeahlian===true?String(state.profile.bidangKeahlian||""):"",
+        deskripsiGuru:state.profile.tampilkanDeskripsi===true?String(state.profile.deskripsiGuru||""):"",
+        tampilkanIdentitas:state.profile.tampilkanIdentitas===true,
+        tampilkanPendidikan:state.profile.tampilkanPendidikan===true,
+        tampilkanKeahlian:state.profile.tampilkanKeahlian===true,
+        tampilkanDeskripsi:state.profile.tampilkanDeskripsi===true,
+        peran:"Guru",
+        diperbaruiPada:serverTimestamp()
+      },{merge:true});
+      try{sessionStorage.setItem(publicProfileSyncKey,String(Date.now()));}catch(_){}
+    }catch(publicProfileError){console.warn("Sinkronisasi profil publik Guru belum berhasil:",publicProfileError);}
+  }
   const storedRoles=Array.isArray(state.profile.peran)?state.profile.peran:[];
   if(String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase()!=="aktif") throw new Error("Akun belum aktif.");
   let selectedRole="";try{selectedRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
