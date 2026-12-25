@@ -247,7 +247,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   const profile=await getProfilSesi(user,{maxAgeMs:2*60*1000});
   if(!profile)throw new Error("Profil akun tidak ditemukan.");
-  if(String(profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
+  if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
   const roles=Array.isArray(profile.peran)?profile.peran:[];
   let selectedRole="",previewMode="",previewUid="",previewClassId="";
   try{
