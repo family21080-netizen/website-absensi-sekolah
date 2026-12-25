@@ -550,8 +550,8 @@ async function loadDashboard(){
    studentApplicationsSnapshot
   ]=await Promise.all([
    getDocs(usersRef),
-   getDocs(teacherApplicationsRef),
-   getDocs(studentApplicationsRef)
+   getDocs(query(teacherApplicationsRef,where("statusPengajuan","==","menunggu"))),
+   getDocs(query(studentApplicationsRef,where("statusPengajuan","==","menunggu")))
   ]);
 
   const users=usersSnapshot.docs.map(item=>item.data());
