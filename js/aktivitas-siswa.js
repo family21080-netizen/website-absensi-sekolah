@@ -28,6 +28,16 @@ function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){r
 function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').join("");}
 const STUDENT_DATA_CACHE_TTL=2*60*1000;
 const STUDENT_DATA_CACHE_PREFIX="absensi.student.data.v1.";
+// Hapus cache lama yang sempat menyimpan absensi, izin, atau data kontak anggota.
+try{
+ for(let i=sessionStorage.length-1;i>=0;i--){
+  const key=sessionStorage.key(i)||"";
+  if(key.startsWith(STUDENT_DATA_CACHE_PREFIX+"absensi:")||
+     key.startsWith(STUDENT_DATA_CACHE_PREFIX+"izin:")||
+     key.startsWith(STUDENT_DATA_CACHE_PREFIX+"anggota:")||
+     key.includes(":absensi"))sessionStorage.removeItem(key);
+ }
+}catch(_){}
 function normalisasiDataCache(value){
  if(value&&typeof value.toMillis==="function")return value.toMillis();
  if(value instanceof Date)return value.getTime();
