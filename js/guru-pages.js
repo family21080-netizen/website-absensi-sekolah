@@ -893,7 +893,7 @@ async function saveTeacherProfile(event){
 }
 async function init(user){
   state.user=user;
-  state.profile=await getProfilSesi(user,{maxAgeMs:10*60*1000});
+  state.profile=await getProfilSesi(user,{maxAgeMs:2*60*1000});
   if(!state.profile) throw new Error("Profil pengguna tidak ditemukan.");
   const publicProfileSyncKey="absensi.teacher.publicProfileSync.v1."+user.uid;
   let shouldSyncPublicProfile=true;
