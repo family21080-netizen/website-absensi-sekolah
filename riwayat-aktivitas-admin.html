@@ -1514,30 +1514,30 @@ function positionRecordMenu(menu) {
     function initLazyAdminReportActivity() {
       if (lazyAdminReportActivityStarted) return;
       lazyAdminReportActivityStarted = true;
-      const loaders = new Map([
-        ["adminLaporan", loadAdminReport],
-        ["adminAktivitas", loadAdminActivity]
-      ]);
-      if (!("IntersectionObserver" in window)) {
-        loaders.forEach(loader => { Promise.resolve().then(loader).catch(error => console.warn("Modul laporan Admin gagal dimuat:", error)); });
+      const page=document.body.dataset.adminPage||"";
+      const loaders=new Map();
+      if(page==="adminLaporan")loaders.set("adminLaporan",loadAdminReport);
+      if(page==="adminAktivitas")loaders.set("adminAktivitas",loadAdminActivity);
+      if(!loaders.size)return;
+      if(!("IntersectionObserver" in window)){
+        loaders.forEach(loader=>{Promise.resolve().then(loader).catch(error=>console.warn("Modul Admin gagal dimuat:",error));});
         return;
       }
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
+      const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(!entry.isIntersecting)return;
           observer.unobserve(entry.target);
-          const loader = loaders.get(entry.target.id);
+          const loader=loaders.get(entry.target.id);
           loaders.delete(entry.target.id);
-          if (loader) Promise.resolve().then(loader).catch(error => console.warn("Modul laporan Admin gagal dimuat:", error));
+          if(loader)Promise.resolve().then(loader).catch(error=>console.warn("Modul Admin gagal dimuat:",error));
         });
-        if (!loaders.size) observer.disconnect();
-      }, { rootMargin: "240px 0px" });
-      loaders.forEach((loader, id) => {
-        const section = document.getElementById(id);
-        if (section) observer.observe(section);
-        else loaders.delete(id);
+        if(!loaders.size)observer.disconnect();
+      },{rootMargin:"240px 0px"});
+      loaders.forEach((loader,id)=>{
+        const section=document.getElementById(id);
+        if(section)observer.observe(section);else loaders.delete(id);
       });
-      if (!loaders.size) observer.disconnect();
+      if(!loaders.size)observer.disconnect();
     }
 
     async function loadAdminData() {
