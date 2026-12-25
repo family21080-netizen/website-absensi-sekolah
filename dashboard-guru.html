@@ -838,9 +838,23 @@
             return null;
           }
         };
-        const [jumlahAbsensi, jumlahMateri, jumlahTugas] = await Promise.all([
-          hitung("absensi"), hitung("materi"), hitung("tugas")
-        ]);
+        const countCacheKey = "absensi.dashboardGuruCounts.v1." + uid + "." + kelas.map(item => item.id).sort().join(",");
+        let cachedCounts = null;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(countCacheKey) || "null");
+          if (saved && Date.now() - Number(saved.savedAt) >= 0 && Date.now() - Number(saved.savedAt) <= 2 * 60 * 1000) cachedCounts = saved;
+        } catch (_) {}
+        let jumlahAbsensi, jumlahMateri, jumlahTugas;
+        if (cachedCounts) {
+          ({ jumlahAbsensi, jumlahMateri, jumlahTugas } = cachedCounts);
+        } else {
+          [jumlahAbsensi, jumlahMateri, jumlahTugas] = await Promise.all([
+            hitung("absensi"), hitung("materi"), hitung("tugas")
+          ]);
+          try {
+            sessionStorage.setItem(countCacheKey, JSON.stringify({ savedAt: Date.now(), jumlahAbsensi, jumlahMateri, jumlahTugas }));
+          } catch (_) {}
+        }
         document.getElementById("teacherAttendanceCount").textContent = jumlahAbsensi === null ? "—" : jumlahAbsensi;
         document.getElementById("teacherMaterialCount").textContent = jumlahMateri === null ? "—" : jumlahMateri;
         document.getElementById("teacherTaskCount").textContent = jumlahTugas === null ? "—" : jumlahTugas;
@@ -871,12 +885,47 @@
       }
     }
 
-    async function muatAktivitasGuru(kelas = []) {
+    async function muatAktivitasGuru(kelas = [], uid = "") {
       const target = document.getElementById("teacherActivityList");
       if (!kelas.length) {
         target.textContent = "Belum ada kelas aktif untuk menampilkan aktivitas.";
         return;
       }
+      const cacheKey = "absensi.dashboardGuruActivity.v1." + uid + "." + kelas.map(item => item.id).sort().join(",");
+      const renderItems = (items, errorCount = 0) => {
+        target.replaceChildren();
+        if (!items.length) {
+          target.textContent = errorCount
+            ? "Data aktivitas belum dapat dibaca. Periksa izin Firestore untuk koleksi materi, tugas, jadwal, pengumuman, dan pengumpulan tugas."
+            : "Belum ada materi, tugas, jadwal, pengumuman, atau folder pengumpulan pada kelas yang ditugaskan.";
+          return;
+        }
+        items.forEach(item => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #e8edf5";
+          const icon = document.createElement("i");
+          icon.className = "fa-solid "+item.icon;
+          icon.style.cssText = "color:#3978c8;margin-top:3px;width:18px";
+          const content = document.createElement("div");
+          content.style.minWidth = "0";
+          const title = document.createElement("strong");
+          title.textContent = item.title;
+          title.style.cssText = "display:block;font-size:12px;color:#24344d";
+          const meta = document.createElement("small");
+          meta.textContent = item.type+" · "+item.kelas;
+          meta.style.cssText = "display:block;color:#8290a3;font-size:10px;margin-top:5px";
+          content.append(title,meta);
+          row.append(icon,content);
+          target.appendChild(row);
+        });
+      };
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+        if (saved && Date.now() - Number(saved.savedAt) >= 0 && Date.now() - Number(saved.savedAt) <= 2 * 60 * 1000 && Array.isArray(saved.items)) {
+          renderItems(saved.items);
+          return;
+        }
+      } catch (_) {}
       const types = [
         { name:"materi", label:"Materi", title:d=>d.judulMateri||d.namaFile||"Materi baru", icon:"fa-book-open" },
         { name:"tugas", label:"Tugas", title:d=>d.judulTugas||"Tugas baru", icon:"fa-file-pen" },
@@ -909,34 +958,15 @@
       }
       const groups = await Promise.all(jobs);
       const items = groups.flat().sort((a,b) => {
-        const stamp = value => value?.toMillis?.() || (value instanceof Date ? value.getTime() : (typeof value==="string" ? Date.parse(value)||0 : 0));
+        const stamp = value => typeof value === "number" ? value : value?.toMillis?.() || (value instanceof Date ? value.getTime() : (typeof value==="string" ? Date.parse(value)||0 : 0));
         return stamp(b.date)-stamp(a.date);
       }).slice(0,8);
-      target.replaceChildren();
-      if (!items.length) {
-        target.textContent = errorCount
-          ? "Data aktivitas belum dapat dibaca. Periksa izin Firestore untuk koleksi materi, tugas, jadwal, pengumuman, dan pengumpulan tugas."
-          : "Belum ada materi, tugas, jadwal, pengumuman, atau folder pengumpulan pada kelas yang ditugaskan.";
-        return;
-      }
-      items.forEach(item => {
-        const row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #e8edf5";
-        const icon = document.createElement("i");
-        icon.className = "fa-solid "+item.icon;
-        icon.style.cssText = "color:#3978c8;margin-top:3px;width:18px";
-        const content = document.createElement("div");
-        content.style.minWidth = "0";
-        const title = document.createElement("strong");
-        title.textContent = item.title;
-        title.style.cssText = "display:block;font-size:12px;color:#24344d";
-        const meta = document.createElement("small");
-        meta.textContent = item.type+" · "+item.kelas;
-        meta.style.cssText = "display:block;color:#8290a3;font-size:10px;margin-top:5px";
-        content.append(title,meta);
-        row.append(icon,content);
-        target.appendChild(row);
-      });
+      const cacheItems = items.map(item => ({
+        ...item,
+        date: item.date?.toMillis?.() || (item.date instanceof Date ? item.date.getTime() : (typeof item.date === "string" ? item.date : 0))
+      }));
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), items: cacheItems })); } catch (_) {}
+      renderItems(items, errorCount);
     }
 
     let driveSyncUnsubscribe = [];
@@ -1080,7 +1110,7 @@
         // Dalam mode sementara Pengelola Utama, baca daftar kelas sebagai super_admin.
         // Akun Guru biasa tetap dibatasi pada kelas yang ditugaskan kepadanya.
         const kelasGuru = await muatKelasGuru(user.uid, superAdminPreview ? ["super_admin"] : ["guru"]);
-        await muatAktivitasGuru(kelasGuru);
+        await muatAktivitasGuru(kelasGuru, user.uid);
         pantauSinkronisasiDrive(user, kelasGuru);
 
       } catch (error) {
