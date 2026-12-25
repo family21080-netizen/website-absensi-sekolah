@@ -1839,23 +1839,41 @@
         status.textContent="Gagal memuat";desc.textContent="Muat ulang halaman atau periksa Firestore Rules.";
         activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
       }
+      const activityCacheKey="absensi.dashboardStudentActivity.v1."+idKelas;
+      const activityCacheTtl=2*60*1000;
+      let activityCacheAt=0;
       try{
-        const [a,m,t]=await Promise.all([
-          getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
-          getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
-          getDocs(query(collection(db,"tugas"),where("idKelas","==",idKelas)))
-        ]);
-        const now=Date.now(),records=[
-          ...a.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{const p=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman"),f=waktuData(x.waktuHapus);return(!p||p<=now)&&(!f||f>now)}),
-          ...m.docs.map(d=>({jenis:"materi",...d.data()})),
-          ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
-        ];
-        records.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
-        const latestActivityAt=records.reduce((latest,item)=>Math.max(latest,waktuTerbaru(item,item.jenis)),0);
-        let lastSeenAt=0;try{lastSeenAt=Number(localStorage.getItem("absensi.roomSeen."+idKelas)||0)||0;}catch(_){}
-        const hasNewActivity=records.length>0&&latestActivityAt>lastSeenAt;
-        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.": "Belum ada aktivitas pembelajaran terbaru.",hasNewActivity,latestActivityAt);
-      }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
+        const saved=JSON.parse(localStorage.getItem(activityCacheKey)||"null");
+        if(saved&&Number.isFinite(Number(saved.savedAt))&&Number.isFinite(Number(saved.count))&&Number.isFinite(Number(saved.latestActivityAt))){
+          activityCacheAt=Number(saved.savedAt);
+          let lastSeenAt=0;try{lastSeenAt=Number(localStorage.getItem("absensi.roomSeen."+idKelas)||0)||0;}catch(_){}
+          const count=Math.max(0,Number(saved.count)||0),latest=Number(saved.latestActivityAt)||0;
+          activity("Aktivitas Kelas",count?count+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",count>0&&latest>lastSeenAt,latest);
+        }
+      }catch(_){}
+      // Ringkasan aktivitas hanya metadata. Tampilkan cache lebih dahulu dan segarkan
+      // tanpa menahan dashboard; konten lengkap tetap dimuat di halaman masing-masing.
+      if(!activityCacheAt||Date.now()-activityCacheAt>activityCacheTtl){
+        void (async()=>{
+          try{
+            const [a,m,t]=await Promise.all([
+              getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
+              getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
+              getDocs(query(collection(db,"tugas"),where("idKelas","==",idKelas)))
+            ]);
+            const now=Date.now(),records=[
+              ...a.docs.map(d=>({jenis:"pengumuman",...d.data()})).filter(x=>{const p=waktuData(x.waktuPublikasi)||waktuTerbaru(x,"pengumuman"),f=waktuData(x.waktuHapus);return(!p||p<=now)&&(!f||f>now)}),
+              ...m.docs.map(d=>({jenis:"materi",...d.data()})),
+              ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
+            ];
+            const latestActivityAt=records.reduce((latest,item)=>Math.max(latest,waktuTerbaru(item,item.jenis)),0);
+            let lastSeenAt=0;try{lastSeenAt=Number(localStorage.getItem("absensi.roomSeen."+idKelas)||0)||0;}catch(_){}
+            const hasNewActivity=records.length>0&&latestActivityAt>lastSeenAt;
+            activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",hasNewActivity,latestActivityAt);
+            try{localStorage.setItem(activityCacheKey,JSON.stringify({savedAt:Date.now(),count:records.length,latestActivityAt}));}catch(_){}
+          }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);if(!activityCacheAt)activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
+        })();
+      }
     }
 
     async function periksaKeanggotaan(user, profil) {
