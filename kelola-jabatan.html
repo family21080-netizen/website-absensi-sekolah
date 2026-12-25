@@ -108,7 +108,7 @@ filter.addEventListener("change",renderUsers);
 onAuthStateChanged(auth,async user=>{
  if(!user){location.replace("./index.html");return;}
  try{
-  me=user;const profile=await getProfilSesi(user,{force:true});
+  me=user;const profile=await getProfilSesi(user);
   operatorRoles=rolesOf(profile||{});
   if(String(profile?.statusAkun??profile?.["Status akun "]??"").trim().toLowerCase()!=="aktif"||!operatorRoles.some(r=>["developer_admin","super_admin"].includes(r))){editor.textContent="Akses ditolak. Halaman ini hanya untuk Pengembang dan Admin Utama.";usersEl.textContent="Tidak memiliki izin.";return;}
   const snap=await getDocs(collection(db,"sekolah","utama","pengguna"));
