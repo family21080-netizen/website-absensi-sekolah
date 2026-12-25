@@ -29,6 +29,17 @@ function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').j
 const STUDENT_DATA_CACHE_TTL=2*60*1000;
 const STUDENT_DATA_CACHE_PREFIX="absensi.student.data.v1.";
 function hapusCacheDataSiswa(key){try{sessionStorage.removeItem(STUDENT_DATA_CACHE_PREFIX+key);}catch(_){}}
+function normalisasiDataCache(value){
+ if(value&&typeof value.toMillis==="function")return value.toMillis();
+ if(value instanceof Date)return value.getTime();
+ if(Array.isArray(value))return value.map(normalisasiDataCache);
+ if(value&&typeof value==="object"){
+  const result={};
+  Object.entries(value).forEach(([key,item])=>{result[key]=normalisasiDataCache(item);});
+  return result;
+ }
+ return value;
+}
 async function cachedStudentData(key,loader){
  const storageKey=STUDENT_DATA_CACHE_PREFIX+key;
  try{
@@ -37,12 +48,7 @@ async function cachedStudentData(key,loader){
  }catch(_){}
  const data=await loader();
  try{
-  const serialized=JSON.stringify(data,(_,value)=>{
-   if(value&&typeof value.toMillis==="function")return value.toMillis();
-   if(value instanceof Date)return value.getTime();
-   return value;
-  });
-  sessionStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),data:JSON.parse(serialized)}));
+  sessionStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),data:normalisasiDataCache(data)}));
  }catch(error){console.warn("Cache data siswa tidak dapat disimpan:",error);}
  return data;
 }
