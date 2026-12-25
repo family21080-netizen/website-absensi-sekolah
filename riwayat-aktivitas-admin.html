@@ -1705,7 +1705,7 @@ function positionRecordMenu(menu) {
         return;
       }
       container.innerHTML = latest.map(item => {
-        const actor = item.namaPelaku || item.pelakuNama || item.namaPengguna || userName(item.pelakuUid) || item.pelakuUid || "Pengguna";
+        const actor = item.namaPelaku || item.pelakuNama || item.namaPengguna || item.pelakuUid || "Pengguna";
         const action = item.aktivitas || item.jenisAktivitas || item.tindakan || "Aktivitas";
         const target = item.targetNama || item.namaTarget || item.targetUid || item.uidTarget || "";
         const detail = target ? action + " · " + target : action;
@@ -1725,7 +1725,7 @@ function positionRecordMenu(menu) {
         return text&&match;
       });
       body.innerHTML=rows.length?rows.map(x=>{
-        const actor=x.namaPelaku||x.pelakuNama||x.namaPengguna||userName(x.pelakuUid)||x.pelakuUid||"—";
+        const actor=x.namaPelaku||x.pelakuNama||x.namaPengguna||x.pelakuUid||"—";
         const activity=x.aktivitas||x.jenisAktivitas||x.tindakan||"Aktivitas";
         const target=x.targetNama||x.namaTarget||x.targetUid||x.uidTarget||"—";
         const detail=x.keterangan||x.alasan||x.detail||((x.statusSebelumnya||x.statusBaru)?String(x.statusSebelumnya||"—")+" → "+String(x.statusBaru||"—")+" · "+String(x.durasiHari?x.durasiHari+" hari":"tanpa batas"):"—");
