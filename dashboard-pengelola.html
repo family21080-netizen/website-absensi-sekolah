@@ -409,12 +409,19 @@ async function bersihkanRiwayatKedaluwarsa(){
   if(lastRun>0&&Date.now()-lastRun<5*60*1000)return 0;
  }catch(_){}
  try{
-  const snapshot=await getDocs(collection(db,"riwayatAktivitas"));
-  // Sedikit toleransi waktu mencegah jam perangkat yang maju mengajukan hapus terlalu awal.
+  // Ambil hanya kandidat yang sudah melewati masa simpan. Hindari membaca seluruh riwayat setiap kali dashboard dibuka.
   const sekarang=Date.now()-(5*60*1000);
   const batasUmur=sekarang-(30*24*60*60*1000);
+  const [hapusPadaSnap,dibuatPadaSnap,waktuSnap,timestampSnap]=await Promise.all([
+   getDocs(query(collection(db,"riwayatAktivitas"),where("hapusPada","<=",Timestamp.fromMillis(sekarang)))),
+   getDocs(query(collection(db,"riwayatAktivitas"),where("dibuatPada","<=",Timestamp.fromMillis(batasUmur)))),
+   getDocs(query(collection(db,"riwayatAktivitas"),where("waktu","<=",Timestamp.fromMillis(batasUmur)))),
+   getDocs(query(collection(db,"riwayatAktivitas"),where("timestamp","<=",Timestamp.fromMillis(batasUmur))))
+  ]);
+  const kandidat=new Map();
+  [hapusPadaSnap,dibuatPadaSnap,waktuSnap,timestampSnap].forEach(snap=>snap.docs.forEach(item=>kandidat.set(item.id,item)));
   const timestampMillis=nilai=>nilai&&typeof nilai.toMillis==="function"?nilai.toMillis():null;
-  const kedaluwarsa=snapshot.docs.filter(d=>{
+  const kedaluwarsa=[...kandidat.values()].filter(d=>{
    const data=d.data();
    const waktuHapus=timestampMillis(data.hapusPada);
    if(waktuHapus!==null)return waktuHapus<=sekarang;
