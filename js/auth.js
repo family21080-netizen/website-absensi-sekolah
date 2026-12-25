@@ -1,6 +1,6 @@
 
 import { auth, googleProvider } from "./firebase.js";
-import { hapusSesiAkun } from "./session-akun.js?v=20261225-session-shared-v2";
+import { hapusSesiAkun } from "./session-akun.js?v=20261225-session-shared-v3";
 
 import {
   signInWithPopup,
