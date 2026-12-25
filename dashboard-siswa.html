@@ -1960,8 +1960,6 @@
 
       document.getElementById("infoMembership").textContent = "Aktif";
 
-      await muatRingkasanJurusan(idKelas, kelas);
-
       aturAksesRuangKelas(true);
 
       aturStatus(
@@ -1970,7 +1968,12 @@
         "active"
       );
 
-      await muatStatusKehadiranHariIni(user, idKelas);
+      // Ringkasan mata pelajaran/aktivitas dan status absensi tidak saling
+      // bergantung; mulai bersamaan agar dashboard tidak menunggu antrean query.
+      await Promise.all([
+        muatRingkasanJurusan(idKelas, kelas),
+        muatStatusKehadiranHariIni(user, idKelas)
+      ]);
     }
 
     async function periksaAkses(user) {
