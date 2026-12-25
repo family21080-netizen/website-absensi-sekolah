@@ -70,7 +70,7 @@ async function load(){const snap=await getDocs(query(collection(db,"riwayatAktiv
 $("activitySearch").addEventListener("input",render);$("classFilter").addEventListener("change",render);
 $("refresh").addEventListener("click",async()=>{ $("refresh").disabled=true;try{await load();$("message").textContent="Riwayat berhasil diperbarui.";}catch(e){$("message").textContent="Gagal memuat: "+(e.code||e.message);$("message").className="message error";}finally{$("refresh").disabled=false;}});
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("./index.html");return;}state.user=user;
- try{state.profile=await getProfilSesi(user,{force:true});const roles=Array.isArray(state.profile?.peran)?state.profile.peran:[];
+ try{state.profile=await getProfilSesi(user);const roles=Array.isArray(state.profile?.peran)?state.profile.peran:[];
  if(!roles.includes("guru")&&!roles.some(r=>["developer_admin","super_admin"].includes(r)))throw new Error("Halaman ini khusus akun Guru.");
  if(String(state.profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun tidak aktif.");
  $("account").textContent=state.profile.namaLengkap||user.email||"Guru";
