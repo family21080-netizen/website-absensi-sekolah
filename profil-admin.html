@@ -1027,7 +1027,7 @@ body.record-modal-open { overflow: hidden; }
     import { auth, db } from "./js/firebase.js";
     import { initAdminRecordModal, renderAdminRecordDetail } from "./js/admin-record-modal.js";
     initAdminRecordModal();
-    import { getProfilSesi } from "./js/session-akun.js?v=20261225-session-shared-v2";
+    import { getProfilSesi, hapusSesiAkun } from "./js/session-akun.js?v=20261225-session-shared-v2";
     import { logout } from "./js/auth.js";
     import { ubahStatusAkunAdmin } from "./js/admin-status-akun.js";
 
@@ -1146,6 +1146,7 @@ body.record-modal-open { overflow: hidden; }
       button.disabled=true;status.textContent="Menyimpan...";
       try{
         await updateDoc(doc(db,"sekolah","utama","pengguna",currentAdminUser.uid),{namaLengkap,nomorTelepon,alamat,diperbaruiPada:serverTimestamp()});
+        hapusSesiAkun(); // Profil berubah: halaman berikutnya mengambil data terbaru dari server.
         try{await updateProfile(currentAdminUser,{displayName:namaLengkap});}catch(authError){console.warn("Sinkronisasi nama Auth gagal:",authError);}
         currentAdminProfile={...currentAdminProfile,namaLengkap,nomorTelepon,alamat};
         tampilkanProfil(currentAdminProfile,currentAdminUser);
