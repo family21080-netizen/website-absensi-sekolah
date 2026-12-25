@@ -72,7 +72,7 @@ $("refresh").addEventListener("click",async()=>{ $("refresh").disabled=true;try{
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("./index.html");return;}state.user=user;
  try{state.profile=await getProfilSesi(user);const roles=Array.isArray(state.profile?.peran)?state.profile.peran:[];
  if(!roles.includes("guru")&&!roles.some(r=>["developer_admin","super_admin"].includes(r)))throw new Error("Halaman ini khusus akun Guru.");
- if(String(state.profile.statusAkun||"").trim().toLowerCase()!=="aktif")throw new Error("Akun tidak aktif.");
+ if(String(state.profile.statusAkun??state.profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun tidak aktif.");
  $("account").textContent=state.profile.namaLengkap||user.email||"Guru";
  let classDocs=[];
  if(roles.some(r=>["developer_admin","super_admin"].includes(r))){
