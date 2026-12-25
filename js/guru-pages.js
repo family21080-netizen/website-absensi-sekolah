@@ -68,6 +68,7 @@ function hapusCacheKelasGuru(){
  if(!uid)return;
  const prefixes=[
   GURU_CLASS_CACHE_PREFIX+uid+(state.classId?":"+state.classId+":":":"),
+  "absensi.roomGuru.content.v1."+uid+(state.classId?":"+state.classId+":":":"),
   "absensi.dashboardGuruCounts.v1."+uid+".",
   "absensi.dashboardGuruActivity.v1."+uid+"."
  ];
