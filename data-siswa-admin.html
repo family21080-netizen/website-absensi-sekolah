@@ -1520,13 +1520,21 @@ function positionRecordMenu(menu) {
 
       // Setiap halaman Admin hanya membaca koleksi yang benar-benar dipakai.
       const needsUsers = ["adminPengguna","adminGuru","adminSiswa","adminKelas","adminLaporan","dashboard"].includes(page);
+      const userRoleFilter = ({
+        adminGuru:"guru",
+        adminSiswa:"siswa",
+        adminKelas:"guru",
+        adminLaporan:"siswa"
+      })[page] || "";
       const needsClasses = needsUsers || page === "adminAbsensi";
       const needsAttendance = page === "adminAbsensi" || page === "dashboard";
       const needsPending = page === "dashboard";
       const jobs = [];
       if (needsUsers) jobs.push({
         label:"profil pengguna",
-        load:()=>getDocs(collection(db,"sekolah","utama","pengguna")),
+        load:()=>getDocs(userRoleFilter
+          ? query(collection(db,"sekolah","utama","pengguna"),where("peran","array-contains",userRoleFilter))
+          : collection(db,"sekolah","utama","pengguna")),
         apply:snapshot=>{adminData.users=snapshot.docs.map(s=>({id:s.id,...s.data()}));}
       });
       if (needsClasses) jobs.push({
