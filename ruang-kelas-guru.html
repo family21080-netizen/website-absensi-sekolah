@@ -334,7 +334,7 @@ const dateText=v=>{let d=v?.toDate?.()||(v instanceof Date?v:(typeof v==="string
 const timeText=v=>{if(!v)return "—";if(typeof v==="string")return v;if(v?.toDate)return dateText(v);return String(v);};
 const selectedClass=()=>state.classes.find(x=>x.id===state.classId)||null;
 const empty=(title,desc,icon="fa-folder-open")=>'<div class="empty-state"><i class="fa-solid '+icon+'"></i><h4>'+safe(title)+'</h4><p>'+safe(desc)+'</p></div>';
-// Pengendali menu mobile dikelola satu kali oleh js/sidebar-theme.js.
+// Pengendali menu mobile dikelola satu kali oleh js/sidebar-theme.js?v=20261225-session-shared-v2.
 // Hindari listener kedua yang langsung membalik status buka/tutup.
 document.querySelectorAll("[data-placeholder]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();window.closeSharedSidebar?.();show("Menu ini belum tersedia.");}));
 function setTab(tab){
@@ -848,6 +848,6 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 </script>
-  <script type="module" src="./js/sidebar-theme.js"></script>
+  <script type="module" src="./js/sidebar-theme.js?v=20261225-session-shared-v2"></script>
 </body>
 </html>
