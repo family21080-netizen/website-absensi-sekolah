@@ -1194,7 +1194,7 @@ body.record-modal-open { overflow: hidden; }
         tampilkanProfil(data, user);
         tampilkanDashboard();
         await loadAdminData();
-        await loadAdminSettings();
+        if (document.body.dataset.adminPage === "adminPengaturan") await loadAdminSettings();
 
       } catch (error) {
         console.error("Gagal memeriksa akses dashboard:", error);
@@ -1544,10 +1544,11 @@ function positionRecordMenu(menu) {
     function initLazyAdminReportActivity() {
       if (lazyAdminReportActivityStarted) return;
       lazyAdminReportActivityStarted = true;
-      const loaders = new Map([
-        ["adminLaporan", loadAdminReport],
-        ["adminAktivitas", loadAdminActivity]
-      ]);
+      const page = document.body.dataset.adminPage || "";
+      const loaders = new Map();
+      if (page === "adminLaporan") loaders.set("adminLaporan", loadAdminReport);
+      if (page === "adminAktivitas") loaders.set("adminAktivitas", loadAdminActivity);
+      if (!loaders.size) return;
       if (!("IntersectionObserver" in window)) {
         loaders.forEach(loader => { Promise.resolve().then(loader).catch(error => console.warn("Modul laporan Admin gagal dimuat:", error)); });
         return;
@@ -1571,6 +1572,13 @@ function positionRecordMenu(menu) {
     }
 
     async function loadAdminData() {
+      const page = document.body.dataset.adminPage || "dashboard";
+      // Halaman Profil hanya membutuhkan profil yang sudah dibaca oleh getProfilSesi.
+      // Jangan mengunduh pengguna, kelas, absensi, dan pengajuan untuk halaman ini.
+      if (page === "adminProfil" || page === "adminPengaturan" || page === "adminAktivitas") {
+        initLazyAdminReportActivity();
+        return;
+      }
       const today = dateKey();
       const dateInput = document.getElementById("attendanceDate");
       dateInput.value = today;
