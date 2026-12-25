@@ -105,6 +105,7 @@ async function sendLeaveRequest(event,user,idKelas,profile){
    nomorAbsen:Number(profile.nomorAbsen)||0,jenisIzin:jenis,tanggalIzin:tanggal,
    deskripsi,linkSurat:link,statusPermohonan:"menunggu",diajukanPada:serverTimestamp()
   });
+  hapusCacheDataSiswa("izin:"+user.uid+":"+idKelas);
   const audit=await catatAktivitas(db,user,{
    jenisAktivitas:"permohonan_izin_diajukan",
    aktivitas:"Mengajukan permohonan izin",
@@ -116,7 +117,6 @@ async function sendLeaveRequest(event,user,idKelas,profile){
    statusBaru:"menunggu"
   });
   alert(audit.ok?"Permohonan berhasil dikirim dan dicatat di riwayat. Tunggu pemeriksaan guru.":"Permohonan terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
-  hapusCacheDataSiswa("izin:"+user.uid+":"+idKelas);
   await renderLeaveRequests(user,idKelas,profile);
  }catch(e){console.error(e);alert("Gagal mengirim: "+(e.code||e.message));}
  finally{btn.disabled=false;btn.textContent="Kirim Permohonan";}
