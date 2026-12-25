@@ -28,7 +28,6 @@ function card(title,desc,meta,link,label,icon="fa-arrow-up-right-from-square"){r
 function meta(items){return items.filter(Boolean).map(x=>'<span>'+x+'</span>').join("");}
 const STUDENT_DATA_CACHE_TTL=2*60*1000;
 const STUDENT_DATA_CACHE_PREFIX="absensi.student.data.v1.";
-function hapusCacheDataSiswa(key){try{sessionStorage.removeItem(STUDENT_DATA_CACHE_PREFIX+key);}catch(_){}}
 function normalisasiDataCache(value){
  if(value&&typeof value.toMillis==="function")return value.toMillis();
  if(value instanceof Date)return value.getTime();
