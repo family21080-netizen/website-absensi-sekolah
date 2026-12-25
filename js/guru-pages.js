@@ -64,12 +64,17 @@ function normalisasiGuruCache(value){
  return value;
 }
 function hapusCacheKelasGuru(){
- if(!state.user?.uid||!state.classId)return;
- const prefix=GURU_CLASS_CACHE_PREFIX+state.user.uid+":"+state.classId+":";
+ const uid=state.user?.uid;
+ if(!uid)return;
+ const prefixes=[
+  GURU_CLASS_CACHE_PREFIX+uid+(state.classId?":"+state.classId+":":":"),
+  "absensi.dashboardGuruCounts.v1."+uid+".",
+  "absensi.dashboardGuruActivity.v1."+uid+"."
+ ];
  try{
   for(let i=sessionStorage.length-1;i>=0;i--){
    const key=sessionStorage.key(i);
-   if(key&&key.startsWith(prefix))sessionStorage.removeItem(key);
+   if(key&&prefixes.some(prefix=>key.startsWith(prefix)))sessionStorage.removeItem(key);
   }
  }catch(_){}
 }
@@ -122,11 +127,12 @@ async function loadSubjectsForCurrentClass(){
 }
 async function logGuruActivity(jenisAktivitas, aktivitas, targetNama="", keterangan="", statusBaru="", targetUid=""){
  const c=activeClass();
+ // Batalkan cache segera setelah operasi utama berhasil, tidak bergantung pada hasil penulisan riwayat.
+ hapusCacheKelasGuru();
  const result=await catatAktivitasGuru(db,state.user,state.profile,{
   jenisAktivitas,aktivitas,targetNama,targetUid,idKelas:state.classId,
   namaKelas:c?.namaKelas||state.classId,keterangan,statusBaru
  });
- hapusCacheKelasGuru();
  if(!result.ok)console.warn("Riwayat aktivitas Guru tidak tercatat:",result.error);
 }
 
