@@ -2039,7 +2039,7 @@
     async function periksaRuangKelas(user) {
       uidSiswaAktif = user.uid;
       try {
-        const profil = await getProfilSesi(user,{maxAgeMs:10*60*1000});
+        const profil = await getProfilSesi(user,{maxAgeMs:2*60*1000});
 
         if (!profil) {
           tampilkanError(
