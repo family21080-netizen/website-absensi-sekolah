@@ -845,7 +845,7 @@ async function saveTeacherProfile(event){
 }
 async function init(user){
   state.user=user;
-  state.profile=await getProfilSesi(user,{force:true});
+  state.profile=await getProfilSesi(user,{maxAgeMs:10*60*1000});
   if(!state.profile) throw new Error("Profil pengguna tidak ditemukan.");
   try{
     await setDoc(doc(db,"profilGuruPublik",user.uid),{
