@@ -1156,7 +1156,7 @@
         : [];
 
       const active =
-        String(profile.statusAkun || "").trim() === "aktif";
+        String(profile.statusAkun ?? profile["Status akun "] ?? "").trim().toLowerCase() === "aktif";
 
       // Menu persetujuan guru hanya ditampilkan kepada Pengelola.
       const teacherApprovalLink = document.querySelector('a[href="persetujuan-guru.html"]');
