@@ -703,8 +703,9 @@ onAuthStateChanged(auth,async user=>{
   document.getElementById("roleLabel").textContent=roleNames[managerModeRole];
 
   isAuthorized=true;
-  await bersihkanRiwayatKedaluwarsa();
+  // Tampilkan ringkasan utama lebih dahulu; pemindaian retensi berjalan di latar belakang.
   await loadDashboard();
+  bersihkanRiwayatKedaluwarsa();
 
  }catch(error){
   console.error("Pemeriksaan akun gagal:",error);
