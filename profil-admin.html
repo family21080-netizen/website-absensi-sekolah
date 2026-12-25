@@ -1692,6 +1692,21 @@ function positionRecordMenu(menu) {
       try {
         const snap=await getDocs(collection(db,"riwayatAktivitas"));
         adminActivities=snap.docs.map(d=>({id:d.id,...d.data()}));
+
+        // Profil Admin tidak memuat semua pengguna. Ambil hanya profil pelaku
+        // yang namanya tidak tersimpan di dokumen riwayat agar kolom pelaku tetap lengkap.
+        const actorUids=[...new Set(adminActivities
+          .filter(item=>!(item.namaPelaku||item.pelakuNama||item.namaPengguna)&&item.pelakuUid)
+          .map(item=>String(item.pelakuUid)))];
+        if(actorUids.length){
+          const actorProfiles=await Promise.allSettled(actorUids.map(uid=>
+            getDoc(doc(db,"sekolah","utama","pengguna",uid))
+          ));
+          adminData.users=actorProfiles
+            .filter(result=>result.status==="fulfilled"&&result.value.exists())
+            .map(result=>({id:result.value.id,...result.value.data()}));
+        }
+
         adminActivities.sort((a,b)=>{
           const time=x=>{const v=x.waktu||x.dibuatPada||x.timestamp;return v?.toMillis?v.toMillis():new Date(v||0).getTime();};
           return time(b)-time(a);
