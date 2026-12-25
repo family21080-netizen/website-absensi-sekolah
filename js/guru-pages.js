@@ -45,6 +45,13 @@ function message(t, error=false){ $("message").textContent=t; $("message").class
 function renderEmpty(t){ $("content").innerHTML='<div class="empty">'+esc(t)+'</div>'; }
 const GURU_CLASS_CACHE_PREFIX="absensi.guru.classData.v1.";
 const GURU_CLASS_CACHE_TTL=30*1000;
+// Hapus cache lama yang pernah menyimpan data absensi dan kontak anggota.
+try{
+ for(let i=sessionStorage.length-1;i>=0;i--){
+  const key=sessionStorage.key(i)||"";
+  if(key.startsWith(GURU_CLASS_CACHE_PREFIX)&&(key.includes(":members:")||key.endsWith(":rows:absensi")))sessionStorage.removeItem(key);
+ }
+}catch(_){}
 function normalisasiGuruCache(value){
  if(value&&typeof value.toMillis==="function")return value.toMillis();
  if(value instanceof Date)return value.getTime();
