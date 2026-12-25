@@ -2071,7 +2071,7 @@
           previewMode=sessionStorage.getItem("absensi.previewMode")||"";
           var previewUserUid=sessionStorage.getItem("absensi.previewUserUid")||"";
         }catch(_){}
-        const sesiPengelolaModeSiswa=String(profil.statusAkun||"").trim().toLowerCase()==="aktif"
+        const sesiPengelolaModeSiswa=String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase()==="aktif"
           &&(peran.includes("super_admin") || peran.includes("developer_admin"))
           &&activeRole==="siswa"
           &&previewMode==="super_admin"
@@ -2088,7 +2088,7 @@
         const idKelasAkses=modeSiswaPengelola?previewClassId:profil.idKelas;
 
         if (
-          profil.statusAkun !== "aktif" ||
+          String(profil.statusAkun??profil["Status akun "]??"").trim().toLowerCase() !== "aktif" ||
           (!peran.includes("siswa")&&!modeSiswaPengelola)
         ) {
           tampilkanError(
