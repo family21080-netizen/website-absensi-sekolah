@@ -2302,17 +2302,26 @@
         const updateCollections={materi:"materi",tugas:"tugas",pengumpulan:"pengumpulanTugas",jadwal:"jadwalPelajaran",pengumuman:"pengumuman"};
         const updateMillis=value=>value?.toMillis?.()||(value instanceof Date?value.getTime():(typeof value==="number"?value:(typeof value==="string"?(Date.parse(value)||0):0)));
         const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+tab;
-        const latestByTab={};
-        await Promise.all(Object.entries(updateCollections).map(async([tab,collectionName])=>{
-          try{
-            const snap=await getDocs(query(collection(db,collectionName),where("idKelas","==",idKelasAkses)));
-            const rows=snap.docs.map(d=>d.data()).filter(item=>!requestedSubjectId||item.idMataPelajaran===requestedSubjectId);
-            latestByTab[tab]=rows.reduce((latest,item)=>Math.max(latest,
-              updateMillis(item.diperbaruiPada)||updateMillis(item.updatedAt)||updateMillis(item.dibuatPada)||updateMillis(item.createdAt)||updateMillis(item.waktuPublikasi)||updateMillis(item.tanggalDibuat)),0);
+        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas");
+        const indicatorCacheTtl=2*60*1000;
+        let latestByTab={};
+        const applyUpdateDots=()=>{
+          Object.keys(updateCollections).forEach(tab=>{
             let seen=0;try{seen=Number(localStorage.getItem(updateSeenKey(tab))||0)||0;}catch(_){}
-            document.querySelectorAll('[data-update-dot="'+tab+'"]').forEach(dot=>dot.classList.toggle("hidden",!(latestByTab[tab]>seen)));
-          }catch(updateError){console.warn("Indikator pembaruan "+tab+" tidak dapat dimuat:",updateError);}
-        }));
+            document.querySelectorAll('[data-update-dot="'+tab+'"]').forEach(dot=>dot.classList.toggle("hidden",!(Number(latestByTab[tab]||0)>seen)));
+          });
+        };
+        // Cache hanya menyimpan angka waktu aktivitas per tab, bukan isi materi/tugas.
+        // Gunakan sebagai tampilan awal agar perpindahan kembali ke Ruang Kelas tidak menunggu lima query.
+        let indicatorCacheAt=0;
+        try{
+          const saved=JSON.parse(localStorage.getItem(indicatorCacheKey)||"null");
+          if(saved&&saved.latestByTab&&typeof saved.latestByTab==="object"&&Number.isFinite(Number(saved.savedAt))){
+            indicatorCacheAt=Number(saved.savedAt);
+            latestByTab=saved.latestByTab;
+            applyUpdateDots();
+          }
+        }catch(_){}
         document.querySelectorAll("[data-tab]").forEach(button=>{
           if(button.dataset.updateSeenBound==="true")return;
           button.addEventListener("click",()=>{
@@ -2323,6 +2332,21 @@
           });
           button.dataset.updateSeenBound="true";
         });
+        // Segarkan di latar belakang; halaman tidak menunggu hasil query indikator.
+        // Cache lama tetap dipakai saat jaringan lambat, lalu diganti jika data terbaru berhasil dibaca.
+        if(!indicatorCacheAt||Date.now()-indicatorCacheAt>indicatorCacheTtl){
+          void Promise.all(Object.entries(updateCollections).map(async([tab,collectionName])=>{
+            try{
+              const snap=await getDocs(query(collection(db,collectionName),where("idKelas","==",idKelasAkses)));
+              const rows=snap.docs.map(d=>d.data()).filter(item=>!requestedSubjectId||item.idMataPelajaran===requestedSubjectId);
+              latestByTab[tab]=rows.reduce((latest,item)=>Math.max(latest,
+                updateMillis(item.diperbaruiPada)||updateMillis(item.updatedAt)||updateMillis(item.dibuatPada)||updateMillis(item.createdAt)||updateMillis(item.waktuPublikasi)||updateMillis(item.tanggalDibuat)),0);
+            }catch(updateError){console.warn("Indikator pembaruan "+tab+" tidak dapat dimuat:",updateError);}
+          })).then(()=>{
+            applyUpdateDots();
+            try{localStorage.setItem(indicatorCacheKey,JSON.stringify({savedAt:Date.now(),latestByTab}));}catch(_){}
+          });
+        }
         const teacherProfileHost=document.getElementById("teacherPublicProfile");
         if(teacherProfileHost){
           try{
