@@ -1482,6 +1482,36 @@ function positionRecordMenu(menu) {
       });
     }
 
+    let lazyAdminReportActivityStarted = false;
+    function initLazyAdminReportActivity() {
+      if (lazyAdminReportActivityStarted) return;
+      lazyAdminReportActivityStarted = true;
+      const loaders = new Map([
+        ["adminLaporan", loadAdminReport],
+        ["adminAktivitas", loadAdminActivity]
+      ]);
+      if (!("IntersectionObserver" in window)) {
+        loaders.forEach(loader => { Promise.resolve().then(loader).catch(error => console.warn("Modul laporan Admin gagal dimuat:", error)); });
+        return;
+      }
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const loader = loaders.get(entry.target.id);
+          loaders.delete(entry.target.id);
+          if (loader) Promise.resolve().then(loader).catch(error => console.warn("Modul laporan Admin gagal dimuat:", error));
+        });
+        if (!loaders.size) observer.disconnect();
+      }, { rootMargin: "240px 0px" });
+      loaders.forEach((loader, id) => {
+        const section = document.getElementById(id);
+        if (section) observer.observe(section);
+        else loaders.delete(id);
+      });
+      if (!loaders.size) observer.disconnect();
+    }
+
     async function loadAdminData() {
       const today = dateKey();
       const dateInput = document.getElementById("attendanceDate");
@@ -1508,7 +1538,7 @@ function positionRecordMenu(menu) {
       document.getElementById("statClasses").textContent = String(adminData.classes.filter(item => (item.statusKelas || "aktif") === "aktif").length);
       fillClassFilters();
       renderUsers(); renderTeachers(); renderStudents(); renderClasses(); renderAttendance();
-      await Promise.all([loadAdminReport(), loadAdminActivity()]);
+      initLazyAdminReportActivity();
 
       const handlers = [
         ["searchUsers","input",renderUsers],["filterUsersRole","change",renderUsers],["filterUsersStatus","change",renderUsers],
