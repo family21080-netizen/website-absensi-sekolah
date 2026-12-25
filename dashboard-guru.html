@@ -475,7 +475,7 @@
       <a href="./ruang-kelas-guru.html" class="nav-link"><i class="fa-solid fa-door-open"></i><span>Ruang Kelas</span></a>
       <a href="./kelola-kelas.html" class="nav-link"><i class="fa-solid fa-users"></i><span>Manajemen Kelas</span></a>
       <a href="./kelola-mata-pelajaran.html" class="nav-link"><i class="fa-solid fa-layer-group"></i><span>Mata Pelajaran</span></a>
-      <a href="./kelola-materi.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Kelola Kelola Materi</span></a>
+      <a href="./kelola-materi.html" class="nav-link"><i class="fa-solid fa-book-open"></i><span>Kelola Materi</span></a>
       <a href="./tugas-guru.html" class="nav-link"><i class="fa-solid fa-file-pen"></i><span>Tugas</span></a>
       
       <a href="./pengumpulan-guru.html" class="nav-link"><i class="fa-solid fa-folder-open"></i><span>Pengumpulan Tugas</span></a>
@@ -869,9 +869,9 @@
           }
         };
         tampilkanHitungan();
-        // Jika cache tersedia, tampilkan segera lalu segarkan angka dari Firestore tanpa menahan halaman.
-        if (cachedCounts) void segarkanHitungan();
-        else await segarkanHitungan();
+        // Cache yang masih berlaku ditampilkan tanpa membaca ulang semua koleksi.
+        // Halaman pengelolaan Guru membatalkan cache ini setelah perubahan berhasil.
+        if (!cachedCounts) await segarkanHitungan();
 
         if (!kelas.length) {
           list.textContent = "Belum ada kelas aktif yang ditugaskan atau dibuat oleh akun ini. Minta Pengelola memeriksa penugasan Guru.";
@@ -936,8 +936,9 @@
       try {
         const saved = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
         if (saved && Date.now() - Number(saved.savedAt) >= 0 && Date.now() - Number(saved.savedAt) <= 2 * 60 * 1000 && Array.isArray(saved.items)) {
-          // Tampilkan cache terlebih dahulu, tetapi tetap lanjutkan pembacaan terbaru di latar belakang.
+          // Cache dihapus oleh halaman Guru saat ada perubahan; jika masih segar, tidak perlu membaca ulang lima koleksi per kelas.
           renderItems(saved.items);
+          return;
         }
       } catch (_) {}
       const types = [
