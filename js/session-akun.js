@@ -11,7 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const KEY = "absensi.account.session.v1";
-const MAX_CACHE_AGE_MS = 60_000;
+const MAX_CACHE_AGE_MS = 10 * 60 * 1000;
 
 // Satu state untuk semua URL impor modul ini dalam dokumen yang sama.
 const STATE_KEY = Symbol.for("absensi.session-akun.state.v1");
