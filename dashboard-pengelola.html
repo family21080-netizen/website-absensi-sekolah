@@ -403,8 +403,14 @@ function openOperationalDashboard(role,event){
 
 // Bersihkan riwayat yang sudah melewati masa simpan 30 hari saat Dashboard Pengelola dibuka.
 async function bersihkanRiwayatKedaluwarsa(){
+ const cacheKey="absensi.manager.activityCleanup.v1";
+ try{
+  const lastRun=Number(sessionStorage.getItem(cacheKey)||0);
+  if(lastRun>0&&Date.now()-lastRun<5*60*1000)return 0;
+ }catch(_){}
  try{
   const snapshot=await getDocs(collection(db,"riwayatAktivitas"));
+  try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
   // Sedikit toleransi waktu mencegah jam perangkat yang maju mengajukan hapus terlalu awal.
   const sekarang=Date.now()-(5*60*1000);
   const batasUmur=sekarang-(30*24*60*60*1000);
@@ -494,12 +500,18 @@ function showPendingRows(items){
 // Bersihkan pengumuman yang melewati waktuHapus ketika Pengelola membuka dashboard.
  // Tidak memakai Cloud Scheduler karena proyek berjalan pada paket Firebase Spark.
 async function bersihkanPengumumanKedaluwarsa(){
+ const cacheKey="absensi.manager.announcementCleanup.v1";
+ try{
+  const lastRun=Number(sessionStorage.getItem(cacheKey)||0);
+  if(lastRun>0&&Date.now()-lastRun<5*60*1000)return 0;
+ }catch(_){}
  try{
   const expiredQuery=query(
    collection(db,"pengumuman"),
    where("waktuHapus","<=",Timestamp.now())
   );
   const snapshot=await getDocs(expiredQuery);
+  try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
   if(snapshot.empty)return 0;
   let deleted=0;
   for(let start=0;start<snapshot.docs.length;start+=400){
