@@ -313,8 +313,20 @@ const setText=(id,value)=>{
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
 const state={user:null,profile:null,roles:[],classes:[],classId:"",subjects:[],subjectId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
+function invalidasiCacheDashboardGuru(){
+ const uid=state.user?.uid;if(!uid)return;
+ const prefixes=["absensi.dashboardGuruCounts.v1."+uid+".","absensi.dashboardGuruActivity.v1."+uid+"."];
+ try{
+  for(let i=sessionStorage.length-1;i>=0;i--){
+   const key=sessionStorage.key(i);
+   if(key&&prefixes.some(prefix=>key.startsWith(prefix)))sessionStorage.removeItem(key);
+  }
+ }catch(_){}
+}
 async function logTeacherAction(jenisAktivitas,aktivitas,targetNama="",keterangan="",statusBaru="",targetUid=""){
  const c=selectedClass();
+ // Dashboard harus membaca ulang ringkasan setelah perubahan kelas berhasil disimpan.
+ invalidasiCacheDashboardGuru();
  const result=await catatAktivitasGuru(db,state.user,state.profile,{
   jenisAktivitas,aktivitas,targetNama,targetUid,idKelas:state.classId,
   namaKelas:c?.namaKelas||state.classId,keterangan,statusBaru
