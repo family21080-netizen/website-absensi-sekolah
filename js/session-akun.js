@@ -47,14 +47,18 @@ async function sinkronkanEmailGoogle(user, profile) {
   }
   const emailAktual = String(user.email).trim();
   const emailBerubah = emailNormal(profile.email) !== emailNormal(emailAktual);
-  const updated = emailBerubah ? { ...profile, email: emailAktual } : profile;
+  // Jangan membaca profil anggota kelas setiap kali pengguna membuka halaman login.
+  // Sinkronisasi Firestore hanya diperlukan jika email akun Google benar-benar berubah.
+  if (!emailBerubah) {
+    simpanCache(user.uid, profile);
+    return profile;
+  }
+  const updated = { ...profile, email: emailAktual };
   try {
     const batch = writeBatch(db);
     let adaPerubahan = false;
-    if (emailBerubah) {
-      batch.update(doc(db, "sekolah", "utama", "pengguna", user.uid), { email: emailAktual });
-      adaPerubahan = true;
-    }
+    batch.update(doc(db, "sekolah", "utama", "pengguna", user.uid), { email: emailAktual });
+    adaPerubahan = true;
     if (profile.idKelas && Number.isInteger(Number(profile.nomorAbsen))) {
       const publicSnap = await getDocs(query(
         collection(db, "profilAnggotaKelas"),
