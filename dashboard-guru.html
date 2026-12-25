@@ -844,20 +844,34 @@
           const saved = JSON.parse(sessionStorage.getItem(countCacheKey) || "null");
           if (saved && Date.now() - Number(saved.savedAt) >= 0 && Date.now() - Number(saved.savedAt) <= 2 * 60 * 1000) cachedCounts = saved;
         } catch (_) {}
-        let jumlahAbsensi, jumlahMateri, jumlahTugas;
-        if (cachedCounts) {
-          ({ jumlahAbsensi, jumlahMateri, jumlahTugas } = cachedCounts);
-        } else {
-          [jumlahAbsensi, jumlahMateri, jumlahTugas] = await Promise.all([
+        let jumlahAbsensi = cachedCounts?.jumlahAbsensi ?? null;
+        let jumlahMateri = cachedCounts?.jumlahMateri ?? null;
+        let jumlahTugas = cachedCounts?.jumlahTugas ?? null;
+        const tampilkanHitungan = () => {
+          document.getElementById("teacherAttendanceCount").textContent = jumlahAbsensi === null ? "—" : jumlahAbsensi;
+          document.getElementById("teacherMaterialCount").textContent = jumlahMateri === null ? "—" : jumlahMateri;
+          document.getElementById("teacherTaskCount").textContent = jumlahTugas === null ? "—" : jumlahTugas;
+        };
+        const segarkanHitungan = async () => {
+          const [absensiTerbaru, materiTerbaru, tugasTerbaru] = await Promise.all([
             hitung("absensi"), hitung("materi"), hitung("tugas")
           ]);
-          try {
-            sessionStorage.setItem(countCacheKey, JSON.stringify({ savedAt: Date.now(), jumlahAbsensi, jumlahMateri, jumlahTugas }));
-          } catch (_) {}
-        }
-        document.getElementById("teacherAttendanceCount").textContent = jumlahAbsensi === null ? "—" : jumlahAbsensi;
-        document.getElementById("teacherMaterialCount").textContent = jumlahMateri === null ? "—" : jumlahMateri;
-        document.getElementById("teacherTaskCount").textContent = jumlahTugas === null ? "—" : jumlahTugas;
+          if (absensiTerbaru !== null) jumlahAbsensi = absensiTerbaru;
+          if (materiTerbaru !== null) jumlahMateri = materiTerbaru;
+          if (tugasTerbaru !== null) jumlahTugas = tugasTerbaru;
+          tampilkanHitungan();
+          if (absensiTerbaru !== null || materiTerbaru !== null || tugasTerbaru !== null) {
+            try {
+              sessionStorage.setItem(countCacheKey, JSON.stringify({
+                savedAt: Date.now(), jumlahAbsensi, jumlahMateri, jumlahTugas
+              }));
+            } catch (_) {}
+          }
+        };
+        tampilkanHitungan();
+        // Jika cache tersedia, tampilkan segera lalu segarkan angka dari Firestore tanpa menahan halaman.
+        if (cachedCounts) void segarkanHitungan();
+        else await segarkanHitungan();
 
         if (!kelas.length) {
           list.textContent = "Belum ada kelas aktif yang ditugaskan atau dibuat oleh akun ini. Minta Pengelola memeriksa penugasan Guru.";
@@ -922,8 +936,8 @@
       try {
         const saved = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
         if (saved && Date.now() - Number(saved.savedAt) >= 0 && Date.now() - Number(saved.savedAt) <= 2 * 60 * 1000 && Array.isArray(saved.items)) {
+          // Tampilkan cache terlebih dahulu, tetapi tetap lanjutkan pembacaan terbaru di latar belakang.
           renderItems(saved.items);
-          return;
         }
       } catch (_) {}
       const types = [
