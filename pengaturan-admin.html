@@ -1545,7 +1545,9 @@ function positionRecordMenu(menu) {
       if(usersStat&&needsUsers)usersStat.textContent=String(adminData.users.filter(x=>x.statusAkun==="aktif").length);
       if(classesStat&&needsClasses)classesStat.textContent=String(adminData.classes.filter(x=>(x.statusKelas||"aktif")==="aktif").length);
       if(needsClasses)fillClassFilters();
-      if(needsUsers){renderUsers();renderTeachers();renderStudents();}
+      if(page==="adminPengguna"||page==="dashboard")renderUsers();
+      if(page==="adminGuru"||page==="dashboard")renderTeachers();
+      if(page==="adminSiswa"||page==="dashboard")renderStudents();
       if(page==="adminKelas"||page==="dashboard")renderClasses();
       if(needsAttendance)renderAttendance();
       initLazyAdminReportActivity();
