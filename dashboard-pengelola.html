@@ -356,6 +356,7 @@ import {
  doc,
  getDoc,
  getDocs,
+ getCountFromServer,
  query,
  where,
  Timestamp,
@@ -558,17 +559,15 @@ async function loadDashboard(){
   const teacherApplicationsRef=collection(db,"pengajuanGuru");
   const studentApplicationsRef=collection(db,"pengajuanSiswa");
 
-  const [
-   usersSnapshot,
-   teacherApplicationsSnapshot,
-   studentApplicationsSnapshot
-  ]=await Promise.all([
-   getDocs(usersRef),
+  // Total pengguna dihitung di server; profil lengkap hanya diambil untuk peran Guru/Siswa.
+  // Ini menghindari mengunduh seluruh dokumen profil setiap kali Pengelola membuka dashboard.
+  const [usersCountSnapshot,teachersSnapshot,studentsSnapshot,teacherApplicationsSnapshot,studentApplicationsSnapshot]=await Promise.all([
+   getCountFromServer(usersRef),
+   getDocs(query(usersRef,where("peran","array-contains","guru"))),
+   getDocs(query(usersRef,where("peran","array-contains","siswa"))),
    getDocs(query(teacherApplicationsRef,where("statusPengajuan","==","menunggu"))),
    getDocs(query(studentApplicationsRef,where("statusPengajuan","==","menunggu")))
   ]);
-
-  const users=usersSnapshot.docs.map(item=>item.data());
 
   const teacherApplications=teacherApplicationsSnapshot.docs.map(item=>({
    ...item.data(),
@@ -582,23 +581,21 @@ async function loadDashboard(){
 
   const applications=[...teacherApplications,...studentApplications];
 
-  const teachers=users.filter(user=>
-   String(user.statusAkun??user["Status akun "]??"").trim().toLowerCase()==="aktif"&&
-   Array.isArray(user.peran)&&
-   user.peran.includes("guru")
-  );
+  const teachers=teachersSnapshot.docs.filter(item=>{
+   const user=item.data();
+   return String(user.statusAkun??user["Status akun "]??"").trim().toLowerCase()==="aktif";
+  });
 
-  const students=users.filter(user=>
-   String(user.statusAkun??user["Status akun "]??"").trim().toLowerCase()==="aktif"&&
-   Array.isArray(user.peran)&&
-   user.peran.includes("siswa")
-  );
+  const students=studentsSnapshot.docs.filter(item=>{
+   const user=item.data();
+   return String(user.statusAkun??user["Status akun "]??"").trim().toLowerCase()==="aktif";
+  });
 
   const pending=applications.filter(item=>
    item.statusPengajuan==="menunggu"
   );
 
-  document.getElementById("totalUsers").textContent=usersSnapshot.size;
+  document.getElementById("totalUsers").textContent=usersCountSnapshot.data().count;
   document.getElementById("totalTeachers").textContent=teachers.length;
   document.getElementById("totalStudents").textContent=students.length;
   document.getElementById("totalPending").textContent=pending.length;
