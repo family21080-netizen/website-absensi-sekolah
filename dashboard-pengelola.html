@@ -410,7 +410,6 @@ async function bersihkanRiwayatKedaluwarsa(){
  }catch(_){}
  try{
   const snapshot=await getDocs(collection(db,"riwayatAktivitas"));
-  try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
   // Sedikit toleransi waktu mencegah jam perangkat yang maju mengajukan hapus terlalu awal.
   const sekarang=Date.now()-(5*60*1000);
   const batasUmur=sekarang-(30*24*60*60*1000);
@@ -429,6 +428,7 @@ async function bersihkanRiwayatKedaluwarsa(){
    return timestampLama!==null&&timestampLama<=batasUmur;
   });
   let jumlahTerhapus=0;
+  let semuaBatchBerhasil=true;
   for(let awal=0;awal<kedaluwarsa.length;awal+=400){
    const bagian=kedaluwarsa.slice(awal,awal+400);
    const batch=writeBatch(db);
@@ -437,8 +437,12 @@ async function bersihkanRiwayatKedaluwarsa(){
     await batch.commit();
     jumlahTerhapus+=bagian.length;
    }catch(gagalHapus){
+    semuaBatchBerhasil=false;
     console.warn("Pembersihan sebagian riwayat kedaluwarsa gagal:",gagalHapus);
    }
+  }
+  if(semuaBatchBerhasil){
+   try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
   }
   if(jumlahTerhapus)console.info("Riwayat aktivitas kedaluwarsa dihapus:",jumlahTerhapus);
   return jumlahTerhapus;
@@ -511,8 +515,10 @@ async function bersihkanPengumumanKedaluwarsa(){
    where("waktuHapus","<=",Timestamp.now())
   );
   const snapshot=await getDocs(expiredQuery);
-  try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
-  if(snapshot.empty)return 0;
+  if(snapshot.empty){
+   try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
+   return 0;
+  }
   let deleted=0;
   for(let start=0;start<snapshot.docs.length;start+=400){
    const chunk=snapshot.docs.slice(start,start+400);
@@ -521,6 +527,7 @@ async function bersihkanPengumumanKedaluwarsa(){
    await batch.commit();
    deleted+=chunk.length;
   }
+  try{sessionStorage.setItem(cacheKey,String(Date.now()));}catch(_){}
   if(deleted)showToast(deleted+" pengumuman kedaluwarsa dibersihkan.");
   return deleted;
  }catch(error){
@@ -596,7 +603,8 @@ async function loadDashboard(){
   });
 
   showPendingRows(pending.slice(0,5));
-  await bersihkanPengumumanKedaluwarsa();
+  // Pembersihan dijalankan di latar belakang agar dashboard tidak menunggu pemindaian/penghapusan.
+  void bersihkanPengumumanKedaluwarsa();
 
  }catch(error){
   console.error("Gagal memuat dashboard:",error);
