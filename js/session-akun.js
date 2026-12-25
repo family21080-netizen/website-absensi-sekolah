@@ -12,8 +12,10 @@ import {
 
 const KEY = "absensi.account.session.v1";
 const MAX_CACHE_AGE_MS = 60_000;
-let memory = null;
-let pending = null;
+
+// Satu state untuk semua URL impor modul ini dalam dokumen yang sama.
+const STATE_KEY = Symbol.for("absensi.session-akun.state.v1");
+const state = globalThis[STATE_KEY] || (globalThis[STATE_KEY] = { memory: null, pending: null });
 
 function cacheMasihSegar(savedAt, maxAgeMs = MAX_CACHE_AGE_MS) {
   const age = Date.now() - Number(savedAt || 0);
@@ -27,7 +29,7 @@ function emailNormal(email) {
 
 function simpanCache(uid, profile) {
   const savedAt = Date.now();
-  memory = { uid, profile, savedAt };
+  state.memory = { uid, profile, savedAt };
   try {
     sessionStorage.setItem(KEY, JSON.stringify({
       uid,
@@ -78,7 +80,7 @@ async function sinkronkanEmailGoogle(user, profile) {
   }
 }
 
-// Cache hanya mempercepat pemuatan profil. Cache bukan sumber otorisasi;
+// State bersama mencegah pemeriksaan profil ganda dari modul yang diimpor dengan URL berbeda. Cache hanya mempercepat pemuatan profil. Cache bukan sumber otorisasi;
 // Firestore Rules tetap memvalidasi setiap operasi data.
 export async function getProfilSesi(user, options = {}) {
   if (!user?.uid) throw new Error("Sesi login tidak ditemukan.");
@@ -87,10 +89,10 @@ export async function getProfilSesi(user, options = {}) {
   const syncEmail = options.syncGoogleEmail === true;
   const maxAgeMs = options.maxAgeMs ?? MAX_CACHE_AGE_MS;
 
-  if (!force && memory?.uid === user.uid && cacheMasihSegar(memory.savedAt, maxAgeMs)) {
+  if (!force && state.memory?.uid === user.uid && cacheMasihSegar(state.memory.savedAt, maxAgeMs)) {
     return syncEmail
-      ? sinkronkanEmailGoogle(user, memory.profile)
-      : memory.profile;
+      ? sinkronkanEmailGoogle(user, state.memory.profile)
+      : state.memory.profile;
   }
 
   if (!force) {
@@ -98,21 +100,21 @@ export async function getProfilSesi(user, options = {}) {
       const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
       if (saved?.uid === user.uid && cacheMasihSegar(saved.savedAt, maxAgeMs)) {
         if (saved.exists === true && saved.profile) {
-          memory = { uid: user.uid, profile: saved.profile, savedAt: saved.savedAt };
+          state.memory = { uid: user.uid, profile: saved.profile, savedAt: saved.savedAt };
           return syncEmail
             ? sinkronkanEmailGoogle(user, saved.profile)
             : saved.profile;
         }
         if (saved.exists === false) {
-          memory = { uid: user.uid, profile: null, savedAt: saved.savedAt };
+          state.memory = { uid: user.uid, profile: null, savedAt: saved.savedAt };
           return null;
         }
       }
     } catch (_) {}
   }
 
-  if (pending?.uid === user.uid && !force) {
-    const profile = await pending.promise;
+  if (state.pending?.uid === user.uid) {
+    const profile = await state.pending.promise;
     return syncEmail
       ? sinkronkanEmailGoogle(user, profile)
       : profile;
@@ -133,22 +135,22 @@ export async function getProfilSesi(user, options = {}) {
     return profile;
   })();
 
-  pending = { uid: user.uid, promise };
+  state.pending = { uid: user.uid, promise };
   try {
     return await promise;
   } finally {
-    if (pending?.promise === promise) pending = null;
+    if (state.pending?.promise === promise) state.pending = null;
   }
 }
 
 export function hapusSesiAkun() {
-  memory = null;
-  pending = null;
+  state.memory = null;
+  state.pending = null;
   try { sessionStorage.removeItem(KEY); } catch (_) {}
 }
 
 export function sinkronkanPenggunaSesi(user) {
-  if (!user?.uid || (memory && memory.uid !== user.uid)) {
+  if (!user?.uid || (state.memory && state.memory.uid !== user.uid)) {
     hapusSesiAkun();
   }
 }
