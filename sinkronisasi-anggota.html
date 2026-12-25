@@ -67,8 +67,9 @@ td strong{display:block;margin-bottom:4px}td small{color:var(--muted);font-size:
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {catatAktivitas} from "./js/activity-log.js";
+import {getProfilSesi} from "./js/session-akun.js?v=20261225-session-shared-v2";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,doc,getDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import {collection,doc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
 const sidebar=$("sidebar"),overlay=$("overlay");
@@ -91,18 +92,19 @@ async function scan(){
  if(!authorized||working)return;working=true;$("scanBtn").disabled=true;
  $("rows").innerHTML='<tr><td colspan="5" class="empty"><i class="fa-solid fa-spinner fa-spin"></i> Memeriksa Firestore...</td></tr>';
  try{
-  const [membersSnap,mapsSnap,publicSnap]=await Promise.all([
+  const [membersSnap,mapsSnap,publicSnap,accountsSnap]=await Promise.all([
    getDocs(collection(db,"anggotaKelas")),
    getDocs(collection(db,"pemetaanProfilAnggota")),
-   getDocs(collection(db,"profilAnggotaKelas"))
+   getDocs(collection(db,"profilAnggotaKelas")),
+   getDocs(collection(db,"sekolah","utama","pengguna"))
   ]);
   const maps=mapsSnap.docs.map(d=>({id:d.id,...d.data()}));
   const publicDocs=publicSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const accounts=new Map(accountsSnap.docs.map(d=>[d.id,d.data()]));
   const activeMembers=membersSnap.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>m.statusKeanggotaan==="aktif");
   records=[];
   for(const member of activeMembers){
-   const accountSnap=await getDoc(doc(db,"sekolah","utama","pengguna",member.uid));
-   const account=accountSnap.exists()?accountSnap.data():null;
+   const account=accounts.get(member.uid)||null;
    const name=account?.namaLengkap||member.namaSiswa||"Siswa";
    const valid=account&&account.statusAkun==="aktif"&&Array.isArray(account.peran)&&account.peran.includes("siswa")&&account.idKelas===member.idKelas&&Number(account.nomorAbsen)===Number(member.nomorAbsen)&&member.uid===member.idSiswa;
    const row={uid:member.uid,name,classId:member.idKelas,className:member.namaKelas||account?.namaKelas||"",number:Number(member.nomorAbsen),repairable:false};
@@ -215,10 +217,11 @@ async function repair(row){
 onAuthStateChanged(auth,async user=>{
  if(!user){location.replace("./index.html");return}
  try{
-  const snap=await getDoc(doc(db,"sekolah","utama","pengguna",user.uid));
-  const p=snap.exists()?snap.data():null,roles=Array.isArray(p?.peran)?p.peran:[];
-  if(!p||p.statusAkun!=="aktif"||(!roles.includes("developer_admin")&&!roles.includes("super_admin"))){alert("Akses ditolak. Khusus Pengembang dan Admin Utama.");location.replace("./index.html");return}
-  currentUser=user;currentProfile=p;authorized=true;$("managerLabel").textContent=p.namaLengkap||"Pengelola Utama";await scan();
+  const p=await getProfilSesi(user);
+  const roles=Array.isArray(p?.peran)?p.peran:[];
+  if(!p||String(p.statusAkun??p["Status akun "]??"").trim().toLowerCase()!=="aktif"||(!roles.includes("developer_admin")&&!roles.includes("super_admin"))){alert("Akses ditolak. Khusus Pengembang dan Admin Utama.");location.replace("./index.html");return}
+  currentUser=user;currentProfile=p;authorized=true;$("managerLabel").textContent=p.namaLengkap||"Pengelola Utama";
+  // Pemindaian besar hanya berjalan setelah tombol Periksa Data ditekan pengguna.
  }catch(error){console.error(error);toast("Gagal memeriksa akun: "+(error.code||error.message))}
 });
 </script>
