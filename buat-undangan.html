@@ -382,8 +382,9 @@
           ? data.peran
           : [];
 
+        const statusAkun = String(data.statusAkun ?? data["Status akun "] ?? "").trim().toLowerCase();
         const bolehMengelola =
-          data.statusAkun === "aktif" &&
+          statusAkun === "aktif" &&
           (
             peran.includes("developer_admin") ||
             peran.includes("super_admin")
@@ -392,12 +393,12 @@
         if (!bolehMengelola) {
           status.textContent =
             "Akses ditolak.\n" +
-            "statusAkun = " + JSON.stringify(data.statusAkun) +
+            "statusAkun = " + JSON.stringify(statusAkun) +
             "\nperan = " + JSON.stringify(data.peran);
 
           console.error("Pemeriksaan akun pengelola:", {
             uid: user.uid,
-            statusAkun: data.statusAkun,
+            statusAkun,
             peran: data.peran
           });
 
