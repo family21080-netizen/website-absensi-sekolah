@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { initRecordMenus } from "./record-menu.js";
 import { catatAktivitasGuru } from "./guru-activity-log.js?v=20261223-subject-audit";
-import { getProfilSesi, hapusSesiAkun } from "./session-akun.js?v=20261225-session-shared-v2";
+import { getProfilSesi, hapusSesiAkun } from "./session-akun.js?v=20261225-session-shared-v3";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, updateDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
