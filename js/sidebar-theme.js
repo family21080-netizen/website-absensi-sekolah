@@ -1,6 +1,6 @@
 import "./ketahanan-sistem.js";
 import { auth } from "./firebase.js";
-import { getProfilSesi } from "./session-akun.js";
+import { getProfilSesi } from "./session-akun.js?v=20261225-session-shared-v1";
 import { logout } from "./auth.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
