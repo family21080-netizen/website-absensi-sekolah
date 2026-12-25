@@ -79,10 +79,13 @@ async function cachedGuruClassData(name,loader){
 }
 async function getClassRows(name){
   if(!state.classId) return [];
-  return cachedGuruClassData("rows:"+name,async()=>{
+  const load=async()=>{
     const snap=await getDocs(query(collection(db,name),where("idKelas","==",state.classId)));
     return snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
-  });
+  };
+  // Cache hanya konten pembelajaran. Data absensi tidak disimpan di storage browser.
+  if(!["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"].includes(name))return load();
+  return cachedGuruClassData("rows:"+name,load);
 }
 function activeClass(){return state.classes.find(c=>c.id===state.classId);}
 const pageUsesSubject=["materi","tugas","pengumpulan","jadwal","pengumuman"].includes(page);
@@ -122,25 +125,23 @@ async function logGuruActivity(jenisAktivitas, aktivitas, targetNama="", keteran
 
 async function getClassMembers(includeInactive=false){
   if(!state.classId) return [];
-  return cachedGuruClassData("members:"+(includeInactive?"all":"active"),async()=>{
-    const [profileSnap,memberSnap]=await Promise.all([
-      getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId))),
-      getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)))
-    ]);
-    const profileByNumber=new Map(profileSnap.docs.map(d=>[String(d.data().nomorAbsen??""),{profileId:d.id,...d.data()}]));
-    let result=memberSnap.docs.map(d=>{
-      const raw=d.data();
-      const member={memberId:d.id,uid:raw.uid||raw.idSiswa||d.id,...raw};
-      const profile=profileByNumber.get(String(member.nomorAbsen??""))||{};
-      return {...profile,...member,id:profile.profileId||d.id,profileId:profile.profileId||"",uid:member.uid,
-        namaLengkap:profile.namaLengkap||member.namaLengkap||member.namaSiswa||"Siswa",
-        fotoProfil:profile.fotoProfil||member.fotoProfil||"",
-        statusKeanggotaan:member.statusKeanggotaan||profile.statusKeanggotaan||"aktif"};
-    });
-    if(!result.length) result=profileSnap.docs.map(d=>({id:d.id,profileId:d.id,uid:d.data().uid||d.data().idSiswa||"",...d.data()}));
-    return result.filter(m=>includeInactive||String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif")
-      .sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
+  const [profileSnap,memberSnap]=await Promise.all([
+    getDocs(query(collection(db,"profilAnggotaKelas"),where("idKelas","==",state.classId))),
+    getDocs(query(collection(db,"anggotaKelas"),where("idKelas","==",state.classId)))
+  ]);
+  const profileByNumber=new Map(profileSnap.docs.map(d=>[String(d.data().nomorAbsen??""),{profileId:d.id,...d.data()}]));
+  let result=memberSnap.docs.map(d=>{
+    const raw=d.data();
+    const member={memberId:d.id,uid:raw.uid||raw.idSiswa||d.id,...raw};
+    const profile=profileByNumber.get(String(member.nomorAbsen??""))||{};
+    return {...profile,...member,id:profile.profileId||d.id,profileId:profile.profileId||"",uid:member.uid,
+      namaLengkap:profile.namaLengkap||member.namaLengkap||member.namaSiswa||"Siswa",
+      fotoProfil:profile.fotoProfil||member.fotoProfil||"",
+      statusKeanggotaan:member.statusKeanggotaan||profile.statusKeanggotaan||"aktif"};
   });
+  if(!result.length) result=profileSnap.docs.map(d=>({id:d.id,profileId:d.id,uid:d.data().uid||d.data().idSiswa||"",...d.data()}));
+  return result.filter(m=>includeInactive||String(m.statusKeanggotaan||"aktif").trim().toLowerCase()==="aktif")
+    .sort((a,b)=>Number(a.nomorAbsen||0)-Number(b.nomorAbsen||0));
 }
 function attendanceValue(r){
   return statusText(r.statusKehadiran??r.statusAbsensi??r.status??r.kehadiran);
