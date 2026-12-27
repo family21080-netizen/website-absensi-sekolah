@@ -4,6 +4,25 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#24344d;font-family:Inter,system-ui,Arial,sans-serif}.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}.brand{font-weight:800;padding:0 8px 20px;color:#fff}.main{margin-left:260px;padding:26px;max-width:1200px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font-size:24px;margin:0}.muted{color:#718096;font-size:12px}.tabs{display:flex;gap:8px;overflow:auto;padding:16px 0}.tabs button,.btn{border:0;border-radius:9px;padding:10px 13px;background:#eaf1fa;color:#315b91;font-weight:650;white-space:nowrap;cursor:pointer}.tabs button.active,.primary{background:#3978c9;color:white}.panel{background:white;border:1px solid #e3eaf3;border-radius:15px;padding:20px;box-shadow:0 5px 18px #18365a08}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-size:12px;font-weight:650;margin:12px 0 6px}.field input,.field textarea,.field select{width:100%;border:1px solid #d9e2ee;border-radius:9px;padding:10px;font:inherit;font-size:13px}.field textarea{min-height:80px}.list{display:grid;gap:10px}.item{border:1px solid #e3eaf3;border-radius:12px;padding:13px}.item strong{font-size:14px}.item p{font-size:13px;line-height:1.6;white-space:pre-wrap}.item small{color:#718096}.status{font-size:12px;color:#718096;margin-top:10px;min-height:18px}.empty{border:1px dashed #d4dfeb;border-radius:12px;text-align:center;padding:22px;color:#718096;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#eef5ff;color:#315b91;padding:12px;border-radius:10px;font-size:12px;line-height:1.6;margin:15px 0}
 @media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin:0;padding:17px 13px}.grid{grid-template-columns:1fr}.top h1{font-size:20px}}
+
+/* Konsistensi tata letak dan pencegahan elemen meluber pada layar kecil. */
+.main{width:calc(100% - 260px);min-width:0;max-width:1200px;margin-right:auto}
+.top{flex-wrap:wrap;min-width:0}
+.top>div:first-of-type{flex:1 1 220px;min-width:0}
+.top h1{overflow-wrap:anywhere}
+.top>.btn{flex:0 0 auto}
+.panel,.item,.field{min-width:0;max-width:100%}
+.item,.item p,.item small,.status,.notice{overflow-wrap:anywhere;word-break:normal}
+.field input,.field textarea,.field select{min-width:0;max-width:100%}
+.tabs{max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin}
+.tabs button{flex:0 0 auto}
+.actions>*{max-width:100%;min-width:0}
+.item details{width:100%;min-width:0}
+.item summary{cursor:pointer;color:#315b91;font-size:13px;font-weight:650;padding:8px 0}
+.item .field{width:100%}
+@media(max-width:850px){.main{width:100%;margin:0;padding:17px 13px}.top{gap:10px}.top>div:first-of-type{flex:1 1 180px}.top>.btn{margin-left:auto}.panel{padding:15px}.grid{grid-template-columns:minmax(0,1fr)}.tabs{padding:12px 0}.item{padding:12px}}
+@media(max-width:380px){.top h1{font-size:18px}.top>.btn{padding:8px 10px;font-size:12px}.panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.tabs button,.btn{scroll-behavior:auto;transition:none}}
 </style></head><body><aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
 <main class="main"><header class="top"><div><h1 id="className">Ruang Pembelajaran</h1><div class="muted" id="classMeta">Memeriksa akses kelas…</div></div><a class="btn" href="./kelas-pembelajaran.html">Kembali</a></header>
 <div class="notice">Ruang pembelajaran ini menggunakan keanggotaan kelas tersendiri. Tidak mengubah kelas utama, nomor absen, maupun absensi sekolah.</div>
