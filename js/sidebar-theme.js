@@ -257,7 +257,7 @@ if (sidebar) {
       ["Dashboard Siswa","dashboard-siswa.html?mode=super_admin&role=siswa","fa-user-graduate"]
     ].filter(() => manager);
     if (manager) groups = [
-      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html","admin-pengguna.html"].includes(item[1]))],
+      ["MENU PENGELOLA",menuPengelola],["PENGELOLAAN SEKOLAH",menuAdmin.filter(item => !["dashboard-admin.html","persetujuan-siswa.html","admin-pengguna.html","kelas-pembelajaran.html","kelola-jurusan.html"].includes(item[1]))],
       ["AKSES DASHBOARD",managerTestLinks]
     ];
     else if (activeRole === "admin") groups = [["MENU ADMIN",menuAdmin]];
