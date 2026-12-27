@@ -17,7 +17,7 @@ import {doc,getDoc,getDocs,collection,query,where,addDoc,serverTimestamp} from "
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),classId=params.get("id")||"";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user,profile,roles=[],klass,owner=false,member=false,tab="ringkasan";
-const classRef=doc(db,"kelasPembelajaran",classId),sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
+const classRef=classId?doc(db,"kelasPembelajaran",classId):null,sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
 function msg(t){$("status").textContent=t}
 function empty(t){$("content").innerHTML='<div class="empty">'+esc(t)+'</div>'}
 async function records(name){const s=await getDocs(query(sub(name),where("status","==","aktif")));return s.docs.map(d=>({id:d.id,...d.data()}));}
