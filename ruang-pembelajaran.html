@@ -32,7 +32,10 @@ async function render(){
  if(tab==="ringkasan"){$("content").innerHTML='<h2>Ringkasan kelas</h2><p>'+esc(klass.deskripsi||"Belum ada deskripsi.")+'</p><div class="grid"><div class="item"><strong>Guru/pemilik</strong><p>'+esc(klass.namaPemilik||"Guru")+'</p></div><div class="item"><strong>Status keanggotaan</strong><p>'+(owner?"Pemilik kelas":"Anggota aktif")+'</p></div></div>';return;}
  if(tab==="anggota"){
   if(!owner){empty("Daftar anggota hanya dapat dilihat oleh pemilik kelas.");return;}
-  const s=await getDocs(query(collection(db,"anggotaKelasPembelajaran"),where("idKelas","==",classId),where("pemilikUid","==",user.uid),where("statusKeanggotaan","==","aktif")));
+  const memberQuery=roles.some(r=>["developer_admin","super_admin","admin"].includes(r))&&klass.pemilikUid!==user.uid
+   ?query(collection(db,"anggotaKelasPembelajaran"),where("idKelas","==",classId),where("statusKeanggotaan","==","aktif"))
+   :query(collection(db,"anggotaKelasPembelajaran"),where("idKelas","==",classId),where("pemilikUid","==",user.uid),where("statusKeanggotaan","==","aktif"));
+  const s=await getDocs(memberQuery);
   const rows=s.docs.map(d=>d.data());$("content").innerHTML='<h2>Anggota aktif ('+rows.length+')</h2><div class="list">'+(rows.length?rows.map(x=>'<article class="item"><strong>'+esc(x.namaSiswa||"Siswa")+'</strong><div><small>'+esc(x.emailSiswa||"")+'</small></div></article>').join(""):'<div class="empty">Belum ada anggota aktif.</div>')+'</div>';return;
  }
  const rows=await records(tab);const names={materi:"Materi",tugas:"Tugas",pengumuman:"Pengumuman",jadwal:"Jadwal"};
