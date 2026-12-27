@@ -93,7 +93,7 @@ function renderAttendance(data,historyOnly,user,idKelas){
  const records=data.map(x=>{
   const status=statusText(pickValue(x,["statusKehadiran","statusAbsensi","status","kehadiran"]));
   const tanggal=dateText(pickValue(x,["tanggalAbsensi","tanggal","dibuatPada","waktu","createdAt"]));
-  const mapel=pickValue(x,["namaMataPelajaran","kelasPembelajaran","mapel","judul"])||"";
+  const mapel=pickValue(x,["namaKegiatan","namaMataPelajaran","mapel","judul"])||"";
   const catatan=pickValue(x,["keterangan","catatan","alasan"])||"";
   return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(mapel||"Catatan Kehadiran")+'</div><span class="status-label attendance-status '+statusClass(status)+'">'+safe(status)+'</span></div><div class="record-meta"><span><i class="fa-regular fa-calendar"></i>'+safe(tanggal)+'</span>'+(catatan?'<span><i class="fa-regular fa-note-sticky"></i>'+safe(catatan)+'</span>':"")+'</div></article>';
  }).join("");
@@ -164,7 +164,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
   }
   if(pageKey==="jadwal"){
    const data=await classDocs("jadwalPelajaran",idKelas);const order={senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7};data.sort((a,b)=>(order[String(a.Hari||"").toLowerCase()]||99)-(order[String(b.Hari||"").toLowerCase()]||99)||String(a.jamMulai||"").localeCompare(String(b.jamMulai||"")));
-   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.namaMataPelajaran||"Mata pelajaran","",meta(['<i class="fa-regular fa-calendar"></i>'+safe(x.Hari||"Hari belum ditentukan"),'<i class="fa-regular fa-clock"></i>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—"),'<i class="fa-solid fa-location-dot"></i>'+safe(x.ruangKelas||namaKelas)]),"","")).join("")+'</div>':empty("Jadwal Belum Tersedia","Belum ada jadwal untuk kelas ini.","fa-calendar-days");return;
+   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.namaKegiatan||x.namaMataPelajaran||"Jadwal kelas","",meta(['<i class="fa-regular fa-calendar"></i>'+safe(x.Hari||"Hari belum ditentukan"),'<i class="fa-regular fa-clock"></i>'+safe(x.jamMulai||"—")+'–'+safe(x.jamSelesai||"—"),'<i class="fa-solid fa-location-dot"></i>'+safe(x.ruangKelas||namaKelas)]),"","")).join("")+'</div>':empty("Jadwal Belum Tersedia","Belum ada jadwal untuk kelas ini.","fa-calendar-days");return;
   }
   if(pageKey==="materi"){
    const data=await classDocs("materi",idKelas);data.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
