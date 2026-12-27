@@ -243,7 +243,7 @@ if (sidebar) {
     ];
     const menuSiswa = [
       ["Dashboard","dashboard-siswa.html","fa-house"],["Ruang Kelas","ruang-kelas.html","fa-door-open"],
-      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],
+      ["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],
       ["Absensi Saya","absensi-saya.html","fa-calendar-check"],["Jadwal Pelajaran","jadwal-pelajaran.html","fa-calendar-days"],
       ["Materi Pelajaran","materi-pelajaran.html","fa-book-open"],["Tugas Saya","tugas-saya.html","fa-file-pen"],
       ["Pengumpulan Tugas","pengumpulan-tugas.html","fa-folder-open"],["Pengumuman Kelas","pengumuman-siswa.html","fa-bullhorn"],
