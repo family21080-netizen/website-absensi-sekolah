@@ -803,6 +803,43 @@ service cloud.firestore {
           && request.resource.data.namaMataPelajaranList is list
           && request.resource.data.namaMataPelajaranList.size()
             == request.resource.data.mataPelajaranIds.size()
+        )
+
+        // Jalur baru tanpa Mata Pelajaran untuk kelas utama sekolah.
+        || (
+          (pengelolaUtama() || punyaPeran(['admin']))
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == null
+          && request.resource.data.namaKelas is string
+          && request.resource.data.namaKelas.size() >= 1
+          && request.resource.data.namaKelas.size() <= 60
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+          && !request.resource.data.keys().hasAny([
+            'mataPelajaranIds', 'namaMataPelajaranList',
+            'idMataPelajaran', 'namaMataPelajaran'
+          ])
+        )
+
+        || (
+          punyaPeran(['guru'])
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == request.auth.uid
+          && request.resource.data.namaKelas is string
+          && request.resource.data.namaKelas.size() >= 1
+          && request.resource.data.namaKelas.size() <= 60
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+          && !request.resource.data.keys().hasAny([
+            'mataPelajaranIds', 'namaMataPelajaranList',
+            'idMataPelajaran', 'namaMataPelajaran'
+          ])
         );
 
       allow delete: if pengelolaMateri()
