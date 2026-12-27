@@ -96,8 +96,11 @@ async function classDocs(name,idKelas,uid=""){
       statusPengumpulan:x.status||"terkirim",statusPenilaian:x.statusPenilaian||"",nilai:x.nilai??null,catatanGuru:x.catatanGuru||"",sumberKelasPembelajaran:true};
     });
    }
+   // Nama koleksi jadwal di ruang pembelajaran adalah "jadwal";
+   // halaman aktivitas Siswa memakai istilah tampilan "jadwalPelajaran".
+   const nestedCollection=name==="jadwalPelajaran"?"jadwal":name;
    const snap=await getDocs(query(
-    collection(db,"kelasPembelajaran",klass.id,name),
+    collection(db,"kelasPembelajaran",klass.id,nestedCollection),
     where("status","==","aktif")
    ));
    return snap.docs.map(d=>{
@@ -122,7 +125,7 @@ async function classDocs(name,idKelas,uid=""){
  };
  // Cache hanya konten pembelajaran. Kunci mencakup UID agar data antarakun tidak tercampur.
  if(!contentTypes.includes(name))return load();
- return cachedStudentData("kelas:"+idKelas+":"+name+":"+uid,load);
+ return cachedStudentData("kelas-pembelajaran-v2:"+idKelas+":"+name+":"+uid,load);
 }
 async function absensiMilikSaya(uid,idKelas){
  const fields=["uidSiswa","idSiswa","siswaUid","uid"];const hasil=new Map();
