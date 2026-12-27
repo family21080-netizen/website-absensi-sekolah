@@ -944,7 +944,7 @@
       const types = [
         { name:"materi", label:"Materi", title:d=>d.judulMateri||d.namaFile||"Materi baru", icon:"fa-book-open" },
         { name:"tugas", label:"Tugas", title:d=>d.judulTugas||"Tugas baru", icon:"fa-file-pen" },
-        { name:"jadwalPelajaran", label:"Jadwal", title:d=>d.namaMataPelajaran||"Jadwal pelajaran", icon:"fa-calendar-days" },
+        { name:"jadwalPelajaran", label:"Jadwal", title:d=>d.namaKegiatan||d.namaMataPelajaran||"Jadwal pelajaran", icon:"fa-calendar-days" },
         { name:"pengumuman", label:"Pengumuman", title:d=>d.Judul_pengumuman||d.judulPengumuman||"Pengumuman", icon:"fa-bullhorn" },
         { name:"pengumpulanTugas", label:"Folder pengumpulan", title:d=>d.judulFolder||d.namaFolder||"Folder pengumpulan", icon:"fa-folder-open" }
       ];
