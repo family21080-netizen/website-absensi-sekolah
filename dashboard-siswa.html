@@ -959,7 +959,7 @@
             <div class="section-heading" style="margin:4px 0 11px">
               <div>
                 <h3 id="jurusanActivityHeading">Aktivitas Akademik</h3>
-                <p>Aktivitas terbaru dari kelas utama dan kelas pembelajaran.</p>
+                <p>Aktivitas terbaru dari kelas utama sekolah.</p>
               </div>
             </div>
             <a href="./ruang-kelas.html" class="jurusan-activity-card" id="jurusanActivityCard" aria-label="Buka aktivitas pembelajaran kelas">
@@ -1821,7 +1821,7 @@
         host.innerHTML=classes.length?classes.map((x,i)=>'<a class="student-subject-item" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'" aria-label="Buka kelas '+amanHTML(x.namaKelas||"Pembelajaran")+'"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaKelas||"Kelas Pembelajaran")+'</strong><small>'+amanHTML(x.deskripsi||"Buka ruang kelas pembelajaran")+'</small></div><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>').join(""):'<div class="student-subject-empty">Belum mengikuti kelas pembelajaran. Gunakan menu Kelas Pembelajaran untuk memasukkan kode kelas dari Guru.</div>';
         status.textContent=classes.length+" kelas pembelajaran aktif";
         desc.textContent="Kelas utama: "+(kelasData.namaKelas||"—")+". Kelas pembelajaran dapat lebih dari satu.";
-        activity("Aktivitas Kelas","Pengumuman, materi, dan tugas tersedia di ruang kelas yang diikuti.");
+        activity("Aktivitas Kelas","Aktivitas kelas utama ditampilkan di sini. Buka kelas pembelajaran untuk melihat kontennya.");
       }catch(error){
         console.error("Gagal memuat kelas pembelajaran siswa:",error);
         host.innerHTML='<div class="student-subject-empty">Kelas pembelajaran belum dapat dimuat. Periksa koneksi dan izin Firestore.</div>';
