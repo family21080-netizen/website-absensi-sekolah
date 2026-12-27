@@ -93,7 +93,7 @@ async function classDocs(name,idKelas,uid=""){
      return {id:d.id,idKelas:klass.id,namaKelasSumber:klass.namaKelas||"Kelas Pembelajaran",
       judulFolder:taskNames.get(x.idTugas)||"Pengumpulan Tugas",deskripsiFolder:x.catatan||"",
       linkFolder:x.link||"",namaGuru:klass.namaPemilik||"Guru",dibuatPada:x.dikirimPada,
-      statusPengumpulan:x.status||"terkirim",sumberKelasPembelajaran:true};
+      statusPengumpulan:x.status||"terkirim",statusPenilaian:x.statusPenilaian||"",nilai:x.nilai??null,catatanGuru:x.catatanGuru||"",sumberKelasPembelajaran:true};
     });
    }
    const snap=await getDocs(query(
@@ -230,7 +230,7 @@ async function renderPage(user,profile,idKelas,namaKelas){
   }
   if(pageKey==="pengumpulan"){
    const data=await classDocs("pengumpulanTugas",idKelas,user.uid);data.sort((a,b)=>timeValue(b.dibuatPada)-timeValue(a.dibuatPada));
-   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.judulFolder||"Folder Pengumpulan Tugas",x.deskripsiFolder||"",meta([safe(x.namaKelasSumber||namaKelas),safe(x.namaGuru||"Guru kelas"),safe(x.statusPengumpulan||""),safe(dateText(x.dibuatPada))]),urlSafe(x.linkFolder),"Buka Folder Google Drive","fa-brands fa-google-drive")).join("")+'</div>':empty("Belum Ada Folder Pengumpulan","Guru belum membagikan folder pengumpulan tugas untuk kelas ini.","fa-folder-open");return;
+   host.innerHTML=data.length?'<div class="record-list">'+data.map(x=>card(x.judulFolder||"Folder Pengumpulan Tugas",x.deskripsiFolder||"",meta([safe(x.namaKelasSumber||namaKelas),safe(x.namaGuru||"Guru kelas"),safe(x.statusPengumpulan||""),x.statusPenilaian?safe(x.statusPenilaian):"",x.nilai!==null&&x.nilai!==undefined?"Nilai: "+safe(x.nilai):"",safe(dateText(x.dibuatPada))]),urlSafe(x.linkFolder),"Buka Folder Google Drive","fa-brands fa-google-drive")).join("")+'</div>':empty("Belum Ada Folder Pengumpulan","Guru belum membagikan folder pengumpulan tugas untuk kelas ini.","fa-folder-open");return;
   }
   if(pageKey==="pengumuman"){
    const data=await classDocs("pengumuman",idKelas,user.uid);
