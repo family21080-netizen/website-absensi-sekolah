@@ -107,7 +107,7 @@ onAuthStateChanged(auth,async u=>{
  if(!u){location.href="./login.html";return;}user=u;
  try{
   profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:[]).map(x=>String(x).trim().toLowerCase());
-  if(profile.statusAkun!=="aktif")throw new Error("Akun belum aktif.");
+  if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
   $("accountInfo").textContent=profile.namaLengkap||u.email||"Akun aktif";
   if(isTeacher()){$("createPanel").hidden=false;$("requestsPanel").hidden=false;}
   if(isStudent())$("joinPanel").hidden=false;
