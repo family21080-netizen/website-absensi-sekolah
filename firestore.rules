@@ -2661,6 +2661,43 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      // Pengumpulan tugas: siswa hanya dapat mengirim atas nama sendiri.
+      match /pengumpulan/{idPengumpulan} {
+        function pemilikKelasPengumpulan() {
+          return sudahLogin()
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid;
+        }
+        function siswaAnggotaAktif() {
+          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+        }
+        allow get, list: if sudahLogin()
+          && (
+            pemilikKelasPengumpulan()
+            || resource.data.idSiswa == request.auth.uid
+          );
+        allow create: if akunAktif()
+          && punyaPeran(['siswa'])
+          && siswaAnggotaAktif()
+          && request.resource.data.idSiswa == request.auth.uid
+          && request.resource.data.idTugas is string
+          && exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas))
+          && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data.status == 'aktif'
+          && request.resource.data.namaSiswa is string
+          && request.resource.data.link is string
+          && request.resource.data.link.matches('https://.*')
+          && request.resource.data.catatan is string
+          && request.resource.data.status == 'terkirim'
+          && request.resource.data.dikirimPada == request.time;
+        allow update: if pemilikKelasPengumpulan()
+          && request.resource.data.idSiswa == resource.data.idSiswa
+          && request.resource.data.idTugas == resource.data.idTugas
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusPenilaian', 'nilai', 'catatanGuru', 'dinilaiPada', 'dinilaiOleh']);
+        allow delete: if pemilikKelasPengumpulan();
+      }
+
       // Konten tiap ruang pembelajaran disimpan sebagai subkoleksi.
       // Siswa hanya membaca konten aktif jika keanggotaannya sudah disetujui.
       match /{jenisKonten}/{idKonten} {
