@@ -78,14 +78,17 @@ async function loadMine(){
    : query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",user.uid));
  const snap=await getDocs(q);
  if(snap.empty){renderEmpty("myClasses",isTeacher()?"Belum ada kelas yang dibuat.":"Belum mengikuti kelas pembelajaran.");return;}
- const rows=[];
- for(const d of snap.docs){
-  if(isTeacher())rows.push({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"});
-  else{
-   const m=d.data();const c=await getDoc(classRef(m.idKelas));
-   if(c.exists()){const data=c.data();rows.push({id:c.id,...data,membershipStatus:data.statusKelas==="aktif"?m.statusKeanggotaan:"nonaktif"});}
-  }
- }
+ const rows=isTeacher()
+  ?snap.docs.map(d=>({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"}))
+  : (await Promise.all(snap.docs.map(async d=>{
+    const m=d.data();
+    try{
+     const classSnap=await getDoc(classRef(m.idKelas));
+     if(!classSnap.exists())return null;
+     const data=classSnap.data();
+     return {id:classSnap.id,...data,membershipStatus:data.statusKelas==="aktif"?m.statusKeanggotaan:"nonaktif"};
+    }catch(error){console.warn("Kelas pembelajaran tidak dapat dimuat:",m.idKelas,error);return null;}
+   }))).filter(Boolean);
  host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?(x.statusKelas==="aktif"?"Kelas aktif":"Kelas nonaktif"):x.membershipStatus==="nonaktif"?"Kelas nonaktif":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+(isTeacher()?'<div class="actions"><button type="button" class="btn-light" data-toggle-class="'+esc(x.id)+'" data-current-status="'+esc(x.statusKelas||"aktif")+'">'+(x.statusKelas==="aktif"?"Nonaktifkan kelas":"Aktifkan kelas")+'</button></div>':"")+'</div></article>').join("");
 }
 $("myClasses").addEventListener("click",async e=>{
