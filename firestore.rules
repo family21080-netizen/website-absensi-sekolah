@@ -2654,6 +2654,7 @@ service cloud.firestore {
       allow create: if akunAktif()
         && punyaPeran(['siswa'])
         && request.resource.data.siswaUid == request.auth.uid
+        && idKeanggotaan == request.resource.data.idKelas + '_' + request.auth.uid
         && request.resource.data.idKelas is string
         && request.resource.data.pemilikUid is string
         && exists(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas))
