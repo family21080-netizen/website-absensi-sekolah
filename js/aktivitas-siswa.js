@@ -61,14 +61,68 @@ async function cachedStudentData(key,loader){
  }catch(error){console.warn("Cache data siswa tidak dapat disimpan:",error);}
  return data;
 }
-async function classDocs(name,idKelas){
+async function classDocs(name,idKelas,uid=""){
+ const contentTypes=["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"];
  const load=async()=>{
-  const snap=await getDocs(query(collection(db,name),where("idKelas","==",idKelas)));
-  return snap.docs.map(d=>({id:d.id,...d.data()}));
+  const mainSnap=await getDocs(query(collection(db,name),where("idKelas","==",idKelas)));
+  const rows=mainSnap.docs.map(d=>({id:d.id,...d.data(),namaKelasSumber:"Kelas utama"}));
+  if(!uid||!contentTypes.includes(name))return rows;
+  // Gabungkan konten dari semua Kelas Pembelajaran yang sudah disetujui.
+  // Absensi dan nomor kelas utama tetap memakai koleksi lama.
+  const membershipSnap=await getDocs(query(
+   collection(db,"anggotaKelasPembelajaran"),
+   where("siswaUid","==",uid)
+  ));
+  const memberships=membershipSnap.docs.map(d=>d.data())
+   .filter(m=>m.statusKeanggotaan==="aktif"&&typeof m.idKelas==="string"&&m.idKelas);
+  const classSnaps=await Promise.all(memberships.map(m=>
+   getDoc(doc(db,"kelasPembelajaran",m.idKelas)).catch(()=>null)
+  ));
+  const activeClasses=classSnaps.filter(x=>x?.exists())
+   .map(x=>({id:x.id,...x.data()}))
+   .filter(x=>x.statusKelas==="aktif");
+  const nestedRows=await Promise.all(activeClasses.map(async klass=>{
+   if(name==="pengumpulanTugas"){
+    const [taskSnap,submissionSnap]=await Promise.all([
+     getDocs(query(collection(db,"kelasPembelajaran",klass.id,"tugas"),where("status","==","aktif"))),
+     getDocs(query(collection(db,"kelasPembelajaran",klass.id,"pengumpulan"),where("idSiswa","==",uid)))
+    ]);
+    const taskNames=new Map(taskSnap.docs.map(d=>[d.id,d.data().judul||"Tugas"]));
+    return submissionSnap.docs.map(d=>{
+     const x=d.data();
+     return {id:d.id,idKelas:klass.id,namaKelasSumber:klass.namaKelas||"Kelas Pembelajaran",
+      judulFolder:taskNames.get(x.idTugas)||"Pengumpulan Tugas",deskripsiFolder:x.catatan||"",
+      linkFolder:x.link||"",namaGuru:klass.namaPemilik||"Guru",dibuatPada:x.dikirimPada,
+      statusPengumpulan:x.status||"terkirim",sumberKelasPembelajaran:true};
+    });
+   }
+   const snap=await getDocs(query(
+    collection(db,"kelasPembelajaran",klass.id,name),
+    where("status","==","aktif")
+   ));
+   return snap.docs.map(d=>{
+    const x=d.data(),base={id:d.id,idKelas:klass.id,
+     namaKelasSumber:klass.namaKelas||"Kelas Pembelajaran",
+     namaGuru:x.namaPembuat||klass.namaPemilik||"Guru",
+     dibuatPada:x.dibuatPada,sumberKelasPembelajaran:true};
+    if(name==="materi")return {...base,...x,judulMateri:x.judul||"Materi",deskripsi:x.deskripsi||"",
+     fileMateri:x.link||x.fileMateri||"",jenisFile:x.jenisFile||"Materi"};
+    if(name==="tugas")return {...base,...x,judulTugas:x.judul||"Tugas",deskripsiTugas:x.deskripsi||"",
+     fileTugas:x.link||x.fileTugas||"",statusTugas:x.status||"aktif"};
+    if(name==="jadwalPelajaran")return {...base,...x,namaKegiatan:x.judul||"Jadwal",
+     Hari:x.Hari||"",jamMulai:x.jamMulai||"",jamSelesai:x.jamSelesai||"",
+     ruangKelas:x.ruangKelas||klass.namaKelas||""};
+    return {...base,...x,judulPengumuman:x.judul||"Pengumuman",
+     isiPengumuman:x.deskripsi||"",linkDrivePengumuman:x.link||"",
+     statusPengumuman:x.jenis||"Informasi"};
+   });
+  }));
+  nestedRows.forEach(group=>rows.push(...group));
+  return rows;
  };
- // Cache hanya untuk konten kelas non-pribadi. Absensi tidak disimpan di storage browser.
- if(!["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"].includes(name))return load();
- return cachedStudentData("kelas:"+idKelas+":"+name,load);
+ // Cache hanya konten pembelajaran. Kunci mencakup UID agar data antarakun tidak tercampur.
+ if(!contentTypes.includes(name))return load();
+ return cachedStudentData("kelas:"+idKelas+":"+name+":"+uid,load);
 }
 async function absensiMilikSaya(uid,idKelas){
  const fields=["uidSiswa","idSiswa","siswaUid","uid"];const hasil=new Map();
