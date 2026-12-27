@@ -2650,6 +2650,8 @@ service cloud.firestore {
           && request.resource.data.idTugas is string
           && exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas))
           && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data.status == 'aktif'
+          && (!('batasPengumpulan' in get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data)
+            || request.time <= get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data.batasPengumpulan)
           && request.resource.data.namaSiswa is string
           && request.resource.data.namaSiswa.size() <= 120
           && request.resource.data.link is string
