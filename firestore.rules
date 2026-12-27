@@ -2602,7 +2602,9 @@ service cloud.firestore {
 
     match /kelasPembelajaran/{idKelasPembelajaran} {
       allow get: if sudahLogin()
-        && resource.data.statusKelas == 'aktif';
+        && (resource.data.statusKelas == 'aktif'
+          || resource.data.pemilikUid == request.auth.uid
+          || pengelolaMateri());
 
       allow list: if pengelolaMateri()
         || (
