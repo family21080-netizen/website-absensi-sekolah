@@ -2581,6 +2581,14 @@ service cloud.firestore {
 
       allow create: if akunAktif()
         && (punyaPeran(['guru']) || pengelolaMateri())
+        && request.resource.data.keys().hasAll([
+          'namaKelas', 'deskripsi', 'kodeGabung', 'pemilikUid',
+          'namaPemilik', 'statusKelas', 'dibuatPada', 'diperbaruiPada'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'namaKelas', 'deskripsi', 'kodeGabung', 'pemilikUid',
+          'namaPemilik', 'statusKelas', 'dibuatPada', 'diperbaruiPada'
+        ])
         && request.resource.data.pemilikUid == request.auth.uid
         && request.resource.data.kodeGabung == idKelasPembelajaran
         && idKelasPembelajaran.size() == 8
@@ -2726,7 +2734,23 @@ service cloud.firestore {
             || !('waktuHapus' in request.resource.data)
             || request.resource.data.waktuHapus > request.resource.data.waktuPublikasi);
 
-        allow update, delete: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+        allow update: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && pemilikKelas()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['judul', 'deskripsi', 'link', 'diperbaruiPada'])
+          && request.resource.data.judul is string
+          && request.resource.data.judul.size() >= 1
+          && request.resource.data.judul.size() <= 120
+          && request.resource.data.deskripsi is string
+          && request.resource.data.deskripsi.size() <= 2000
+          && (!('link' in request.resource.data)
+            || request.resource.data.link == ''
+            || (request.resource.data.link is string
+              && request.resource.data.link.size() <= 2048
+              && request.resource.data.link.matches('https://.*')))
+          && request.resource.data.diperbaruiPada == request.time;
+
+        allow delete: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
           && pemilikKelas();
       }
     }
