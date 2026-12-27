@@ -7,7 +7,7 @@ const LABELS = {
   diprosesPada:"Diproses Pada", diprosesOleh:"Diproses Oleh", aktivitas:"Aktivitas",
   jenisAktivitas:"Jenis Aktivitas", targetNama:"Target", keterangan:"Keterangan",
   statusBaru:"Status Baru", judulMateri:"Judul Materi", judulTugas:"Judul Tugas",
-  judulPengumuman:"Judul Pengumuman", namaMataPelajaran:"Mata Pelajaran",
+  judulPengumuman:"Judul Pengumuman", namaMataPelajaran:"Nama Kegiatan",
   tanggal:"Tanggal", waktu:"Waktu", kelas:"Kelas", role:"Peran"
 };
 
