@@ -2638,6 +2638,40 @@ service cloud.firestore {
         && request.resource.data.diperbaruiPada == request.time;
 
       allow delete: if false;
+
+      // Konten tiap ruang pembelajaran disimpan sebagai subkoleksi.
+      // Siswa hanya membaca konten aktif jika keanggotaannya sudah disetujui.
+      match /{jenisKonten}/{idKonten} {
+        function anggotaAktif() {
+          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+        }
+        function pemilikKelas() {
+          return sudahLogin()
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid;
+        }
+
+        allow get, list: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && (
+            pemilikKelas()
+            || (anggotaAktif() && resource.data.status == 'aktif')
+          );
+
+        allow create: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && pemilikKelas()
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.status == 'aktif'
+          && request.resource.data.judul is string
+          && request.resource.data.judul.size() >= 1
+          && request.resource.data.judul.size() <= 120
+          && request.resource.data.deskripsi is string
+          && request.resource.data.deskripsi.size() <= 2000
+          && request.resource.data.dibuatPada == request.time;
+
+        allow update, delete: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && pemilikKelas();
+      }
     }
 
     match /anggotaKelasPembelajaran/{idKeanggotaan} {
