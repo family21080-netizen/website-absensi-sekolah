@@ -684,64 +684,10 @@ service cloud.firestore {
     // ==========================================
 
     match /sekolah/utama/mataPelajaran/{idMataPelajaran} {
-      allow get, list: if pengelolaMateri()
-        || (
-          punyaPeran(['guru'])
-          && resource.data.guruUid == request.auth.uid
-        )
-        || (
-          punyaPeran(['siswa'])
-          && akunAktif()
-          && resource.data.statusMataPelajaran == 'aktif'
-          && resource.data.get('tampilUntukSiswa', true) == true
-        );
-
-      allow create: if (
-          (punyaPeran(['guru']) || pengelolaMateri())
-          && request.resource.data.guruUid == request.auth.uid
-          && request.resource.data.dibuatOleh == request.auth.uid
-        )
-        && request.resource.data.keys().hasOnly([
-          'namaMataPelajaran', 'deskripsi', 'guruUid', 'dibuatOleh',
-          'statusMataPelajaran', 'tampilUntukSiswa', 'dibuatPada', 'diperbaruiPada'
-        ])
-        && request.resource.data.namaMataPelajaran is string
-        && request.resource.data.namaMataPelajaran.size() >= 2
-        && request.resource.data.namaMataPelajaran.size() <= 80
-        && request.resource.data.deskripsi is string
-        && request.resource.data.deskripsi.size() <= 500
-        && request.resource.data.statusMataPelajaran == 'aktif'
-        && request.resource.data.get('tampilUntukSiswa', true) == true
-        && request.resource.data.dibuatPada == request.time
-        && request.resource.data.diperbaruiPada == request.time;
-
-      allow update: if (
-          pengelolaMateri()
-          || (
-            punyaPeran(['guru'])
-            && resource.data.guruUid == request.auth.uid
-          )
-        )
-        && request.resource.data.guruUid == resource.data.guruUid
-        && request.resource.data.dibuatOleh == resource.data.dibuatOleh
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly([
-            'namaMataPelajaran', 'deskripsi',
-            'statusMataPelajaran', 'tampilUntukSiswa', 'diperbaruiPada'
-          ])
-        && request.resource.data.namaMataPelajaran is string
-        && request.resource.data.namaMataPelajaran.size() >= 2
-        && request.resource.data.namaMataPelajaran.size() <= 80
-        && request.resource.data.deskripsi is string
-        && request.resource.data.deskripsi.size() <= 500
-        && request.resource.data.statusMataPelajaran in ['aktif', 'nonaktif']
-        && request.resource.data.get('tampilUntukSiswa', true) is bool;
-
-      allow delete: if pengelolaMateri()
-        || (
-          punyaPeran(['guru'])
-          && resource.data.guruUid == request.auth.uid
-        );
+      // Koleksi lama dipertahankan sebagai arsip baca untuk Pengelola.
+      // Fitur aktif sudah digantikan Kelas Pembelajaran; tidak ada penulisan baru.
+      allow get, list: if pengelolaMateri();
+      allow create, update, delete: if false;
     }
 
     // ==========================================
@@ -803,6 +749,43 @@ service cloud.firestore {
           && request.resource.data.namaMataPelajaranList is list
           && request.resource.data.namaMataPelajaranList.size()
             == request.resource.data.mataPelajaranIds.size()
+        )
+
+        // Jalur baru tanpa Mata Pelajaran untuk kelas utama sekolah.
+        || (
+          (pengelolaUtama() || punyaPeran(['admin']))
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == null
+          && request.resource.data.namaKelas is string
+          && request.resource.data.namaKelas.size() >= 1
+          && request.resource.data.namaKelas.size() <= 60
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+          && !request.resource.data.keys().hasAny([
+            'mataPelajaranIds', 'namaMataPelajaranList',
+            'idMataPelajaran', 'namaMataPelajaran'
+          ])
+        )
+
+        || (
+          punyaPeran(['guru'])
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.guruPengampu == request.auth.uid
+          && request.resource.data.namaKelas is string
+          && request.resource.data.namaKelas.size() >= 1
+          && request.resource.data.namaKelas.size() <= 60
+          && request.resource.data.statusKelas == 'aktif'
+          && request.resource.data.kapasitasSiswa is int
+          && request.resource.data.kapasitasSiswa >= 1
+          && request.resource.data.kapasitasSiswa <= 50
+          && request.resource.data.jumlahTerisi == 0
+          && !request.resource.data.keys().hasAny([
+            'mataPelajaranIds', 'namaMataPelajaranList',
+            'idMataPelajaran', 'namaMataPelajaran'
+          ])
         );
 
       allow delete: if pengelolaMateri()
@@ -1588,10 +1571,7 @@ service cloud.firestore {
       allow create: if pengelolaMateri()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-          && mataPelajaranTerhubungUntukPenulis(
-            request.resource.data.idKelas,
-            request.resource.data.idMataPelajaran
-          )
+
           && request.resource.data.diunggahOleh == request.auth.uid
         );
 
@@ -1628,10 +1608,7 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruDitugaskanUntukKelas(request.resource.data.idKelas)
-          && mataPelajaranTerhubungUntukPenulis(
-            request.resource.data.idKelas,
-            request.resource.data.idMataPelajaran
-          )
+
         );
 
       // Guru hanya dapat mengubah tugas di kelas yang sama.
@@ -1659,10 +1636,7 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruDitugaskanUntukKelas(request.resource.data.idKelas)
-          && mataPelajaranTerhubungUntukPenulis(
-            request.resource.data.idKelas,
-            request.resource.data.idMataPelajaran
-          )
+
         );
 
       allow update: if pengelolaUtama()
@@ -1970,10 +1944,7 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-          && mataPelajaranTerhubungUntukPenulis(
-            request.resource.data.idKelas,
-            request.resource.data.idMataPelajaran
-          )
+
         );
 
       allow update: if pengelolaUtama()
@@ -1999,10 +1970,7 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-          && mataPelajaranTerhubungUntukPenulis(
-            request.resource.data.idKelas,
-            request.resource.data.idMataPelajaran
-          )
+
         );
 
       allow update: if pengelolaUtama()
@@ -2593,6 +2561,191 @@ service cloud.firestore {
 
     // Semua akses yang tidak diizinkan di atas
     // otomatis ditolak oleh Firestore.
+
+
+    // ==========================================
+    // 24. KELAS PEMBELAJARAN (MULTI-KEANGGOTAAN)
+    // Terpisah dari kelas utama sekolah dan absensi.
+    // ==========================================
+
+    match /kelasPembelajaran/{idKelasPembelajaran} {
+      allow get: if sudahLogin();
+
+      allow list: if pengelolaMateri()
+        || (
+          sudahLogin()
+          && resource.data.pemilikUid == request.auth.uid
+        );
+
+      allow create: if akunAktif()
+        && (punyaPeran(['guru']) || pengelolaMateri())
+        && request.resource.data.pemilikUid == request.auth.uid
+        && request.resource.data.kodeGabung == idKelasPembelajaran
+        && idKelasPembelajaran.size() == 8
+        && request.resource.data.namaKelas is string
+        && request.resource.data.namaKelas.size() >= 2
+        && request.resource.data.namaKelas.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusKelas == 'aktif'
+        && request.resource.data.dibuatPada == request.time
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow update: if sudahLogin()
+        && (resource.data.pemilikUid == request.auth.uid || pengelolaMateri())
+        && request.resource.data.pemilikUid == resource.data.pemilikUid
+        && request.resource.data.kodeGabung == resource.data.kodeGabung
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['namaKelas', 'deskripsi', 'statusKelas', 'diperbaruiPada'])
+        && request.resource.data.namaKelas is string
+        && request.resource.data.namaKelas.size() >= 2
+        && request.resource.data.namaKelas.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusKelas in ['aktif', 'nonaktif']
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow delete: if false;
+
+      // Pengumpulan tugas: siswa hanya dapat mengirim atas nama sendiri.
+      match /pengumpulan/{idPengumpulan} {
+        function pemilikKelasPengumpulan() {
+          return sudahLogin()
+            && (
+              get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid
+              || pengelolaMateri()
+            );
+        }
+        function siswaAnggotaAktif() {
+          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+        }
+        allow get, list: if sudahLogin()
+          && (
+            pemilikKelasPengumpulan()
+            || resource.data.idSiswa == request.auth.uid
+          );
+        allow create: if akunAktif()
+          && punyaPeran(['siswa'])
+          && siswaAnggotaAktif()
+          && request.resource.data.idSiswa == request.auth.uid
+          && request.resource.data.idTugas is string
+          && exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas))
+          && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data.status == 'aktif'
+          && request.resource.data.namaSiswa is string
+          && request.resource.data.link is string
+          && request.resource.data.link.matches('https://.*')
+          && request.resource.data.catatan is string
+          && request.resource.data.status == 'terkirim'
+          && request.resource.data.dikirimPada == request.time;
+        allow update: if pemilikKelasPengumpulan()
+          && request.resource.data.idSiswa == resource.data.idSiswa
+          && request.resource.data.idTugas == resource.data.idTugas
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['statusPenilaian', 'nilai', 'catatanGuru', 'dinilaiPada', 'dinilaiOleh']);
+        allow delete: if pemilikKelasPengumpulan();
+      }
+
+      // Konten tiap ruang pembelajaran disimpan sebagai subkoleksi.
+      // Siswa hanya membaca konten aktif jika keanggotaannya sudah disetujui.
+      match /{jenisKonten}/{idKonten} {
+        function anggotaAktif() {
+          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+        }
+        function pemilikKelas() {
+          return sudahLogin()
+            && (
+              get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid
+              || pengelolaMateri()
+            );
+        }
+
+        allow get, list: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && (
+            pemilikKelas()
+            || (anggotaAktif() && resource.data.status == 'aktif')
+          );
+
+        allow create: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && pemilikKelas()
+          && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.status == 'aktif'
+          && request.resource.data.judul is string
+          && request.resource.data.judul.size() >= 1
+          && request.resource.data.judul.size() <= 120
+          && request.resource.data.deskripsi is string
+          && request.resource.data.deskripsi.size() <= 2000
+          && request.resource.data.dibuatPada == request.time;
+
+        allow update, delete: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
+          && pemilikKelas();
+      }
+    }
+
+    match /anggotaKelasPembelajaran/{idKeanggotaan} {
+      // Siswa perlu dapat memeriksa ID keanggotaan deterministiknya sebelum
+      // membuat permintaan pertama. Dokumen yang belum ada tidak membuka data.
+      allow get: if sudahLogin()
+        && (
+          resource == null
+          || resource.data.siswaUid == request.auth.uid
+          || resource.data.pemilikUid == request.auth.uid
+          || pengelolaMateri()
+        );
+
+      allow list: if sudahLogin()
+        && (
+          resource.data.siswaUid == request.auth.uid
+          || resource.data.pemilikUid == request.auth.uid
+          || pengelolaMateri()
+        );
+
+      allow create: if akunAktif()
+        && punyaPeran(['siswa'])
+        && request.resource.data.siswaUid == request.auth.uid
+        && request.resource.data.idKelas is string
+        && idKeanggotaan == request.resource.data.idKelas + '_' + request.auth.uid
+        && request.resource.data.pemilikUid is string
+        && exists(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas))
+        && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.statusKelas == 'aktif'
+        && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.pemilikUid == request.resource.data.pemilikUid
+        && request.resource.data.statusKeanggotaan == 'menunggu'
+        && request.resource.data.diajukanPada == request.time;
+
+      allow update: if sudahLogin()
+        && (
+          (
+            (resource.data.pemilikUid == request.auth.uid || pengelolaMateri())
+            && resource.data.statusKeanggotaan == 'menunggu'
+            && request.resource.data.siswaUid == resource.data.siswaUid
+            && request.resource.data.idKelas == resource.data.idKelas
+            && request.resource.data.pemilikUid == resource.data.pemilikUid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statusKeanggotaan', 'diprosesPada', 'diprosesOleh'])
+            && request.resource.data.statusKeanggotaan in ['aktif', 'ditolak']
+            && request.resource.data.diprosesOleh == request.auth.uid
+            && request.resource.data.diprosesPada == request.time
+          )
+          || (
+            akunAktif()
+            && punyaPeran(['siswa'])
+            && resource.data.siswaUid == request.auth.uid
+            && resource.data.statusKeanggotaan == 'ditolak'
+            && request.resource.data.siswaUid == resource.data.siswaUid
+            && request.resource.data.idKelas == resource.data.idKelas
+            && request.resource.data.pemilikUid == resource.data.pemilikUid
+            && request.resource.data.statusKeanggotaan == 'menunggu'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statusKeanggotaan', 'diajukanPada', 'namaSiswa', 'emailSiswa', 'namaKelas'])
+            && request.resource.data.diajukanPada == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
 
   }
 }

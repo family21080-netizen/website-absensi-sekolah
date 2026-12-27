@@ -20,7 +20,7 @@ const titles = {
   pengumpulan: ["Folder Pengumpulan", "Folder pengumpulan tugas yang tersimpan untuk kelas."],
   anggota: ["Anggota Kelas", "Daftar siswa aktif pada kelas yang diampu."]
 };
-const state = { user:null, profile:null, roles:[], classes:[], classId:"", subjects:[], subjectId:"" };
+const state = { user:null, profile:null, roles:[], classes:[], classId:"" };
 const manager = () => state.roles.some(r => ["developer_admin","super_admin","admin"].includes(r));
 const pengelolaUtama = () => state.roles.some(r => ["developer_admin","super_admin"].includes(r));
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -101,31 +101,6 @@ async function getClassRows(name){
   return cachedGuruClassData("rows:"+name,load);
 }
 function activeClass(){return state.classes.find(c=>c.id===state.classId);}
-const pageUsesSubject=["materi","tugas","pengumpulan","jadwal","pengumuman"].includes(page);
-async function loadSubjectsForCurrentClass(){
- if(!pageUsesSubject)return;
- const c=activeClass();
- const ids=Array.isArray(c?.mataPelajaranIds)?c.mataPelajaranIds:(c?.idMataPelajaran?[c.idMataPelajaran]:[]);
- const snapshots=ids.length?await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
- state.subjects=snapshots.filter(s=>s?.exists()).map(s=>({id:s.id,...s.data()}))
-  .filter(s=>s.statusMataPelajaran==="aktif"&&(manager()||s.guruUid===state.user.uid||s.dibuatOleh===state.user.uid));
- let select=$("subjectSelect");
- if(!select){
-  const picker=$("classPicker");
-  if(!picker)return;
-  const label=document.createElement("label");label.htmlFor="subjectSelect";label.textContent="Mata pelajaran";
-  select=document.createElement("select");select.id="subjectSelect";
-  picker.append(label,select);
- }
- const preferred=state.subjectId;
- select.innerHTML=state.subjects.length?state.subjects.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.namaMataPelajaran||"Mata Pelajaran")+'</option>').join(""):'<option value="">Belum ada mata pelajaran aktif</option>';
- state.subjectId=state.subjects.some(s=>s.id===preferred)?preferred:(state.subjects[0]?.id||"");
- select.value=state.subjectId;select.disabled=!state.subjects.length;
- if(!select.dataset.bound){
-  select.addEventListener("change",async()=>{state.subjectId=select.value;await render();});
-  select.dataset.bound="true";
- }
-}
 async function logGuruActivity(jenisAktivitas, aktivitas, targetNama="", keterangan="", statusBaru="", targetUid=""){
  const c=activeClass();
  // Batalkan cache segera setelah operasi utama berhasil, tidak bergantung pada hasil penulisan riwayat.
@@ -381,24 +356,23 @@ function localInputDate(date=new Date()){
 }
 async function renderStandaloneFeature(){
  const c=activeClass();
- if(pageUsesSubject&&!state.subjectId){renderEmpty("Pilih mata pelajaran aktif pada pemilih kelas sebelum membuat atau mengelola konten.");return;}
  if(!c){renderEmpty("Belum ada kelas yang ditugaskan kepada akun ini.");return;}
  const configs={
   materi:{title:"Materi Pembelajaran",desc:"Tambah dan kelola materi kelas. File tetap diunggah melalui Google Drive.",collection:"materi",
    form:'<div class="field"><label>Judul materi</label><input id="fTitle" required maxlength="160"></div><div class="field"><label>Deskripsi</label><textarea id="fDesc"></textarea></div><div class="field"><label>Google Drive</label><a class="btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Buka Google Drive</a><label>Link file Google Drive / Docs</label><input id="fLink" type="url" required placeholder="https://drive.google.com/..."></div><div class="field"><label>Jenis file</label><select id="fType"><option>Dokumen</option><option>PDF</option><option>Video</option><option>Presentasi</option><option>Lainnya</option></select></div>',
-   save:async v=>addDoc(collection(db,"materi"),{idKelas:state.classId,idMataPelajaran:state.subjectId,judulMateri:v.title,deskripsi:v.desc,statusMateri:"aktif",namaFile:v.title,jenisFile:v.type,mimeType:"",ukuranFile:0,fileMateri:v.link,driveFileId:"",driveFolderId:"",thumbnailMateri:"",diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
+   save:async v=>addDoc(collection(db,"materi"),{idKelas:state.classId,judulMateri:v.title,deskripsi:v.desc,statusMateri:"aktif",namaFile:v.title,jenisFile:v.type,mimeType:"",ukuranFile:0,fileMateri:v.link,driveFileId:"",driveFolderId:"",thumbnailMateri:"",diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
   tugas:{title:"Pengelolaan Tugas",desc:"Buat tugas, atur tenggat, dan bagikan file atau folder pengumpulan.",collection:"tugas",
    form:'<div class="field"><label>Judul tugas</label><input id="fTitle" required maxlength="160"></div><div class="field"><label>Instruksi tugas</label><textarea id="fDesc" required></textarea></div><div class="field"><label>Batas pengumpulan</label><input id="fDeadline" type="datetime-local" required></div><div class="field"><label>Google Drive</label><a class="btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Buka Google Drive</a><label>Link file tugas (opsional)</label><input id="fLink" type="url" placeholder="https://drive.google.com/..."></div><div class="field"><label>Nama folder pengumpulan (opsional)</label><input id="fFolderTitle" maxlength="160"></div><div class="field"><label>Deskripsi folder (opsional)</label><textarea id="fFolderDesc"></textarea></div><div class="field"><label>Link folder Google Drive (opsional)</label><input id="fFolderLink" type="url" placeholder="https://drive.google.com/..."></div>',
-   save:async v=>addDoc(collection(db,"tugas"),{idKelas:state.classId,idMataPelajaran:state.subjectId,judulTugas:v.title,deskripsiTugas:v.desc,batasPengumpulan:new Date(v.deadline),fileTugas:v.link,judulPengumpulan:v.folderTitle||v.title,deskripsiPengumpulan:v.folderDesc,linkFolderPengumpulan:v.folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
+   save:async v=>addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas:v.title,deskripsiTugas:v.desc,batasPengumpulan:new Date(v.deadline),fileTugas:v.link,judulPengumpulan:v.folderTitle||v.title,deskripsiPengumpulan:v.folderDesc,linkFolderPengumpulan:v.folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
   pengumpulan:{title:"Folder Pengumpulan Tugas",desc:"Simpan tautan folder Google Drive agar dapat dibuka siswa kelas.",collection:"pengumpulanTugas",
    form:'<div class="field"><label>Nama folder</label><input id="fTitle" required maxlength="160"></div><div class="field"><label>Keterangan</label><textarea id="fDesc"></textarea></div><div class="field"><label>Google Drive</label><a class="btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Buka Google Drive</a><label>Link folder Google Drive</label><input id="fLink" type="url" required placeholder="https://drive.google.com/..."></div>',
-   save:async v=>addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,idMataPelajaran:state.subjectId,namaKelas:c.namaKelas||"",judulFolder:v.title,deskripsiFolder:v.desc,linkFolder:v.link,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
+   save:async v=>addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,namaKelas:c.namaKelas||"",judulFolder:v.title,deskripsiFolder:v.desc,linkFolder:v.link,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()})},
   jadwal:{title:"Jadwal Pelajaran",desc:"Tambah jadwal pelajaran untuk kelas yang diampu.",collection:"jadwalPelajaran",
-   form:'<div class="field"><label>Hari</label><select id="fDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label>Mata pelajaran</label><input id="fTitle" required></div><div class="field"><label>Jam mulai</label><input id="fStart" type="time" required></div><div class="field"><label>Jam selesai</label><input id="fEnd" type="time" required></div><div class="field"><label>Ruang kelas</label><input id="fRoom" value="'+esc(c.namaKelas||"")+'"></div>',
-   save:async v=>addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,idMataPelajaran:state.subjectId,Hari:v.day,namaMataPelajaran:v.title,jamMulai:v.start,jamSelesai:v.end,ruangKelas:v.room||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()})},
+   form:'<div class="field"><label>Hari</label><select id="fDay" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div><div class="field"><label>Nama kegiatan / jadwal</label><input id="fTitle" required></div><div class="field"><label>Jam mulai</label><input id="fStart" type="time" required></div><div class="field"><label>Jam selesai</label><input id="fEnd" type="time" required></div><div class="field"><label>Ruang kelas</label><input id="fRoom" value="'+esc(c.namaKelas||"")+'"></div>',
+   save:async v=>addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,Hari:v.day,namaKegiatan:v.title,jamMulai:v.start,jamSelesai:v.end,ruangKelas:v.room||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()})},
   pengumuman:{title:"Pengumuman Kelas",desc:"Buat pengumuman dengan jadwal tayang, waktu kedaluwarsa, dan lampiran Drive opsional.",collection:"pengumuman",
    form:'<div class="field"><label>Judul pengumuman</label><input id="fTitle" required maxlength="160"></div><div class="field"><label>Isi pengumuman</label><textarea id="fDesc" required></textarea></div><div class="field"><label>Jenis</label><select id="fType"><option>Informasi</option><option>Penting</option><option>Pengingat</option></select></div><div class="field"><label>Mulai ditampilkan</label><input id="fStart" type="datetime-local" value="'+localInputDate()+'" required></div><div class="field"><label>Sembunyikan setelah (opsional)</label><input id="fEnd" type="datetime-local"></div><div class="field"><label>Google Drive</label><a class="btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Buka Google Drive</a><label>Link file Drive (opsional)</label><input id="fLink" type="url" placeholder="https://drive.google.com/..."></div>',
-   save:async v=>{const start=new Date(v.start),end=v.end?new Date(v.end):null;if(end&&end<=start)throw new Error("Waktu kedaluwarsa harus setelah waktu tayang.");return addDoc(collection(db,"pengumuman"),{idKelas:state.classId,idMataPelajaran:state.subjectId,Judul_pengumuman:v.title,judulPengumuman:v.title,isiPengumuman:v.desc,linkDrivePengumuman:v.link,statusPengumuman:v.type,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(start),waktuHapus:end?Timestamp.fromDate(end):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()})}}
+   save:async v=>{const start=new Date(v.start),end=v.end?new Date(v.end):null;if(end&&end<=start)throw new Error("Waktu kedaluwarsa harus setelah waktu tayang.");return addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:v.title,judulPengumuman:v.title,isiPengumuman:v.desc,linkDrivePengumuman:v.link,statusPengumuman:v.type,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(start),waktuHapus:end?Timestamp.fromDate(end):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()})}}
  };
     if(page==="anggota"){
   $("content").innerHTML='<div class="section-intro"><h3>Anggota Kelas</h3><p>Daftar anggota aktif kelas '+esc(c.namaKelas||c.id)+'. Pilih nama untuk melihat profil dan kontak yang dibagikan.</p></div><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" type="search" placeholder="Cari nama atau nomor absen..." aria-label="Cari anggota kelas"></div><span id="memberCount" class="hint"></span></div><div id="memberResults" class="record-list">Memuat anggota...</div>';
@@ -493,34 +467,20 @@ async function render(){
 }
 async function renderProfile(){
   const p=state.profile||{},u=state.user;
-  let mataPelajaran=[];
+  let learningClassCount=0;
   try{
-    const snap=await getDocs(query(
-      collection(db,"sekolah","utama","mataPelajaran"),
-      where("guruUid","==",u.uid)
-    ));
-    mataPelajaran=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
-  }catch(error){
-    console.error("Gagal memuat mataPelajaran pada profil Guru:",error);
-  }
-  const ownedClasses=state.classes.filter(c=>c.guruPengampu===u.uid||c.dibuatOleh===u.uid);
+    const snap=await getDocs(query(collection(db,"kelasPembelajaran"),where("pemilikUid","==",u.uid)));
+    learningClassCount=snap.size;
+  }catch(error){console.warn("Jumlah kelas pembelajaran tidak dapat dimuat:",error);}
   const fields=[
     ["Email",u.email||"—"],["UID akun",u.uid||"—"],
     ["Peran",(Array.isArray(p.peran)?p.peran:[]).join(", ")||"—"],
     ["Status akun",p.statusAkun||p["Status akun "]||"—"],
-    ["Jumlah mata pelajaran",String(mataPelajaran.length)],
-    ["Jumlah ruang kelas",String(ownedClasses.length)]
+    ["Jumlah kelas pembelajaran",String(learningClassCount)],
+    ["Jumlah ruang kelas utama",String(state.classes.filter(c=>c.guruPengampu===u.uid||c.dibuatOleh===u.uid).length)]
   ];
-  const mataPelajaranHtml=mataPelajaran.length?mataPelajaran.map(j=>{
-    const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(j.id))||c.idMataPelajaran===j.id).sort((a,b)=>(a.dibuatPada?.toMillis?.()||0)-(b.dibuatPada?.toMillis?.()||0));
-    const dibuat=j.dibuatPada?.toDate?j.dibuatPada.toDate().toLocaleDateString("id-ID"):"Waktu belum tersedia";
-    const visible=j.tampilUntukSiswa!==false;
-    return '<article class="item subject-profile-item" data-subject-id="'+esc(j.id)+'" style="position:relative;margin-bottom:10px"><div class="item-content"><strong>'+esc(j.namaMataPelajaran||"Tanpa nama")+'</strong><p>'+esc(j.deskripsi||"Tidak ada deskripsi")+'</p><small>Dibuat: '+esc(dibuat)+'</small><div style="margin-top:7px"><span data-subject-visibility style="font-size:10px;color:'+(visible?'#16865b':'#687386')+'">'+(visible?'Ditampilkan ke siswa':'Disembunyikan dari siswa')+'</span></div><div style="margin-top:9px;font-size:11px;color:var(--muted)"><strong>Digunakan pada kelas:</strong>'+(linked.length?'<div style="display:grid;gap:4px;margin-top:5px">'+linked.map((c,i)=>'<div>'+(i+1)+'. '+esc(c.namaKelas||c.id)+'</div>').join("")+'</div>':'<div>Belum digunakan di kelas</div>')+'</div></div><div class="subject-menu"><button type="button" class="subject-menu-toggle" data-subject-menu-toggle aria-label="Tindakan mata pelajaran" title="Tindakan mata pelajaran"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></article>';
-  }).join(""):'<div class="empty">Belum ada mata pelajaran. Tambahkan melalui formulir di bawah.</div>';
-  const legacy=ownedClasses.filter(c=>!(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.length)&&!c.idMataPelajaran);
   $("content").innerHTML=
-    '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
+    '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, alamat, dan informasi profesional. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
     '<form id="teacherProfileForm" class="profile-edit-form">'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nomor telepon<input id="teacherEditPhone" type="tel" maxlength="25" autocomplete="tel" value="'+esc(p.nomorTelepon||"")+'" placeholder="Opsional" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
@@ -537,79 +497,7 @@ async function renderProfile(){
     '<label><input type="checkbox" id="teacherShareExpertise" '+(p.tampilkanKeahlian===true?'checked':'')+'> Tampilkan bidang keahlian</label>'+
     '<label><input type="checkbox" id="teacherShareBio" '+(p.tampilkanDeskripsi===true?'checked':'')+'> Tampilkan deskripsi singkat</label></div>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
-    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
-    '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Mata Pelajaran</strong><p>Kelola mata pelajaran milik akun Guru. Keterangan ditampilkan di atas formulir dan setiap kolom menggunakan lebar penuh. Mata Pelajaran yang masih digunakan ruang kelas tidak dapat dihapus.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-layer-group"></i> Buka Kelola Mata Pelajaran</a></div><div id="teacherMataPelajaranList" style="width:100%;min-width:0;margin-top:12px">'+mataPelajaranHtml+'</div>'+ 
-    '<section class="subject-form-accordion" style="margin-top:18px"><button type="button" class="subject-form-accordion-toggle" id="teacherSubjectFormToggle" aria-expanded="false" aria-controls="teacherSubjectFormPanel"><span class="subject-form-accordion-copy"><strong id="teacherMataPelajaranFormTitle">Tambah Mata Pelajaran</strong><small id="teacherSubjectFormHint">Buka formulir untuk menambahkan mata pelajaran baru.</small></span><span class="subject-form-accordion-icon"><i class="fa-solid fa-chevron-down"></i></span></button><div id="teacherSubjectFormPanel" class="subject-form-accordion-panel" hidden><form id="teacherMataPelajaranForm" class="profile-edit-form"><label>Nama mata pelajaran<input id="teacherMataPelajaranName" required minlength="2" maxlength="80" placeholder="Contoh: Matematika"></label><label>Deskripsi (opsional)<textarea id="teacherMataPelajaranDescription" rows="3" maxlength="500" placeholder="Keterangan singkat mata pelajaran"></textarea></label><div class="mataPelajaran-edit-actions" style="display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><button class="btn" id="teacherMataPelajaranSave" type="submit" style="display:inline-flex"><i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran</button><button class="btn" id="teacherMataPelajaranCancel" type="button" style="display:none;background:#eaf0f8;color:#294363">Batal</button><span id="teacherMataPelajaranStatus" class="hint" role="status"></span></div></form></div></section>'+
-    (legacy.length?'<p class="hint">Kelas belum memiliki mata pelajaran: '+esc(legacy.map(c=>c.namaKelas||c.id).join(", "))+'. Hubungkan melalui Manajemen Kelas.</p>':'')+'</section>';
-  const subjectSection=$("teacherMataPelajaranList")?.closest(".profile-edit-card");
-  const profileGrid=$("content").querySelector(".profile-grid");
-  if(subjectSection&&profileGrid)profileGrid.before(subjectSection);
-  const subjectList=$("teacherMataPelajaranList");
-  // Panel tindakan dibuat mengikuti pola modal pada halaman Kelola Mata Pelajaran.
-  subjectList.insertAdjacentHTML("beforeend",'<div class="profile-subject-action-overlay" id="profileSubjectActionOverlay" role="dialog" aria-modal="true" aria-labelledby="profileSubjectActionTitle"><section class="profile-subject-action-panel"><header><strong id="profileSubjectActionTitle">Tindakan Mata Pelajaran</strong><button type="button" id="closeProfileSubjectAction" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><p id="profileSubjectActionDetail"></p><div class="profile-subject-action-buttons"><button type="button" id="profileEditSubjectAction"><i class="fa-solid fa-pen"></i> Edit mata pelajaran</button><button type="button" id="profileHideSubjectAction"><i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa</button><button type="button" class="danger" id="profileDeleteSubjectAction"><i class="fa-solid fa-trash"></i> Hapus mata pelajaran</button></div></section></div>');
-  let activeProfileSubjectId="";
-  const profileSubjectOverlay=$("profileSubjectActionOverlay");
-  document.body.appendChild(profileSubjectOverlay);
-  const lockProfileSubjectBackground=()=>{
-    document.documentElement.classList.add("profile-subject-modal-open");
-    document.body.classList.add("profile-subject-modal-open");
-  };
-  const closeProfileSubjectAction=()=>{
-    profileSubjectOverlay.classList.remove("open");
-    activeProfileSubjectId="";
-    document.documentElement.classList.remove("profile-subject-modal-open");
-    document.body.classList.remove("profile-subject-modal-open");
-  };
-  profileSubjectOverlay.addEventListener("pointerup",event=>{
-    const target=event.target instanceof Element?event.target:null;
-    if(target && target.closest("#closeProfileSubjectAction")){event.preventDefault();event.stopPropagation();closeProfileSubjectAction();}
-  },true);
-  profileSubjectOverlay.addEventListener("click",event=>{
-    const target=event.target instanceof Element?event.target:null;
-    if(target && target.closest("#closeProfileSubjectAction")){event.preventDefault();event.stopPropagation();closeProfileSubjectAction();return;}
-    if(event.target===profileSubjectOverlay)closeProfileSubjectAction();
-  },true);
-  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&profileSubjectOverlay.classList.contains("open"))closeProfileSubjectAction();});
-    const closeSubjectMenus=(except=null)=>{
-    document.querySelectorAll("#teacherMataPelajaranList .subject-menu-panel:not([hidden])").forEach(panel=>{
-      const menu=panel.closest(".subject-menu");
-      if(menu===except)return;
-      panel.hidden=true;
-      menu.querySelector("[data-subject-menu-toggle]")?.setAttribute("aria-expanded","false");
-    });
-  };
-  subjectList.addEventListener("click",event=>{
-    const toggle=event.target.closest("[data-subject-menu-toggle]");
-    if(!toggle)return;
-    event.preventDefault();
-    event.stopPropagation();
-    const card=toggle.closest("[data-subject-id]");
-    const item=mataPelajaran.find(x=>x.id===card?.dataset.subjectId);
-    if(!item)return;
-    activeProfileSubjectId=item.id;
-    $("profileSubjectActionDetail").textContent=(item.namaMataPelajaran||"Mata Pelajaran")+" · "+ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(item.id))||c.idMataPelajaran===item.id).length+" kelas";
-    $("profileEditSubjectAction").setAttribute("data-edit-mata-pelajaran",item.id);
-    $("profileHideSubjectAction").setAttribute("data-hide-mata-pelajaran",item.id);
-    $("profileHideSubjectAction").innerHTML=item.tampilUntukSiswa===false?'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa':'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa';
-    $("profileDeleteSubjectAction").setAttribute("data-delete-mata-pelajaran",item.id);
-    profileSubjectOverlay.classList.add("open");
-    lockProfileSubjectBackground();
-    $("closeProfileSubjectAction").focus();
-  });
-  if(document.documentElement.dataset.teacherSubjectMenuEvents!=="ready"){
-    document.documentElement.dataset.teacherSubjectMenuEvents="ready";
-    document.addEventListener("click",event=>{
-      if(!event.target.closest("#teacherMataPelajaranList .subject-menu"))closeSubjectMenus();
-    });
-    document.addEventListener("keydown",event=>{
-      if(event.key!=="Escape")return;
-      const opened=document.querySelector("#teacherMataPelajaranList .subject-menu-panel:not([hidden])");
-      if(!opened)return;
-      const toggle=opened.closest(".subject-menu")?.querySelector("[data-subject-menu-toggle]");
-      closeSubjectMenus();
-      toggle?.focus();
-    });
-  }
+    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>';
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
   form.dataset.originalPhone=$("teacherEditPhone").value.trim();
@@ -628,201 +516,6 @@ async function renderProfile(){
   form.addEventListener("change",updateTeacherProfileSaveVisibility);
   updateTeacherProfileSaveVisibility();
   form.addEventListener("submit",saveTeacherProfile);
-
-  let editingMataPelajaranId = "";
-  const mataPelajaranForm = $("teacherMataPelajaranForm");
-  const subjectFormToggle=$("teacherSubjectFormToggle");
-  const subjectFormPanel=$("teacherSubjectFormPanel");
-  const setSubjectFormOpen=(open)=>{
-    subjectFormPanel.hidden=!open;
-    subjectFormToggle.setAttribute("aria-expanded",String(open));
-    subjectFormToggle.classList.toggle("is-open",open);
-    $("teacherSubjectFormHint").textContent=open?"Formulir mata pelajaran. Isi data lalu simpan atau batalkan.":"Buka formulir untuk menambahkan mata pelajaran baru.";
-  };
-  subjectFormToggle.addEventListener("click",()=>setSubjectFormOpen(subjectFormPanel.hidden));
-  const resetMataPelajaranForm = () => {
-    editingMataPelajaranId = "";
-    mataPelajaranForm.reset();
-    $("teacherMataPelajaranFormTitle").textContent = "Tambah Mata Pelajaran";
-    $("teacherMataPelajaranSave").innerHTML = '<i class="fa-solid fa-plus"></i> Tambah Mata Pelajaran';
-    $("teacherMataPelajaranCancel").style.display = "none";
-    $("teacherMataPelajaranStatus").textContent = "";
-    setSubjectFormOpen(false);
-  };
-  $("teacherMataPelajaranCancel").addEventListener("click",resetMataPelajaranForm);
-  // Setiap tombol tindakan dihubungkan langsung ke operasi Firestore.
-  // Listener berada pada tombol modal agar tidak bergantung pada delegasi event global.
-  $("profileEditSubjectAction").addEventListener("click",()=>{
-    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
-    if(!item){
-      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
-      closeProfileSubjectAction();
-      return;
-    }
-    closeProfileSubjectAction();
-    editingMataPelajaranId=item.id;
-    $("teacherMataPelajaranName").value=item.namaMataPelajaran||"";
-    $("teacherMataPelajaranDescription").value=item.deskripsi||"";
-    $("teacherMataPelajaranFormTitle").textContent="Edit Mata Pelajaran";
-    $("teacherMataPelajaranSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan';
-    $("teacherMataPelajaranCancel").style.display="inline-flex";
-    $("teacherMataPelajaranStatus").textContent="Mengubah: "+(item.namaMataPelajaran||"");
-    setSubjectFormOpen(true);
-    mataPelajaranForm.scrollIntoView({behavior:"smooth",block:"center"});
-  });
-
-  $("profileHideSubjectAction").addEventListener("click",async()=>{
-    const actionButton=$("profileHideSubjectAction");
-    const subjectId=actionButton.dataset.hideMataPelajaran||activeProfileSubjectId;
-    const item=mataPelajaran.find(x=>x.id===subjectId);
-    if(!item){
-      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
-      return;
-    }
-    if(actionButton.disabled)return;
-
-    const sebelumnyaTampil=item.tampilUntukSiswa!==false;
-    const tampilkan=!sebelumnyaTampil;
-    actionButton.disabled=true;
-    $("teacherMataPelajaranStatus").textContent="Menyimpan perubahan visibilitas dan riwayat...";
-
-    try{
-      // Samakan mekanisme dengan Kelola Mata Pelajaran:
-      // perubahan dokumen dan audit harus berhasil dalam satu batch.
-      const batch=writeBatch(db);
-      batch.update(
-        doc(db,"sekolah","utama","mataPelajaran",item.id),
-        {tampilUntukSiswa:tampilkan,diperbaruiPada:serverTimestamp()}
-      );
-
-      const auditRef=doc(collection(db,"riwayatAktivitasGuru"));
-      batch.set(auditRef,{
-        idAudit:auditRef.id,
-        jenisAktivitas:sebelumnyaTampil?"mata_pelajaran_disembunyikan":"mata_pelajaran_ditampilkan",
-        aktivitas:sebelumnyaTampil?"Menyembunyikan mata pelajaran dari siswa":"Menampilkan mata pelajaran kepada siswa",
-        pelakuUid:u.uid,
-        namaPelaku:p?.namaLengkap||u.displayName||u.email||"Guru",
-        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
-        targetUid:item.id,
-        idKelas:"",
-        namaKelas:"",
-        keterangan:sebelumnyaTampil
-          ?"Mata pelajaran disembunyikan dari tampilan siswa."
-          :"Mata pelajaran ditampilkan kembali kepada siswa.",
-        statusBaru:tampilkan?"Ditampilkan":"Tersembunyi",
-        dibuatPada:serverTimestamp(),
-        hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)
-      });
-
-      await batch.commit();
-
-      item.tampilUntukSiswa=tampilkan;
-      actionButton.dataset.hideMataPelajaran=item.id;
-      actionButton.innerHTML=tampilkan
-        ?'<i class="fa-solid fa-eye-slash"></i> Sembunyikan dari siswa'
-        :'<i class="fa-solid fa-eye"></i> Tampilkan ke siswa';
-
-      const card=Array.from(subjectList.querySelectorAll("[data-subject-id]"))
-        .find(node=>node.dataset.subjectId===item.id);
-      const visibility=card?.querySelector("[data-subject-visibility]");
-      if(visibility){
-        visibility.textContent=tampilkan?"Ditampilkan ke siswa":"Disembunyikan dari siswa";
-        visibility.style.color=tampilkan?"#16865b":"#687386";
-      }
-
-      $("teacherMataPelajaranStatus").textContent=tampilkan
-        ?"Mata pelajaran berhasil ditampilkan kepada siswa dan dicatat di riwayat."
-        :"Mata pelajaran berhasil disembunyikan dari siswa dan dicatat di riwayat.";
-    }catch(error){
-      console.error("Gagal mengubah visibilitas mata pelajaran:",error);
-      $("teacherMataPelajaranStatus").textContent=
-        "Perubahan tidak disimpan: "+(error.code||error.message||"Kesalahan tidak diketahui");
-    }finally{
-      actionButton.disabled=false;
-    }
-  });
-
-  $("profileDeleteSubjectAction").addEventListener("click",async()=>{
-    const item=mataPelajaran.find(x=>x.id===activeProfileSubjectId);
-    if(!item){
-      $("teacherMataPelajaranStatus").textContent="Data mata pelajaran tidak ditemukan. Muat ulang Profil Saya.";
-      closeProfileSubjectAction();
-      return;
-    }
-    const linked=ownedClasses.filter(cl=>
-      (Array.isArray(cl.mataPelajaranIds)&&cl.mataPelajaranIds.includes(item.id))
-      ||cl.idMataPelajaran===item.id
-    );
-    if(linked.length){
-      closeProfileSubjectAction();
-      $("teacherMataPelajaranStatus").textContent="Tidak dapat menghapus: mata pelajaran masih digunakan "+linked.length+" kelas. Lepaskan dari kelas terlebih dahulu.";
-      return;
-    }
-    if(!confirm('Hapus mata pelajaran "'+(item.namaMataPelajaran||"")+'" dari Firestore?'))return;
-    const actionButton=$("profileDeleteSubjectAction");
-    actionButton.disabled=true;
-    try{
-      const audit=await catatAktivitasGuru(db,u,p,{
-        jenisAktivitas:"mata_pelajaran_dihapus",
-        aktivitas:"Menghapus mata pelajaran",
-        targetNama:item.namaMataPelajaran||"Mata Pelajaran",
-        targetUid:item.id,
-        idKelas:"",
-        namaKelas:"",
-        keterangan:"Mata pelajaran dihapus dari akun Guru setelah dipastikan tidak digunakan kelas.",
-        statusBaru:"Dihapus"
-      });
-      if(!audit.ok)throw audit.error||new Error("Riwayat gagal dicatat; penghapusan dibatalkan.");
-      await deleteDoc(doc(db,"sekolah","utama","mataPelajaran",item.id));
-      closeProfileSubjectAction();
-      $("teacherMataPelajaranStatus").textContent="Mata pelajaran berhasil dihapus dari Firestore.";
-      await renderProfile();
-    }catch(error){
-      console.error("Gagal menghapus mata pelajaran dari Firestore:",error);
-      $("teacherMataPelajaranStatus").textContent="Gagal menghapus dari Firestore: "+(error.code||error.message||"Kesalahan tidak diketahui");
-      closeProfileSubjectAction();
-    }finally{
-      actionButton.disabled=false;
-    }
-  });
-
-  mataPelajaranForm.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const save=$("teacherMataPelajaranSave"),status=$("teacherMataPelajaranStatus");
-    const namaMataPelajaran=$("teacherMataPelajaranName").value.trim();
-    const deskripsi=$("teacherMataPelajaranDescription").value.trim();
-    if(namaMataPelajaran.length<2||namaMataPelajaran.length>80){status.textContent="Nama mata pelajaran harus 2–80 karakter.";return;}
-    if(deskripsi.length>500){status.textContent="Deskripsi maksimal 500 karakter.";return;}
-    const normalizeSubjectName=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id").replace(/[^\p{L}\p{N}]/gu,"");
-    const duplicate=mataPelajaran.some(x=>x.id!==editingMataPelajaranId&&normalizeSubjectName(x.namaMataPelajaran)===normalizeSubjectName(namaMataPelajaran));
-    if(duplicate){status.textContent="Mata pelajaran dengan nama tersebut sudah ada.";return;}
-    save.disabled=true;status.textContent="Menyimpan...";
-    try{
-      if(editingMataPelajaranId){
-        const item=mataPelajaran.find(x=>x.id===editingMataPelajaranId);
-        if(!item)throw new Error("Mata Pelajaran yang diedit tidak ditemukan.");
-        const linked=ownedClasses.filter(c=>(Array.isArray(c.mataPelajaranIds)&&c.mataPelajaranIds.includes(editingMataPelajaranId))||c.idMataPelajaran===editingMataPelajaranId);
-        const batch=writeBatch(db);
-        batch.update(doc(db,"sekolah","utama","mataPelajaran",editingMataPelajaranId),{namaMataPelajaran,deskripsi,diperbaruiPada:serverTimestamp()});
-        linked.forEach(c=>{const ids=Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:[c.idMataPelajaran].filter(Boolean);const names=Array.isArray(c.namaMataPelajaranList)?c.namaMataPelajaranList.slice():[c.namaMataPelajaran||""];const index=ids.indexOf(editingMataPelajaranId);if(index>=0)names[index]=namaMataPelajaran;batch.update(doc(db,"sekolah","utama","kelas",c.id),{namaMataPelajaranList:names,namaMataPelajaran:ids[0]===editingMataPelajaranId?namaMataPelajaran:c.namaMataPelajaran,diperbaruiPada:serverTimestamp()});});
-        await batch.commit();
-        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:"mata_pelajaran_diubah",aktivitas:"Mengubah mata pelajaran",targetNama:namaMataPelajaran,targetUid:editingMataPelajaranId,idKelas:"",namaKelas:"",keterangan:"Nama dan deskripsi mata pelajaran diperbarui serta disinkronkan ke kelas terkait.",statusBaru:"Diperbarui"});
-        message(audit.ok?"Mata pelajaran dan nama pada kelas terkait berhasil diperbarui serta dicatat di riwayat.":"Mata pelajaran diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
-      }else{
-        const created=await addDoc(collection(db,"sekolah","utama","mataPelajaran"),{
-          namaMataPelajaran,deskripsi,guruUid:u.uid,dibuatOleh:u.uid,statusMataPelajaran:"aktif",tampilUntukSiswa:true,
-          dibuatPada:serverTimestamp(),diperbaruiPada:serverTimestamp()
-        });
-        const audit=await catatAktivitasGuru(db,u,p,{jenisAktivitas:"mata_pelajaran_dibuat",aktivitas:"Membuat mata pelajaran",targetNama:namaMataPelajaran,targetUid:created.id,idKelas:"",namaKelas:"",keterangan:"Mata pelajaran baru dibuat.",statusBaru:"Aktif"});
-        message(audit.ok?"Mata pelajaran baru berhasil ditambahkan dan dicatat di riwayat.":"Mata pelajaran dibuat, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message));
-      }
-      resetMataPelajaranForm();
-      await renderProfile();
-    }catch(error){
-      console.error("Gagal menyimpan mata pelajaran dari Profil Saya:",error);
-      status.textContent=error.code||error.message||"Gagal menyimpan mataPelajaran.";
-    }finally{save.disabled=false;}
-  });
 }
 function updateTeacherProfileSaveVisibility(){
   const form=$("teacherProfileForm");
