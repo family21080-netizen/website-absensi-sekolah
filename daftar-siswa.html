@@ -389,7 +389,6 @@ input:disabled {
 
 <script type="module">
 import { auth, db } from "./js/firebase.js";
-import { catatAktivitas } from "./js/activity-log.js";
 
 import {
   onAuthStateChanged
@@ -765,21 +764,13 @@ async function submitRegistration(event) {
       });
     });
 
-    const audit=await catatAktivitas(db,currentUser,{
-      jenisAktivitas:"siswa_mendaftar_kelas",
-      aktivitas:"Mengajukan pendaftaran Siswa",
-      namaPelaku:namaLengkap||currentUser.displayName||currentUser.email||"Siswa",
-      targetNama:namaLengkap||"Siswa",
-      targetUid:uid,
-      idKelas:classId,
-      keterangan:"Mengajukan masuk ke kelas "+(selectedClass.namaKelas||classId)+" dengan nomor absen "+number+".",
-      statusBaru:"menunggu"
-    });
+    // Dokumen pengajuanSiswa dan penguncian nomor absen sudah menjadi
+    // catatan resmi pendaftaran. Akun yang masih menunggu aktivasi tidak
+    // menulis ke riwayat umum yang hanya dapat dibuat Admin aktif.
     showMessage(
-      (audit.ok?"Pengajuan berhasil dikirim dan dicatat di riwayat. ":"Pengajuan terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message)+". ") +
-      "Nomor absen kamu adalah " +
+      "Pengajuan berhasil dikirim. Nomor absen kamu adalah " +
       number + ". Menunggu persetujuan sekolah.",
-      audit.ok ? "success" : "warning"
+      "success"
     );
 
     form.reset();
