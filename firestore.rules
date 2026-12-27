@@ -2630,7 +2630,8 @@ service cloud.firestore {
           return akunAktif()
             && exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
-            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.statusKelas == 'aktif';
         }
         allow get, list: if akunAktif()
           && (
@@ -2689,7 +2690,8 @@ service cloud.firestore {
           return akunAktif()
             && exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
-            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
+            && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.statusKelas == 'aktif';
         }
         function pemilikKelas() {
           return akunAktif()
@@ -2707,7 +2709,17 @@ service cloud.firestore {
 
         allow create: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
           && pemilikKelas()
+          && request.resource.data.keys().hasAll([
+            'judul', 'deskripsi', 'status', 'dibuatOleh', 'namaPembuat', 'dibuatPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'judul', 'deskripsi', 'link', 'status', 'dibuatOleh', 'namaPembuat',
+            'dibuatPada', 'batasPengumpulan', 'waktuPublikasi', 'waktuHapus',
+            'Hari', 'jamMulai', 'jamSelesai'
+          ])
           && request.resource.data.dibuatOleh == request.auth.uid
+          && request.resource.data.namaPembuat is string
+          && request.resource.data.namaPembuat.size() <= 120
           && request.resource.data.status == 'aktif'
           && request.resource.data.judul is string
           && request.resource.data.judul.size() >= 1
@@ -2777,7 +2789,21 @@ service cloud.firestore {
 
       allow create: if akunAktif()
         && punyaPeran(['siswa'])
+        && request.resource.data.keys().hasAll([
+          'idKelas', 'siswaUid', 'namaSiswa', 'emailSiswa', 'pemilikUid',
+          'namaKelas', 'statusKeanggotaan', 'diajukanPada'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'idKelas', 'siswaUid', 'namaSiswa', 'emailSiswa', 'pemilikUid',
+          'namaKelas', 'statusKeanggotaan', 'diajukanPada'
+        ])
         && request.resource.data.siswaUid == request.auth.uid
+        && request.resource.data.namaSiswa is string
+        && request.resource.data.namaSiswa.size() <= 120
+        && request.resource.data.emailSiswa is string
+        && request.resource.data.emailSiswa.size() <= 254
+        && request.resource.data.namaKelas is string
+        && request.resource.data.namaKelas.size() <= 80
         && request.resource.data.idKelas is string
         && idKeanggotaan == request.resource.data.idKelas + '_' + request.auth.uid
         && request.resource.data.pemilikUid is string
