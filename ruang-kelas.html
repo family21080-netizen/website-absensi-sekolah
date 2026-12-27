@@ -803,7 +803,7 @@
             RUANG KELAS SISWA
           </div>
           <h1 id="classTitle">Memuat Kelas...</h1>
-          <p id="classMataPelajaranSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
+          <p id="classLearningSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
         </div>
         <div class="banner-icon">
           <i class="fa-solid fa-graduation-cap"></i>
@@ -1538,7 +1538,7 @@
           <div class="record-list">
             ${data.map(item => {
               const hari = item.Hari || "Hari belum ditentukan";
-              const mapel = item.namaMataPelajaran || "Tugas kelas";
+              const mapel = item.namaKegiatan || item.namaMataPelajaran || "Tugas kelas";
               const mulai = formatJam(item.jamMulai);
               const selesai = formatJam(item.jamSelesai);
               const ruang = item.ruangKelas || dataRingkasan.namaKelas;
@@ -2246,7 +2246,7 @@
 
         isi("classTitle",namaKelas);
         isi("infoClassName",namaKelas);
-        const subtitle=document.getElementById("classMataPelajaranSubtitle");
+        const subtitle=document.getElementById("classLearningSubtitle");
         if(subtitle)subtitle.textContent="Materi, tugas, jadwal, pengumpulan, dan pengumuman ditampilkan berdasarkan kelas utama sekolah.";
         isi("infoStudentCount",jumlahSiswa);
         isi("infoClassStatus","Aktif");
