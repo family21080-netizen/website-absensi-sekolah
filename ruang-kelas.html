@@ -1538,7 +1538,7 @@
           <div class="record-list">
             ${data.map(item => {
               const hari = item.Hari || "Hari belum ditentukan";
-              const mapel = item.namaKegiatan || item.namaMataPelajaran || "Tugas kelas";
+              const activityTitle = item.namaKegiatan || item.namaMataPelajaran || "Tugas kelas";
               const mulai = formatJam(item.jamMulai);
               const selesai = formatJam(item.jamSelesai);
               const ruang = item.ruangKelas || dataRingkasan.namaKelas;
@@ -1547,7 +1547,7 @@
               return `
                 <article class="record-card">
                   <div class="record-top">
-                    <div class="record-title">${amanHTML(mapel)}</div>
+                    <div class="record-title">${amanHTML(activityTitle)}</div>
                     <span class="status-label">${amanHTML(status)}</span>
                   </div>
 
@@ -2255,8 +2255,8 @@
 
         const updateCollections={materi:"materi",tugas:"tugas",pengumpulan:"pengumpulanTugas",jadwal:"jadwalPelajaran",pengumuman:"pengumuman"};
         const updateMillis=value=>value?.toMillis?.()||(value instanceof Date?value.getTime():(typeof value==="number"?value:(typeof value==="string"?(Date.parse(value)||0):0)));
-        const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+tab;
-        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas");
+        const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+".kelas."+tab;
+        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+".kelas";
         const indicatorCacheTtl=2*60*1000;
         let latestByTab={};
         const applyUpdateDots=()=>{
