@@ -2594,5 +2594,103 @@ service cloud.firestore {
     // Semua akses yang tidak diizinkan di atas
     // otomatis ditolak oleh Firestore.
 
+
+    // ==========================================
+    // 24. KELAS PEMBELAJARAN (MULTI-KEANGGOTAAN)
+    // Terpisah dari kelas utama sekolah dan absensi.
+    // ==========================================
+
+    match /kelasPembelajaran/{idKelasPembelajaran} {
+      allow get: if sudahLogin()
+        && resource.data.statusKelas == 'aktif';
+
+      allow list: if pengelolaMateri()
+        || (
+          sudahLogin()
+          && resource.data.pemilikUid == request.auth.uid
+        );
+
+      allow create: if akunAktif()
+        && (punyaPeran(['guru']) || pengelolaMateri())
+        && request.resource.data.pemilikUid == request.auth.uid
+        && request.resource.data.kodeGabung == idKelasPembelajaran
+        && idKelasPembelajaran.size() == 8
+        && request.resource.data.namaKelas is string
+        && request.resource.data.namaKelas.size() >= 2
+        && request.resource.data.namaKelas.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusKelas == 'aktif'
+        && request.resource.data.dibuatPada == request.time
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow update: if sudahLogin()
+        && (resource.data.pemilikUid == request.auth.uid || pengelolaMateri())
+        && request.resource.data.pemilikUid == resource.data.pemilikUid
+        && request.resource.data.kodeGabung == resource.data.kodeGabung
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['namaKelas', 'deskripsi', 'statusKelas', 'diperbaruiPada'])
+        && request.resource.data.namaKelas is string
+        && request.resource.data.namaKelas.size() >= 2
+        && request.resource.data.namaKelas.size() <= 80
+        && request.resource.data.deskripsi is string
+        && request.resource.data.deskripsi.size() <= 500
+        && request.resource.data.statusKelas in ['aktif', 'nonaktif']
+        && request.resource.data.diperbaruiPada == request.time;
+
+      allow delete: if false;
+    }
+
+    match /anggotaKelasPembelajaran/{idKeanggotaan} {
+      allow get, list: if sudahLogin()
+        && (
+          resource.data.siswaUid == request.auth.uid
+          || resource.data.pemilikUid == request.auth.uid
+          || pengelolaMateri()
+        );
+
+      allow create: if akunAktif()
+        && punyaPeran(['siswa'])
+        && request.resource.data.siswaUid == request.auth.uid
+        && request.resource.data.idKelas is string
+        && request.resource.data.pemilikUid is string
+        && exists(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas))
+        && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.statusKelas == 'aktif'
+        && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.pemilikUid == request.resource.data.pemilikUid
+        && request.resource.data.statusKeanggotaan == 'menunggu'
+        && request.resource.data.diajukanPada == request.time;
+
+      allow update: if sudahLogin()
+        && (
+          (
+            resource.data.pemilikUid == request.auth.uid
+            && resource.data.statusKeanggotaan == 'menunggu'
+            && request.resource.data.siswaUid == resource.data.siswaUid
+            && request.resource.data.idKelas == resource.data.idKelas
+            && request.resource.data.pemilikUid == resource.data.pemilikUid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statusKeanggotaan', 'diprosesPada', 'diprosesOleh'])
+            && request.resource.data.statusKeanggotaan in ['aktif', 'ditolak']
+            && request.resource.data.diprosesOleh == request.auth.uid
+            && request.resource.data.diprosesPada == request.time
+          )
+          || (
+            akunAktif()
+            && punyaPeran(['siswa'])
+            && resource.data.siswaUid == request.auth.uid
+            && resource.data.statusKeanggotaan == 'ditolak'
+            && request.resource.data.siswaUid == resource.data.siswaUid
+            && request.resource.data.idKelas == resource.data.idKelas
+            && request.resource.data.pemilikUid == resource.data.pemilikUid
+            && request.resource.data.statusKeanggotaan == 'menunggu'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statusKeanggotaan', 'diajukanPada', 'namaSiswa', 'emailSiswa', 'namaKelas'])
+            && request.resource.data.diajukanPada == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
   }
 }
