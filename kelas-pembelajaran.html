@@ -56,24 +56,29 @@ function showStatus(id,message){$(id).textContent=message;}
 function renderEmpty(id,message){$(id).innerHTML='<div class="empty">'+esc(message)+'</div>';}
 async function loadMine(){
  const host=$("myClasses");
- const q=isTeacher()
-  ? query(collection(db,"kelasPembelajaran"),where("pemilikUid","==",user.uid))
-  : query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",user.uid));
+ const q=isManager()
+  ? query(collection(db,"kelasPembelajaran"))
+  : isTeacher()
+   ? query(collection(db,"kelasPembelajaran"),where("pemilikUid","==",user.uid))
+   : query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",user.uid));
  const snap=await getDocs(q);
  if(snap.empty){renderEmpty("myClasses",isTeacher()?"Belum ada kelas yang dibuat.":"Belum mengikuti kelas pembelajaran.");return;}
  const rows=[];
  for(const d of snap.docs){
-  if(isTeacher())rows.push({id:d.id,...d.data(),membershipStatus:"pemilik"});
+  if(isTeacher())rows.push({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"});
   else{
    const m=d.data();const c=await getDoc(classRef(m.idKelas));
    if(c.exists())rows.push({id:c.id,...c.data(),membershipStatus:m.statusKeanggotaan});
   }
  }
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
+ host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
 }
 async function loadRequests(){
  if(!isTeacher())return;
- const snap=await getDocs(query(collection(db,"anggotaKelasPembelajaran"),where("pemilikUid","==",user.uid),where("statusKeanggotaan","==","menunggu")));
+ const requestQuery=isManager()
+  ?query(collection(db,"anggotaKelasPembelajaran"),where("statusKeanggotaan","==","menunggu"))
+  :query(collection(db,"anggotaKelasPembelajaran"),where("pemilikUid","==",user.uid),where("statusKeanggotaan","==","menunggu"));
+ const snap=await getDocs(requestQuery);
  const host=$("joinRequests");
  if(snap.empty){renderEmpty("joinRequests","Belum ada permintaan yang menunggu.");return;}
  const rows=await Promise.all(snap.docs.map(async d=>{const m=d.data();return {id:d.id,...m};}));
