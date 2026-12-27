@@ -35,16 +35,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .meta{font-size:12px;color:var(--muted);margin-top:8px}.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:800px){.sidebar{position:relative;width:auto;height:auto;padding:12px;display:flex;gap:7px;overflow-x:auto}.brand{display:none}.sidebar a{white-space:nowrap;margin:0;padding:10px}.main{margin:0;padding:17px}.top{align-items:flex-start;flex-direction:column}.item{flex-direction:column}.item .actions{margin-top:4px}}
 </style>
+<link rel="stylesheet" href="./sidebar-theme.css">
 </head>
 <body>
-<aside class="sidebar">
-  <div class="brand">ABSENSI SEKOLAH</div>
-  <a href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
-  <a href="dashboard-guru.html" id="homeLink"><i class="fa-solid fa-house"></i> Dashboard</a>
-  <a class="active" href="kelola-jurusan.html"><i class="fa-solid fa-layer-group"></i> Kelola Jurusan</a>
-  <a href="kelas-pembelajaran.html"><i class="fa-solid fa-book-open"></i> Kelas Pembelajaran</a>
-  <a href="kelola-kelas.html"><i class="fa-solid fa-chalkboard"></i> Kelola Kelas</a>
-</aside>
+<aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
 <main class="main">
   <header class="top">
     <div><h1>Kelola Jurusan</h1><div class="subtitle">Buat dan kelola jurusan sekolah. Jurusan yang dibuat Guru akan tercatat sebagai milik akun Guru tersebut.</div></div>
@@ -151,10 +145,10 @@ onAuthStateChanged(auth,async current=>{
   roles=Array.isArray(profile.peran)?profile.peran:[];
   if(!roles.some(x=>["guru","admin","developer_admin","super_admin"].includes(x)))throw new Error("Halaman ini hanya untuk Guru, Admin, dan Pengelola.");
   $("accountInfo").textContent=profile.namaLengkap||current.email||"Pengguna";
-  $("homeLink").href=roles.includes("guru")&&!isManager()?"dashboard-guru.html":roles.includes("admin")?"dashboard-admin.html":"dashboard-pengelola.html";
   await load();
  }catch(error){console.error(error);message(error.message);$("jurusanList").innerHTML='<div class="empty">Akses tidak tersedia.</div>'}
 });
 </script>
+<script type="module" src="./js/sidebar-theme.js"></script>
 </body>
 </html>
