@@ -756,8 +756,7 @@
 
   <script type="module">
     import { auth, db } from "./js/firebase.js";
-    import { catatAktivitas } from "./js/activity-log.js";
-    import { loginGoogle, logout } from "./js/auth.js";
+        import { loginGoogle, logout } from "./js/auth.js";
     import {
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
@@ -1137,16 +1136,9 @@
           });
         });
 
-        const audit=await catatAktivitas(db,user,{
-          jenisAktivitas:"guru_mendaftar",
-          aktivitas:"Mengajukan pendaftaran Guru",
-          namaPelaku:namaLengkap||user.displayName||email,
-          targetNama:namaLengkap||email||"Guru",
-          targetUid:user.uid,
-          idKelas:idKelasPengajuan,
-          keterangan:"Pengajuan Guru dikirim menggunakan undangan sekolah.",
-          statusBaru:"menunggu"
-        });
+        // Dokumen pengajuanGuru dan penggunaan undangan sudah menjadi
+        // catatan resmi pendaftaran. Akun yang belum aktif tidak menulis
+        // ke koleksi riwayat umum.
         pengajuanBerhasil = true;
         formGuru.reset();
         aturForm(false);
@@ -1157,10 +1149,8 @@
         accountState.textContent = "Menunggu persetujuan";
 
         tampilkanPesan(
-          audit.ok
-            ? "Pengajuan pendaftaran Guru berhasil dikirim dan dicatat di riwayat. Silakan menunggu pemeriksaan dari Pengembang atau Admin Utama sekolah."
-            : "Pengajuan Guru terkirim, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),
-          audit.ok ? "success" : "warning"
+          "Pengajuan pendaftaran Guru berhasil dikirim. Silakan menunggu pemeriksaan dari Pengembang atau Admin Utama sekolah.",
+          "success"
         );
 
       } catch (error) {
