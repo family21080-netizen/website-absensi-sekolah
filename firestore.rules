@@ -2611,7 +2611,10 @@ service cloud.firestore {
       match /pengumpulan/{idPengumpulan} {
         function pemilikKelasPengumpulan() {
           return sudahLogin()
-            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid;
+            && (
+              get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid
+              || pengelolaMateri()
+            );
         }
         function siswaAnggotaAktif() {
           return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
@@ -2654,7 +2657,10 @@ service cloud.firestore {
         }
         function pemilikKelas() {
           return sudahLogin()
-            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid;
+            && (
+              get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.pemilikUid == request.auth.uid
+              || pengelolaMateri()
+            );
         }
 
         allow get, list: if jenisKonten in ['materi', 'tugas', 'pengumuman', 'jadwal']
