@@ -15,6 +15,10 @@ button,.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;paddin
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.notice{padding:11px 13px;border-radius:10px;background:#eef5ff;color:#315b91;font-size:12px;line-height:1.6;margin:12px 0}
 .status{font-size:12px;color:var(--muted);min-height:18px;margin-top:9px}.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item strong{font-size:14px}.meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.code{font-weight:800;letter-spacing:1.5px;color:#245da3}.empty{color:var(--muted);font-size:13px;padding:18px;text-align:center;border:1px dashed #d7e1ed;border-radius:12px}.tag{display:inline-block;background:#edf4ff;color:#315b91;border-radius:20px;padding:4px 8px;font-size:10px;margin-top:6px}
 @media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin-left:0;padding:18px 14px}.grid{grid-template-columns:1fr}.top h1{font-size:21px}}
+/* Aksesibilitas responsif lintas perangkat */
+@media(max-width:850px){.sidebar{width:min(300px,88vw)}.main{width:100%;min-width:0;padding:18px 14px}.top{align-items:flex-start;flex-wrap:wrap}.grid{grid-template-columns:minmax(0,1fr)}.card{min-width:0}.item{min-width:0;flex-wrap:wrap}.item>div{min-width:0;overflow-wrap:anywhere}}
+@media(max-width:520px){.main{padding:16px 12px}.card{padding:15px}.top h1{font-size:20px}input,textarea,button,.btn{max-width:100%}}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #8fb2e6;outline-offset:2px}
 </style>
 </head>
 <body>
