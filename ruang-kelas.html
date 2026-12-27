@@ -803,7 +803,7 @@
             RUANG KELAS SISWA
           </div>
           <h1 id="classTitle">Memuat Kelas...</h1>
-          <p id="classLearningSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
+          <p id="classMataPelajaranSubtitle">Informasi kelas dan kegiatan pembelajaran ditampilkan di sini.</p>
         </div>
         <div class="banner-icon">
           <i class="fa-solid fa-graduation-cap"></i>
@@ -990,6 +990,8 @@
     let uidSiswaAktif = null;
     let hentikanPantauanMateri = null;
     let timerPembaruanPengumuman = null;
+    const requestedSubjectId = new URLSearchParams(window.location.search).get("subject") || "";
+    let subjectDataAktif = null;
 
     const cacheData = {
       materi:null,
@@ -1182,7 +1184,11 @@
         id:d.id,
         ...d.data()
       }));
-      return records;
+      // Ruang mata pelajaran hanya menampilkan dokumen yang secara eksplisit
+      // ditautkan ke mata pelajaran terpilih. Data kelas lama tidak dicampur.
+      return requestedSubjectId
+        ? records.filter(item => item.idMataPelajaran === requestedSubjectId)
+        : records;
     }
 
 
@@ -1538,7 +1544,7 @@
           <div class="record-list">
             ${data.map(item => {
               const hari = item.Hari || "Hari belum ditentukan";
-              const activityTitle = item.namaKegiatan || item.namaMataPelajaran || "Tugas kelas";
+              const mapel = item.namaMataPelajaran || "Mata pelajaran belum ditentukan";
               const mulai = formatJam(item.jamMulai);
               const selesai = formatJam(item.jamSelesai);
               const ruang = item.ruangKelas || dataRingkasan.namaKelas;
@@ -1547,7 +1553,7 @@
               return `
                 <article class="record-card">
                   <div class="record-top">
-                    <div class="record-title">${amanHTML(activityTitle)}</div>
+                    <div class="record-title">${amanHTML(mapel)}</div>
                     <span class="status-label">${amanHTML(status)}</span>
                   </div>
 
@@ -2147,6 +2153,26 @@
 
         const kelas = kelasSnap.data();
 
+        if (requestedSubjectId) {
+          const subjectIdsForClass = Array.isArray(kelas.mataPelajaranIds)
+            ? kelas.mataPelajaranIds
+            : (kelas.idMataPelajaran ? [kelas.idMataPelajaran] : []);
+          if (!subjectIdsForClass.includes(requestedSubjectId)) {
+            tampilkanError("Mata Pelajaran Tidak Terhubung", "Mata pelajaran ini tidak terdaftar pada kelas yang dipilih.");
+            return;
+          }
+          const subjectSnap = await getDoc(doc(db, "sekolah", "utama", "mataPelajaran", requestedSubjectId));
+          if (!subjectSnap.exists()) {
+            tampilkanError("Mata Pelajaran Tidak Ditemukan", "Data mata pelajaran tidak tersedia.");
+            return;
+          }
+          subjectDataAktif = { id: subjectSnap.id, ...subjectSnap.data() };
+          if (subjectDataAktif.statusMataPelajaran !== "aktif" || subjectDataAktif.tampilUntukSiswa === false) {
+            tampilkanError("Mata Pelajaran Tidak Tersedia", "Mata pelajaran ini sedang nonaktif atau disembunyikan dari siswa.");
+            return;
+          }
+        }
+
         if (!modeSiswaPengelola && String(kelas.statusKelas || "").trim().toLowerCase() !== "aktif") {
           tampilkanError(
             "Kelas Tidak Aktif",
@@ -2213,7 +2239,9 @@
               id: item.id,
               ...item.data()
             }));
-            cacheData.materi = materiRecords;
+            cacheData.materi = requestedSubjectId
+              ? materiRecords.filter(item => item.idMataPelajaran === requestedSubjectId)
+              : materiRecords;
             const tabMateriAktif = document.querySelector('[data-tab="materi"]');
             if (tabMateriAktif && tabMateriAktif.classList.contains("active")) {
               tampilkanMateri();
@@ -2226,6 +2254,8 @@
 
         dataRingkasan = {
           idKelas:idKelasAkses,
+          idMataPelajaran:requestedSubjectId || "",
+          namaMataPelajaran:subjectDataAktif?.namaMataPelajaran || "",
           namaKelas,
           jumlahSiswa,
           namaGuru,
@@ -2244,10 +2274,26 @@
           roleBadge.innerHTML='<i class="fa-solid fa-user-shield"></i> Mode Siswa Pengelola Utama';
         }
 
-        isi("classTitle",namaKelas);
+        isi("classTitle",requestedSubjectId ? namaKelas + " · " + (subjectDataAktif?.namaMataPelajaran || "Mata Pelajaran") : namaKelas);
         isi("infoClassName",namaKelas);
-        const subtitle=document.getElementById("classLearningSubtitle");
-        if(subtitle)subtitle.textContent="Materi, tugas, jadwal, pengumpulan, dan pengumuman ditampilkan berdasarkan kelas utama sekolah.";
+        const subjectIds = Array.isArray(kelas.mataPelajaranIds)
+          ? kelas.mataPelajaranIds
+          : (kelas.idMataPelajaran ? [kelas.idMataPelajaran] : []);
+        let namaMataPelajaran = Array.isArray(kelas.namaMataPelajaranList)
+          ? kelas.namaMataPelajaranList
+          : (kelas.namaMataPelajaran ? [kelas.namaMataPelajaran] : []);
+        if (subjectIds.length) {
+          const visibleSubjects = await Promise.all(subjectIds.map(id => getDoc(doc(db, "sekolah", "utama", "mataPelajaran", id)).catch(() => null)));
+          namaMataPelajaran = visibleSubjects.filter(s => s && s.exists() && s.data().tampilUntukSiswa !== false).map(s => s.data().namaMataPelajaran || "");
+        }
+        const subtitle=document.getElementById("classMataPelajaranSubtitle");
+        if(subtitle){
+          subtitle.textContent=requestedSubjectId
+            ? "Ruang khusus "+(subjectDataAktif?.namaMataPelajaran || "mata pelajaran")+". Materi, tugas, jadwal, folder pengumpulan, dan pengumuman difilter berdasarkan mata pelajaran ini."
+            : (namaMataPelajaran.length
+              ? "Mata pelajaran kelas: "+namaMataPelajaran.join(", ")+". Informasi pembelajaran ditampilkan di sini."
+              : "Belum ada mata pelajaran yang dihubungkan ke kelas ini.");
+        }
         isi("infoStudentCount",jumlahSiswa);
         isi("infoClassStatus","Aktif");
         isi("teacherName",namaGuru);
@@ -2255,8 +2301,8 @@
 
         const updateCollections={materi:"materi",tugas:"tugas",pengumpulan:"pengumpulanTugas",jadwal:"jadwalPelajaran",pengumuman:"pengumuman"};
         const updateMillis=value=>value?.toMillis?.()||(value instanceof Date?value.getTime():(typeof value==="number"?value:(typeof value==="string"?(Date.parse(value)||0):0)));
-        const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+".kelas."+tab;
-        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+".kelas";
+        const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+tab;
+        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas");
         const indicatorCacheTtl=2*60*1000;
         let latestByTab={};
         const applyUpdateDots=()=>{
@@ -2292,7 +2338,7 @@
           void Promise.all(Object.entries(updateCollections).map(async([tab,collectionName])=>{
             try{
               const snap=await getDocs(query(collection(db,collectionName),where("idKelas","==",idKelasAkses)));
-              const rows=snap.docs.map(d=>d.data());
+              const rows=snap.docs.map(d=>d.data()).filter(item=>!requestedSubjectId||item.idMataPelajaran===requestedSubjectId);
               latestByTab[tab]=rows.reduce((latest,item)=>Math.max(latest,
                 updateMillis(item.diperbaruiPada)||updateMillis(item.updatedAt)||updateMillis(item.dibuatPada)||updateMillis(item.createdAt)||updateMillis(item.waktuPublikasi)||updateMillis(item.tanggalDibuat)),0);
             }catch(updateError){console.warn("Indikator pembaruan "+tab+" tidak dapat dimuat:",updateError);}
@@ -2318,12 +2364,12 @@
             const teacherPhoneDigits=teacherPhone.replace(/\\D/g,"");
             const teacherWhatsAppNumber=teacherPhoneDigits?(teacherPhoneDigits.startsWith("0")?"62"+teacherPhoneDigits.slice(1):teacherPhoneDigits.startsWith("62")?teacherPhoneDigits:"62"+teacherPhoneDigits):"";
             const teacherWhatsAppUrl=teacherWhatsAppNumber?"https://wa.me/"+teacherWhatsAppNumber:"";
-            const subjectLabel=namaKelas;
+            const subjectLabel=subjectDataAktif?.namaMataPelajaran||namaMataPelajaran.filter(Boolean).join(", ")||"Belum ada mata pelajaran";
             teacherProfileHost.innerHTML='<button type="button" id="openTeacherPublicProfile" class="teacher-profile-open" aria-haspopup="dialog" aria-controls="teacherPublicProfileDialog">'+
               '<span class="teacher-profile-avatar">'+
               (teacherPhoto?'<img src="'+amanHTML(teacherPhoto)+'" alt="" style="width:100%;height:100%;object-fit:cover">':'<i class="fa-solid fa-user-tie"></i>')+
               '</span><span class="teacher-profile-summary"><strong>'+amanHTML(teacherDisplayName)+'</strong>'+
-              '<small>Guru Pengampu</small><small>Kelas: '+amanHTML(subjectLabel)+'</small><em>Lihat profil Guru <i class="fa-solid fa-arrow-right"></i></em></span>'+
+              '<small>Guru Pengampu</small><small>Mata pelajaran: '+amanHTML(subjectLabel)+'</small><em>Lihat profil Guru <i class="fa-solid fa-arrow-right"></i></em></span>'+
               '<i class="fa-solid fa-chevron-right teacher-profile-chevron" aria-hidden="true"></i></button>';
             let teacherOverlay=document.getElementById("teacherPublicProfileOverlay");
             if(!teacherOverlay){
@@ -2341,7 +2387,7 @@
               '<div class="teacher-profile-panel-body"><div class="teacher-profile-panel-avatar">'+
               (teacherPhoto?'<img src="'+amanHTML(teacherPhoto)+'" alt="Foto '+amanHTML(teacherDisplayName)+'">':'<i class="fa-solid fa-user-tie"></i>')+
               '</div><div class="teacher-profile-panel-identity"><h3>'+amanHTML(teacherDisplayName)+'</h3><p>Guru Pengampu</p></div>'+
-              '<div class="teacher-profile-detail"><span>Kelas Pembelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
+              '<div class="teacher-profile-detail"><span>Mata Pelajaran</span><strong>'+amanHTML(subjectLabel)+'</strong></div>'+
               '<div class="teacher-profile-detail"><span>Kelas</span><strong>'+amanHTML(namaKelas)+'</strong></div>'+
               (teacherNip?'<div class="teacher-profile-detail"><span>NIP / NUPTK</span><strong>'+amanHTML(teacherNip)+'</strong></div>':'')+
               (teacherEducation?'<div class="teacher-profile-detail"><span>Pendidikan terakhir</span><strong>'+amanHTML(teacherEducation)+'</strong></div>':'')+
