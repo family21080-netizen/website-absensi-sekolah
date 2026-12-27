@@ -49,7 +49,7 @@ async function render(){
 document.getElementById("tabs").addEventListener("click",async e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;try{await render();msg("");}catch(err){msg("Gagal memuat: "+(err.code||err.message));}});
 onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}user=u;try{
  profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:[]).map(x=>String(x).trim().toLowerCase());
- if(profile.statusAkun!=="aktif")throw new Error("Akun belum aktif.");
+ if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
  if(!classId)throw new Error("ID kelas tidak tersedia.");
  const snap=await getDoc(classRef);if(!snap.exists())throw new Error("Kelas tidak ditemukan.");klass=snap.data();
  owner=klass.pemilikUid===u.uid||roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
