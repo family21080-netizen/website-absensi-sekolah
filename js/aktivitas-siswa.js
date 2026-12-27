@@ -91,7 +91,7 @@ async function classDocs(name,idKelas,uid=""){
     return submissionSnap.docs.map(d=>{
      const x=d.data();
      return {id:d.id,idKelas:klass.id,namaKelasSumber:klass.namaKelas||"Kelas Pembelajaran",
-      judulFolder:taskNames.get(x.idTugas)||"Pengumpulan Tugas",deskripsiFolder:x.catatan||"",
+      judulFolder:taskNames.get(x.idTugas)||"Pengumpulan Tugas",deskripsiFolder:[x.catatan,x.catatanGuru].filter(Boolean).join(" · "),
       linkFolder:x.link||"",namaGuru:klass.namaPemilik||"Guru",dibuatPada:x.dikirimPada,
       statusPengumpulan:x.status||"terkirim",statusPenilaian:x.statusPenilaian||"",nilai:x.nilai??null,catatanGuru:x.catatanGuru||"",sumberKelasPembelajaran:true};
     });
