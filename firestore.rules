@@ -1739,7 +1739,57 @@ service cloud.firestore {
 
       allow read: if pengelolaUtama() || punyaPeran(['admin']);
 
+      // Payload umum dibatasi agar Admin dan Siswa hanya dapat menulis
+      // catatan aktivitas dengan identitas pelaku dan masa retensi yang sah.
+      function catatanAktivitasUmumValid() {
+        return request.resource.data.keys().hasAll([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
+            'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
+            'keterangan', 'statusBaru', 'dibuatPada', 'hapusPada'
+          ])
+          && request.resource.data.idAudit == id
+          && request.resource.data.jenisAktivitas is string
+          && request.resource.data.jenisAktivitas.size() <= 80
+          && request.resource.data.aktivitas is string
+          && request.resource.data.aktivitas.size() <= 200
+          && request.resource.data.pelakuUid == request.auth.uid
+          && request.resource.data.namaPelaku is string
+          && request.resource.data.namaPelaku.size() <= 120
+          && request.resource.data.targetNama is string
+          && request.resource.data.targetNama.size() <= 160
+          && request.resource.data.targetUid is string
+          && request.resource.data.idKelas is string
+          && request.resource.data.keterangan is string
+          && request.resource.data.keterangan.size() <= 1000
+          && request.resource.data.statusBaru is string
+          && request.resource.data.statusBaru.size() <= 80
+          && request.resource.data.dibuatPada == request.time
+          && request.resource.data.hapusPada is timestamp
+          && request.resource.data.hapusPada > request.time;
+      }
+
       allow create: if pengelolaUtama()
+        || (
+          // Catatan umum yang dibuat Admin yang sudah aktif.
+          punyaPeran(['admin'])
+          && catatanAktivitasUmumValid()
+        )
+        || (
+          // Siswa hanya boleh mencatat pengajuan izin miliknya sendiri.
+          punyaPeran(['siswa'])
+          && catatanAktivitasUmumValid()
+          && request.resource.data.jenisAktivitas == 'permohonan_izin_diajukan'
+          && request.resource.data.aktivitas == 'Mengajukan permohonan izin'
+          && request.resource.data.targetUid == request.auth.uid
+          && request.resource.data.idKelas == profilSaya().idKelas
+          && request.resource.data.statusBaru == 'menunggu'
+          && siswaAktifUntukKelas(request.resource.data.idKelas)
+        )
         || (
           // Catatan perubahan status akun yang dibuat Admin.
           punyaPeran(['admin'])
