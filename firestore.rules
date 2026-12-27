@@ -2686,7 +2686,17 @@ service cloud.firestore {
     }
 
     match /anggotaKelasPembelajaran/{idKeanggotaan} {
-      allow get, list: if sudahLogin()
+      // Siswa perlu dapat memeriksa ID keanggotaan deterministiknya sebelum
+      // membuat permintaan pertama. Dokumen yang belum ada tidak membuka data.
+      allow get: if sudahLogin()
+        && (
+          resource == null
+          || resource.data.siswaUid == request.auth.uid
+          || resource.data.pemilikUid == request.auth.uid
+          || pengelolaMateri()
+        );
+
+      allow list: if sudahLogin()
         && (
           resource.data.siswaUid == request.auth.uid
           || resource.data.pemilikUid == request.auth.uid
