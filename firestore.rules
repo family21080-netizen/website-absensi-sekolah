@@ -2571,7 +2571,10 @@ service cloud.firestore {
     // ==========================================
 
     match /kelasPembelajaran/{idKelasPembelajaran} {
-      allow get: if akunAktif();
+      // Pengguna yang sudah login boleh membaca satu dokumen kelas, termasuk
+      // saat memeriksa kode gabung atau memuat kelas dari keanggotaannya.
+      // Izin list, create, update, dan seluruh konten tetap dibatasi di bawah.
+      allow get: if sudahLogin();
 
       allow list: if pengelolaMateri()
         || (
