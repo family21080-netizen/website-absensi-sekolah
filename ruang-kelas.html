@@ -990,8 +990,6 @@
     let uidSiswaAktif = null;
     let hentikanPantauanMateri = null;
     let timerPembaruanPengumuman = null;
-    const requestedSubjectId = "";
-    let subjectDataAktif = null;
 
     const cacheData = {
       materi:null,
@@ -1540,7 +1538,7 @@
           <div class="record-list">
             ${data.map(item => {
               const hari = item.Hari || "Hari belum ditentukan";
-              const mapel = item.namaMataPelajaran || "Mata pelajaran belum ditentukan";
+              const mapel = item.namaMataPelajaran || "Tugas kelas";
               const mulai = formatJam(item.jamMulai);
               const selesai = formatJam(item.jamSelesai);
               const ruang = item.ruangKelas || dataRingkasan.namaKelas;
