@@ -15,6 +15,21 @@ button,.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;paddin
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.notice{padding:11px 13px;border-radius:10px;background:#eef5ff;color:#315b91;font-size:12px;line-height:1.6;margin:12px 0}
 .status{font-size:12px;color:var(--muted);min-height:18px;margin-top:9px}.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item strong{font-size:14px}.meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.code{font-weight:800;letter-spacing:1.5px;color:#245da3}.empty{color:var(--muted);font-size:13px;padding:18px;text-align:center;border:1px dashed #d7e1ed;border-radius:12px}.tag{display:inline-block;background:#edf4ff;color:#315b91;border-radius:20px;padding:4px 8px;font-size:10px;margin-top:6px}
 @media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin-left:0;padding:18px 14px}.grid{grid-template-columns:1fr}.top h1{font-size:21px}}
+
+/* Tata letak responsif seragam dengan Ruang Pembelajaran. */
+.main{width:calc(100% - 260px);min-width:0;max-width:1200px;margin-right:auto}
+.top{flex-wrap:wrap;min-width:0}
+.top>div:first-of-type{flex:1 1 220px;min-width:0}
+.top h1{overflow-wrap:anywhere}
+#accountInfo{max-width:42%;overflow-wrap:anywhere;text-align:right}
+.card,.item,.list{min-width:0;max-width:100%}
+.item{flex-wrap:wrap;overflow-wrap:anywhere}
+.item>div{width:100%;min-width:0}
+.meta,.notice,.status,.code{overflow-wrap:anywhere}
+input,textarea{min-width:0;max-width:100%}
+.actions>*{max-width:100%;min-width:0}
+@media(max-width:850px){.main{width:100%;margin:0;padding:18px 14px}.top{gap:10px}.top>div:first-of-type{flex:1 1 180px}#accountInfo{max-width:100%;flex:1 1 100%;text-align:left;margin-left:50px}.grid{grid-template-columns:minmax(0,1fr)}.card{padding:16px}.item{padding:12px}}
+@media(max-width:380px){.top h1{font-size:19px}.card{padding:13px}.actions button,.actions .btn{font-size:12px;padding:9px 11px}}
 </style>
 </head>
 <body>
@@ -63,16 +78,26 @@ async function loadMine(){
    : query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",user.uid));
  const snap=await getDocs(q);
  if(snap.empty){renderEmpty("myClasses",isTeacher()?"Belum ada kelas yang dibuat.":"Belum mengikuti kelas pembelajaran.");return;}
- const rows=[];
- for(const d of snap.docs){
-  if(isTeacher())rows.push({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"});
-  else{
-   const m=d.data();const c=await getDoc(classRef(m.idKelas));
-   if(c.exists())rows.push({id:c.id,...c.data(),membershipStatus:m.statusKeanggotaan});
-  }
- }
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
+ const rows=isTeacher()
+  ?snap.docs.map(d=>({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"}))
+  : (await Promise.all(snap.docs.map(async d=>{
+    const m=d.data();
+    try{
+     const classSnap=await getDoc(classRef(m.idKelas));
+     if(!classSnap.exists())return null;
+     const data=classSnap.data();
+     return {id:classSnap.id,...data,membershipStatus:data.statusKelas==="aktif"?m.statusKeanggotaan:"nonaktif"};
+    }catch(error){console.warn("Kelas pembelajaran tidak dapat dimuat:",m.idKelas,error);return null;}
+   }))).filter(Boolean);
+ host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?(x.statusKelas==="aktif"?"Kelas aktif":"Kelas nonaktif"):x.membershipStatus==="nonaktif"?"Kelas nonaktif":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+(isTeacher()?'<div class="actions"><button type="button" class="btn-light" data-toggle-class="'+esc(x.id)+'" data-current-status="'+esc(x.statusKelas||"aktif")+'">'+(x.statusKelas==="aktif"?"Nonaktifkan kelas":"Aktifkan kelas")+'</button></div>':"")+'</div></article>').join("");
 }
+$("myClasses").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-toggle-class]");if(!button)return;
+ const id=button.dataset.toggleClass,next=button.dataset.currentStatus==="aktif"?"nonaktif":"aktif";
+ button.disabled=true;
+ try{await updateDoc(classRef(id),{statusKelas:next,diperbaruiPada:serverTimestamp()});await loadMine();showStatus("createStatus",next==="aktif"?"Kelas diaktifkan kembali.":"Kelas dinonaktifkan. Keanggotaan dan data kelas tetap tersimpan.");}
+ catch(err){showStatus("createStatus","Gagal mengubah status kelas: "+(err.code||err.message));button.disabled=false;}
+});
 async function loadRequests(){
  if(!isTeacher())return;
  const requestQuery=isManager()

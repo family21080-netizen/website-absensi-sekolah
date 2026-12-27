@@ -1,0 +1,30 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "anggotaKelasPembelajaran",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pemilikUid", "order": "ASCENDING" },
+        { "fieldPath": "statusKeanggotaan", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "anggotaKelasPembelajaran",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "idKelas", "order": "ASCENDING" },
+        { "fieldPath": "statusKeanggotaan", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "anggotaKelasPembelajaran",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "idKelas", "order": "ASCENDING" },
+        { "fieldPath": "pemilikUid", "order": "ASCENDING" },
+        { "fieldPath": "statusKeanggotaan", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

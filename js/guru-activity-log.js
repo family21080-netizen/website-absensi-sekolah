@@ -7,7 +7,7 @@ import {
  * Kegagalan pencatatan tidak membatalkan operasi utama.
  */
 export async function catatAktivitasGuru(db, user, profile, data = {}) {
-  if (!db || !user?.uid || (!data.idKelas && !data.targetUid)) {
+  if (!db || !user?.uid || !String(data.idKelas || "").trim()) {
     return { ok: false, error: new Error("Identitas Guru atau kelas tidak tersedia.") };
   }
   const ref = doc(collection(db, "riwayatAktivitasGuru"));

@@ -4,6 +4,25 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#24344d;font-family:Inter,system-ui,Arial,sans-serif}.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}.brand{font-weight:800;padding:0 8px 20px;color:#fff}.main{margin-left:260px;padding:26px;max-width:1200px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font-size:24px;margin:0}.muted{color:#718096;font-size:12px}.tabs{display:flex;gap:8px;overflow:auto;padding:16px 0}.tabs button,.btn{border:0;border-radius:9px;padding:10px 13px;background:#eaf1fa;color:#315b91;font-weight:650;white-space:nowrap;cursor:pointer}.tabs button.active,.primary{background:#3978c9;color:white}.panel{background:white;border:1px solid #e3eaf3;border-radius:15px;padding:20px;box-shadow:0 5px 18px #18365a08}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-size:12px;font-weight:650;margin:12px 0 6px}.field input,.field textarea,.field select{width:100%;border:1px solid #d9e2ee;border-radius:9px;padding:10px;font:inherit;font-size:13px}.field textarea{min-height:80px}.list{display:grid;gap:10px}.item{border:1px solid #e3eaf3;border-radius:12px;padding:13px}.item strong{font-size:14px}.item p{font-size:13px;line-height:1.6;white-space:pre-wrap}.item small{color:#718096}.status{font-size:12px;color:#718096;margin-top:10px;min-height:18px}.empty{border:1px dashed #d4dfeb;border-radius:12px;text-align:center;padding:22px;color:#718096;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#eef5ff;color:#315b91;padding:12px;border-radius:10px;font-size:12px;line-height:1.6;margin:15px 0}
 @media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin:0;padding:17px 13px}.grid{grid-template-columns:1fr}.top h1{font-size:20px}}
+
+/* Konsistensi tata letak dan pencegahan elemen meluber pada layar kecil. */
+.main{width:calc(100% - 260px);min-width:0;max-width:1200px;margin-right:auto}
+.top{flex-wrap:wrap;min-width:0}
+.top>div:first-of-type{flex:1 1 220px;min-width:0}
+.top h1{overflow-wrap:anywhere}
+.top>.btn{flex:0 0 auto}
+.panel,.item,.field{min-width:0;max-width:100%}
+.item,.item p,.item small,.status,.notice{overflow-wrap:anywhere;word-break:normal}
+.field input,.field textarea,.field select{min-width:0;max-width:100%}
+.tabs{max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin}
+.tabs button{flex:0 0 auto}
+.actions>*{max-width:100%;min-width:0}
+.item details{width:100%;min-width:0}
+.item summary{cursor:pointer;color:#315b91;font-size:13px;font-weight:650;padding:8px 0}
+.item .field{width:100%}
+@media(max-width:850px){.main{width:100%;margin:0;padding:17px 13px}.top{gap:10px}.top>div:first-of-type{flex:1 1 180px}.top>.btn{margin-left:auto}.panel{padding:15px}.grid{grid-template-columns:minmax(0,1fr)}.tabs{padding:12px 0}.item{padding:12px}}
+@media(max-width:380px){.top h1{font-size:18px}.top>.btn{padding:8px 10px;font-size:12px}.panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.tabs button,.btn{scroll-behavior:auto;transition:none}}
 </style></head><body><aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
 <main class="main"><header class="top"><div><h1 id="className">Ruang Pembelajaran</h1><div class="muted" id="classMeta">Memeriksa akses kelas…</div></div><a class="btn" href="./kelas-pembelajaran.html">Kembali</a></header>
 <div class="notice">Ruang pembelajaran ini menggunakan keanggotaan kelas tersendiri. Tidak mengubah kelas utama, nomor absen, maupun absensi sekolah.</div>
@@ -13,20 +32,33 @@
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js?v=20261225-session-shared-v3";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {doc,getDoc,getDocs,collection,query,where,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import {doc,getDoc,getDocs,collection,query,where,addDoc,serverTimestamp,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),classId=params.get("id")||"";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user,profile,roles=[],klass,owner=false,member=false,tab="ringkasan";
-const classRef=doc(db,"kelasPembelajaran",classId),sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
+const classRef=classId?doc(db,"kelasPembelajaran",classId):null,sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
 function msg(t){$("status").textContent=t}
 function empty(t){$("content").innerHTML='<div class="empty">'+esc(t)+'</div>'}
 async function records(name){const s=await getDocs(query(sub(name),where("status","==","aktif")));return s.docs.map(d=>({id:d.id,...d.data()}));}
-function formMarkup(kind){if(!owner)return "";const config={
- materi:["Judul materi","judul","Deskripsi / tautan materi","deskripsi"],
- tugas:["Judul tugas","judul","Instruksi / tautan tugas","deskripsi"],
- pengumuman:["Judul pengumuman","judul","Isi pengumuman","deskripsi"],
- jadwal:["Nama kegiatan / jadwal","judul","Hari, jam, atau keterangan","deskripsi"]
- }[kind];return '<form class="field" id="entryForm"><div class="grid"><div><label>'+config[0]+'</label><input name="judul" maxlength="120" required></div><div><label>'+config[2]+'</label><textarea name="deskripsi" maxlength="2000"></textarea></div></div><div class="actions"><button class="btn primary" type="submit">Simpan</button></div></form>';}
+function formMarkup(kind){
+ if(!owner)return "";
+ const config={
+  materi:["Judul materi","Deskripsi materi","Tautan materi (HTTPS, opsional)"],
+  tugas:["Judul tugas","Instruksi tugas","Tautan lampiran (HTTPS, opsional)"],
+  pengumuman:["Judul pengumuman","Isi pengumuman","Lampiran (HTTPS, opsional)"],
+  jadwal:["Nama kegiatan / jadwal","Hari, jam, atau keterangan","Tautan informasi (opsional)"]
+ }[kind];
+ const schedule=kind==="pengumuman"
+  ?'<div><label>Mulai ditampilkan (opsional)</label><input name="waktuPublikasi" type="datetime-local"></div><div><label>Sembunyikan setelah (opsional)</label><input name="waktuHapus" type="datetime-local"></div>'
+  :"";
+ const deadline=kind==="tugas"
+  ?'<div><label>Batas pengumpulan (opsional)</label><input name="batasPengumpulan" type="datetime-local"></div>'
+  :"";
+ const day=kind==="jadwal"
+  ?'<div><label>Hari (opsional)</label><input name="Hari" maxlength="20" placeholder="Contoh: Senin"></div><div><label>Jam mulai</label><input name="jamMulai" type="time"></div><div><label>Jam selesai</label><input name="jamSelesai" type="time"></div>'
+  :"";
+ return '<form class="field" id="entryForm"><div class="grid"><div><label>'+config[0]+'</label><input name="judul" maxlength="120" required></div><div><label>'+config[1]+'</label><textarea name="deskripsi" maxlength="2000"></textarea></div><div><label>'+config[2]+'</label><input name="link" type="url" inputmode="url" placeholder="https://..."></div>'+deadline+schedule+day+'</div><div class="actions"><button class="btn primary" type="submit">Simpan</button></div></form>';
+}
 async function render(){
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  if(tab==="ringkasan"){$("content").innerHTML='<h2>Ringkasan kelas</h2><p>'+esc(klass.deskripsi||"Belum ada deskripsi.")+'</p><div class="grid"><div class="item"><strong>Guru/pemilik</strong><p>'+esc(klass.namaPemilik||"Guru")+'</p></div><div class="item"><strong>Status keanggotaan</strong><p>'+(owner?"Pemilik kelas":"Anggota aktif")+'</p></div></div>';return;}
@@ -38,13 +70,67 @@ async function render(){
   const s=await getDocs(memberQuery);
   const rows=s.docs.map(d=>d.data());$("content").innerHTML='<h2>Anggota aktif ('+rows.length+')</h2><div class="list">'+(rows.length?rows.map(x=>'<article class="item"><strong>'+esc(x.namaSiswa||"Siswa")+'</strong><div><small>'+esc(x.emailSiswa||"")+'</small></div></article>').join(""):'<div class="empty">Belum ada anggota aktif.</div>')+'</div>';return;
  }
- const rows=await records(tab);const names={materi:"Materi",tugas:"Tugas",pengumuman:"Pengumuman",jadwal:"Jadwal"};
- $("content").innerHTML='<h2>'+names[tab]+'</h2>'+formMarkup(tab)+'<div class="list" style="margin-top:16px">'+(rows.length?rows.sort((a,b)=>(b.dibuatPada?.seconds||0)-(a.dibuatPada?.seconds||0)).map(x=>'<article class="item"><strong>'+esc(x.judul||"Tanpa judul")+'</strong><p>'+esc(x.deskripsi||"")+'</p><small>'+esc(x.namaPembuat||"Guru")+'</small>'+(tab==="tugas"&&!owner?'<form class="field task-submit-form" data-task-id="'+esc(x.id)+'"><label>Tautan hasil tugas (HTTPS)</label><input name="link" type="url" required placeholder="Tempel tautan hasil tugas"><label>Catatan (opsional)</label><textarea name="catatan" maxlength="1000"></textarea><div class="actions"><button class="btn primary" type="submit">Kirim tugas</button></div></form>':"")+'</article>').join(""):'<div class="empty">Belum ada '+names[tab].toLowerCase()+' pada kelas ini.</div>')+'</div>'+(tab==="tugas"&&owner?'<div id="taskSubmissions" style="margin-top:18px"><h3>Pengumpulan siswa</h3><div class="empty">Memuat pengumpulan…</div></div>':"");
+ const rows=await records(tab),now=Date.now();const names={materi:"Materi",tugas:"Tugas",pengumuman:"Pengumuman",jadwal:"Jadwal"};
+ const visibleRows=owner?rows:rows.filter(x=>(!x.waktuPublikasi||(x.waktuPublikasi.toDate?x.waktuPublikasi.toDate().getTime():new Date(x.waktuPublikasi).getTime())<=now)&&(!x.waktuHapus||(x.waktuHapus.toDate?x.waktuHapus.toDate().getTime():new Date(x.waktuHapus).getTime())>now));
+ $("content").innerHTML='<h2>'+names[tab]+'</h2>'+formMarkup(tab)+'<div class="list" style="margin-top:16px">'+(visibleRows.length?visibleRows.sort((a,b)=>(b.dibuatPada?.seconds||0)-(a.dibuatPada?.seconds||0)).map(x=>'<article class="item"><strong>'+esc(x.judul||"Tanpa judul")+'</strong><p>'+esc(x.deskripsi||"")+'</p><small>'+esc(x.namaPembuat||"Guru")+'</small>'+(tab==="jadwal"&&(x.Hari||x.jamMulai||x.jamSelesai)?'<p><small>'+esc(x.Hari||"")+' · '+esc(x.jamMulai||"—")+'–'+esc(x.jamSelesai||"—")+'</small></p>':"")+(tab==="tugas"&&x.batasPengumpulan?'<p><small>Batas: '+esc(x.batasPengumpulan.toDate?x.batasPengumpulan.toDate().toLocaleString("id-ID"):new Date(x.batasPengumpulan).toLocaleString("id-ID"))+'</small></p>':"")+(x.link&&/^https:\/\//i.test(x.link)?'<div class="actions"><a class="btn" href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">Buka tautan</a></div>':"")+(tab==="tugas"&&!owner?(!x.batasPengumpulan||(x.batasPengumpulan.toDate?x.batasPengumpulan.toDate().getTime():new Date(x.batasPengumpulan).getTime())>=Date.now()?'<form class="field task-submit-form" data-task-id="'+esc(x.id)+'"><label>Tautan hasil tugas (HTTPS)</label><input name="link" type="url" required placeholder="Tempel tautan hasil tugas"><label>Catatan (opsional)</label><textarea name="catatan" maxlength="1000"></textarea><div class="actions"><button class="btn primary" type="submit">Kirim tugas</button></div></form>':'<small>Batas pengumpulan telah lewat.</small>'):"")+(owner?'<details class="field"><summary>Ubah konten</summary><form class="content-edit-form" data-edit-id="'+esc(x.id)+'"><label>Judul</label><input name="judul" maxlength="120" required value="'+esc(x.judul||"")+'"><label>Deskripsi</label><textarea name="deskripsi" maxlength="2000">'+esc(x.deskripsi||"")+'</textarea><label>Tautan HTTPS (opsional)</label><input name="link" type="url" value="'+esc(x.link||"")+'"><div class="actions"><button class="btn primary" type="submit">Simpan perubahan</button><button class="btn" type="button" data-delete-content="'+esc(x.id)+'">Hapus</button></div></form></details>':"")+'</article>').join(""):'<div class="empty">Belum ada '+names[tab].toLowerCase()+' yang sedang ditampilkan.</div>')+'</div>'+(tab==="tugas"&&owner?'<div id="taskSubmissions" style="margin-top:18px"><h3>Pengumpulan siswa</h3><div class="empty">Memuat pengumpulan…</div></div>':"");
+
+ $("content").querySelectorAll(".content-edit-form").forEach(form=>form.addEventListener("submit",async e=>{
+  e.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
+  try{
+   const fd=new FormData(form),judul=String(fd.get("judul")||"").trim(),deskripsi=String(fd.get("deskripsi")||"").trim(),link=String(fd.get("link")||"").trim();
+   if(link&&!/^https:\/\//i.test(link))throw new Error("Tautan harus menggunakan HTTPS.");
+   await updateDoc(doc(db,"kelasPembelajaran",classId,tab,form.dataset.editId),{judul,deskripsi,link,diperbaruiPada:serverTimestamp()});
+   msg("Konten berhasil diperbarui.");await render();
+  }catch(err){msg("Gagal memperbarui: "+(err.code||err.message));button.disabled=false;}
+ }));
+ $("content").querySelectorAll("[data-delete-content]").forEach(button=>button.addEventListener("click",async()=>{
+  if(!confirm("Hapus konten ini dari ruang pembelajaran?"))return;button.disabled=true;
+  try{await deleteDoc(doc(db,"kelasPembelajaran",classId,tab,button.dataset.deleteContent));msg("Konten berhasil dihapus.");await render();}
+  catch(err){msg("Gagal menghapus: "+(err.code||err.message));button.disabled=false;}
+ }));
+
  if(tab==="tugas"&&owner){
-  try{const ss=await getDocs(sub("pengumpulan"));const host=$("taskSubmissions");host.innerHTML='<h3>Pengumpulan siswa ('+ss.size+')</h3><div class="list">'+(ss.empty?'<div class="empty">Belum ada tugas yang dikumpulkan.</div>':ss.docs.map(d=>{const x=d.data();return '<article class="item"><strong>'+esc(x.namaSiswa||"Siswa")+'</strong><p>'+esc(x.catatan||"Tanpa catatan")+'</p><small>'+esc(x.link||"")+'</small><div class="actions"><a class="btn" href="'+esc(x.link||"#")+'" target="_blank" rel="noopener noreferrer">Buka hasil</a></div></article>';}).join(""))+'</div>';}catch(err){$("taskSubmissions").innerHTML='<div class="empty">Pengumpulan tidak dapat dimuat: '+esc(err.code||err.message)+'</div>';}
+  try{
+   const ss=await getDocs(sub("pengumpulan")),host=$("taskSubmissions"),taskNames=new Map(rows.map(x=>[x.id,x.judul||"Tugas"]));
+   host.innerHTML='<h3>Pengumpulan siswa ('+ss.size+')</h3><div class="list">'+(ss.empty?'<div class="empty">Belum ada tugas yang dikumpulkan.</div>':ss.docs.map(d=>{const x=d.data();return '<article class="item"><strong>'+esc(x.namaSiswa||"Siswa")+' · '+esc(taskNames.get(x.idTugas)||"Tugas")+'</strong><p>'+esc(x.catatan||"Tanpa catatan")+'</p><div class="actions"><a class="btn" href="'+esc(x.link||"#")+'" target="_blank" rel="noopener noreferrer">Buka hasil</a></div><form class="field grade-form" data-grade-id="'+esc(d.id)+'"><label>Status penilaian</label><select name="statusPenilaian"><option value="dinilai" '+(x.statusPenilaian==="dinilai"?"selected":"")+'>Dinilai</option><option value="perlu_perbaikan" '+(x.statusPenilaian==="perlu_perbaikan"?"selected":"")+'>Perlu perbaikan</option></select><label>Nilai (0–100)</label><input name="nilai" type="number" min="0" max="100" step="1" value="'+(x.nilai??"")+'"><label>Catatan Guru</label><textarea name="catatanGuru" maxlength="1000">'+esc(x.catatanGuru||"")+'</textarea><div class="actions"><button class="btn primary" type="submit">Simpan penilaian</button></div></form></article>';}).join(""))+'</div>';
+   host.querySelectorAll(".grade-form").forEach(form=>form.addEventListener("submit",async e=>{
+    e.preventDefault();const button=form.querySelector("button");button.disabled=true;
+    try{
+     const fd=new FormData(form),raw=String(fd.get("nilai")||"").trim(),statusPenilaian=String(fd.get("statusPenilaian")||"dinilai"),catatanGuru=String(fd.get("catatanGuru")||"").trim();
+     const payload={statusPenilaian,catatanGuru,dinilaiPada:serverTimestamp(),dinilaiOleh:user.uid};
+     if(raw!==""){const nilai=Number(raw);if(!Number.isInteger(nilai)||nilai<0||nilai>100)throw new Error("Nilai harus bilangan bulat 0–100.");payload.nilai=nilai;}
+     await updateDoc(doc(db,"kelasPembelajaran",classId,"pengumpulan",form.dataset.gradeId),payload);
+     msg("Penilaian berhasil disimpan.");await render();
+    }catch(err){msg("Gagal menyimpan penilaian: "+(err.code||err.message));button.disabled=false;}
+   }));
+  }catch(err){$("taskSubmissions").innerHTML='<div class="empty">Pengumpulan tidak dapat dimuat: '+esc(err.code||err.message)+'</div>';}
  }
  document.querySelectorAll(".task-submit-form").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;try{const fd=new FormData(form),link=String(fd.get("link")||"").trim();if(!/^https:\/\//i.test(link))throw new Error("Tautan harus menggunakan HTTPS.");await addDoc(sub("pengumpulan"),{idTugas:form.dataset.taskId,idSiswa:user.uid,namaSiswa:profile.namaLengkap||user.displayName||user.email||"Siswa",link,catatan:String(fd.get("catatan")||"").trim(),status:"terkirim",dikirimPada:serverTimestamp()});form.innerHTML='<div class="status">Tugas berhasil dikirim.</div>';}catch(err){msg("Gagal mengirim tugas: "+(err.code||err.message));btn.disabled=false;}}));
- const form=$("entryForm");if(form)form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;try{const fd=new FormData(form);await addDoc(sub(tab),{judul:String(fd.get("judul")||"").trim(),deskripsi:String(fd.get("deskripsi")||"").trim(),status:"aktif",dibuatOleh:user.uid,namaPembuat:profile.namaLengkap||user.displayName||"Guru",dibuatPada:serverTimestamp()});msg("Data berhasil disimpan.");await render();}catch(err){msg("Gagal menyimpan: "+(err.code||err.message));btn.disabled=false;}});
+ const form=$("entryForm");if(form)form.addEventListener("submit",async e=>{
+  e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;
+  try{
+   const fd=new FormData(form),link=String(fd.get("link")||"").trim();
+   if(link&&!/^https:\/\//i.test(link))throw new Error("Tautan harus menggunakan HTTPS.");
+   const payload={judul:String(fd.get("judul")||"").trim(),deskripsi:String(fd.get("deskripsi")||"").trim(),
+    status:"aktif",dibuatOleh:user.uid,namaPembuat:profile.namaLengkap||user.displayName||"Guru",
+    dibuatPada:serverTimestamp()};
+   if(link)payload.link=link;
+   if(tab==="tugas"&&fd.get("batasPengumpulan"))payload.batasPengumpulan=new Date(String(fd.get("batasPengumpulan")));
+   if(tab==="jadwal"){
+    payload.Hari=String(fd.get("Hari")||"").trim();
+    payload.jamMulai=String(fd.get("jamMulai")||"");
+    payload.jamSelesai=String(fd.get("jamSelesai")||"");
+    if(payload.jamMulai&&payload.jamSelesai&&payload.jamSelesai<=payload.jamMulai)throw new Error("Jam selesai harus setelah jam mulai.");
+   }
+   if(tab==="pengumuman"){
+    const start=String(fd.get("waktuPublikasi")||""),end=String(fd.get("waktuHapus")||"");
+    if(start)payload.waktuPublikasi=new Date(start);
+    if(end)payload.waktuHapus=new Date(end);
+    if(start&&end&&new Date(end)<=new Date(start))throw new Error("Waktu sembunyi harus setelah waktu tayang.");
+   }
+   await addDoc(sub(tab),payload);msg("Data berhasil disimpan.");await render();
+  }catch(err){msg("Gagal menyimpan: "+(err.code||err.message));btn.disabled=false;}
+ });
 }
 document.getElementById("tabs").addEventListener("click",async e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;try{await render();msg("");}catch(err){msg("Gagal memuat: "+(err.code||err.message));}});
 onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}user=u;try{
@@ -53,7 +139,7 @@ onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}us
  if(!classId)throw new Error("ID kelas tidak tersedia.");
  const snap=await getDoc(classRef);if(!snap.exists())throw new Error("Kelas tidak ditemukan.");klass=snap.data();
  owner=klass.pemilikUid===u.uid||roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
- if(!owner){const m=await getDoc(doc(db,"anggotaKelasPembelajaran",classId+"_"+u.uid));member=m.exists()&&m.data().statusKeanggotaan==="aktif"&&m.data().siswaUid===u.uid;}
+ if(!owner){if(klass.statusKelas!=="aktif")throw new Error("Kelas ini sedang tidak aktif.");const m=await getDoc(doc(db,"anggotaKelasPembelajaran",classId+"_"+u.uid));member=m.exists()&&m.data().statusKeanggotaan==="aktif"&&m.data().siswaUid===u.uid;}
  if(!owner&&!member)throw new Error("Akun belum menjadi anggota aktif kelas ini.");
  $("className").textContent=klass.namaKelas||"Ruang Pembelajaran";$("classMeta").textContent=owner?"Kelas yang Anda kelola":"Keanggotaan aktif";
  if(!owner)$("tabs").querySelector('[data-tab="anggota"]').remove();
