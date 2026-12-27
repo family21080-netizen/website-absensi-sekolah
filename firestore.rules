@@ -2708,7 +2708,7 @@ service cloud.firestore {
       allow update: if sudahLogin()
         && (
           (
-            resource.data.pemilikUid == request.auth.uid
+            (resource.data.pemilikUid == request.auth.uid || pengelolaMateri())
             && resource.data.statusKeanggotaan == 'menunggu'
             && request.resource.data.siswaUid == resource.data.siswaUid
             && request.resource.data.idKelas == resource.data.idKelas
