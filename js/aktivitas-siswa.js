@@ -93,7 +93,7 @@ function renderAttendance(data,historyOnly,user,idKelas){
  const records=data.map(x=>{
   const status=statusText(pickValue(x,["statusKehadiran","statusAbsensi","status","kehadiran"]));
   const tanggal=dateText(pickValue(x,["tanggalAbsensi","tanggal","dibuatPada","waktu","createdAt"]));
-  const mapel=pickValue(x,["namaMataPelajaran","mataPelajaran","mapel","judul"])||"";
+  const mapel=pickValue(x,["namaMataPelajaran","kelasPembelajaran","mapel","judul"])||"";
   const catatan=pickValue(x,["keterangan","catatan","alasan"])||"";
   return '<article class="record-card"><div class="record-top"><div class="record-title">'+safe(mapel||"Catatan Kehadiran")+'</div><span class="status-label attendance-status '+statusClass(status)+'">'+safe(status)+'</span></div><div class="record-meta"><span><i class="fa-regular fa-calendar"></i>'+safe(tanggal)+'</span>'+(catatan?'<span><i class="fa-regular fa-note-sticky"></i>'+safe(catatan)+'</span>':"")+'</div></article>';
  }).join("");
