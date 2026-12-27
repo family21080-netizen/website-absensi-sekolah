@@ -696,7 +696,31 @@ service cloud.firestore {
 
     match /sekolah/utama/kelas/{idKelas} {
 
-      allow get, list: if pengelolaUtama()
+      // Pembacaan satu dokumen kelas oleh Siswa dibolehkan untuk kelas
+      // yang tercatat pada profilnya, termasuk ketika kelas dinonaktifkan.
+      // Ini hanya membuka metadata kelas sendiri agar UI dapat menampilkan
+      // status nonaktif; bukan izin membaca konten atau anggota kelas.
+      allow get: if pengelolaUtama()
+        || punyaPeran(['admin'])
+        || (
+          punyaPeran(['guru'])
+          && (
+            resource.data.guruPengampu == request.auth.uid
+            || resource.data.dibuatOleh == request.auth.uid
+          )
+        )
+        || (
+          sudahLogin()
+          && resource.data.statusKelas == 'aktif'
+        )
+        || (
+          punyaPeran(['siswa'])
+          && profilSaya().idKelas == idKelas
+        );
+
+      // Query daftar kelas tetap hanya mengembalikan kelas aktif untuk
+      // pengguna umum; Admin, Pengelola, dan Guru tetap dibatasi sesuai peran.
+      allow list: if pengelolaUtama()
         || punyaPeran(['admin'])
         || (
           punyaPeran(['guru'])
