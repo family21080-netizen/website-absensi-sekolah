@@ -18,6 +18,7 @@ button,.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;paddin
 </style>
 </head>
 <body>
+<aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
 <main class="main">
  <header class="top"><div><h1>Kelas Pembelajaran</h1><div class="sub">Kelas belajar mandiri yang dapat diikuti siswa lebih dari satu.</div></div><div id="accountInfo" class="sub">Memeriksa akun…</div></header>
  <div class="notice"><b>Pemisahan data:</b> Kelas Pembelajaran tidak mengubah Kelas Utama Sekolah, nomor absen, atau catatan absensi sekolah.</div>
@@ -116,4 +117,5 @@ onAuthStateChanged(auth,async u=>{
  }catch(err){$("myClasses").innerHTML='<div class="empty">'+esc(err.message||"Gagal memuat data.")+'</div>';}
 });
 </script>
+<script type="module" src="./js/sidebar-theme.js"></script>
 </body></html>
