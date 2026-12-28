@@ -41,6 +41,13 @@ service cloud.firestore {
         && mataPelajaranMilikGuru(idMataPelajaran, request.auth.uid);
     }
 
+    // Dokumen lama tanpa idMataPelajaran tetap dapat dikelola untuk
+    // kompatibilitas. Dokumen baru wajib mempertahankan relasi mapel aktif.
+    function mataPelajaranKontenTerhubung(idKelas, data) {
+      return !data.keys().hasAny(['idMataPelajaran'])
+        || mataPelajaranTerhubungUntukPenulis(idKelas, data.idMataPelajaran);
+    }
+
     // Batas jumlah kelas. Validasi kepemilikan khusus Guru dilakukan
     // terpisah untuk maksimal dua mata pelajaran agar tetap di bawah
     // batas pemanggilan dokumen Firestore Security Rules.
@@ -1597,6 +1604,9 @@ service cloud.firestore {
           && resource.data.diunggahOleh == request.auth.uid
           && request.resource.data.idKelas == resource.data.idKelas
           && request.resource.data.diunggahOleh == request.auth.uid
+          && request.resource.data.get('idMataPelajaran', null)
+            == resource.data.get('idMataPelajaran', null)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
 
       // Pengelola dapat menghapus semua materi.
@@ -1605,6 +1615,7 @@ service cloud.firestore {
         || (
           guruUntukKelas(resource.data.idKelas)
           && resource.data.diunggahOleh == request.auth.uid
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
     }
 
@@ -1633,10 +1644,16 @@ service cloud.firestore {
         || (
           guruUntukKelas(resource.data.idKelas)
           && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.get('idMataPelajaran', null)
+            == resource.data.get('idMataPelajaran', null)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
 
       allow delete: if pengelolaMateri()
-        || guruUntukKelas(resource.data.idKelas);
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
+        );
     }
 
     // ==========================================
@@ -1663,10 +1680,16 @@ service cloud.firestore {
         || (
           guruUntukKelas(resource.data.idKelas)
           && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.get('idMataPelajaran', null)
+            == resource.data.get('idMataPelajaran', null)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
 
       allow delete: if pengelolaUtama()
-        || guruUntukKelas(resource.data.idKelas);
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
+        );
     }
 
     // ==========================================
@@ -2024,10 +2047,16 @@ service cloud.firestore {
         || (
           guruUntukKelas(resource.data.idKelas)
           && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.get('idMataPelajaran', null)
+            == resource.data.get('idMataPelajaran', null)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
 
       allow delete: if pengelolaMateri()
-        || guruUntukKelas(resource.data.idKelas);
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
+        );
     }
 
     // ==========================================
@@ -2053,10 +2082,16 @@ service cloud.firestore {
         || (
           guruUntukKelas(resource.data.idKelas)
           && request.resource.data.idKelas == resource.data.idKelas
+          && request.resource.data.get('idMataPelajaran', null)
+            == resource.data.get('idMataPelajaran', null)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
         );
 
       allow delete: if pengelolaMateri()
-        || guruUntukKelas(resource.data.idKelas);
+        || (
+          guruUntukKelas(resource.data.idKelas)
+          && mataPelajaranKontenTerhubung(resource.data.idKelas, resource.data)
+        );
     }
 
     // ==========================================
