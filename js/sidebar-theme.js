@@ -181,7 +181,6 @@ if (sidebar) {
   };
   if (mobileNav.addEventListener) mobileNav.addEventListener("change", handleViewportChange);
   else mobileNav.addListener(handleViewportChange);
-}
 
   const hasExistingProfile = sidebar.querySelector("#sidebarAvatar") && sidebar.querySelector("#sidebarName");
   if (!hasExistingProfile && !sidebar.querySelector(".shared-sidebar-account")) {
