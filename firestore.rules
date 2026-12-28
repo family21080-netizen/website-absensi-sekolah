@@ -19,10 +19,6 @@ service cloud.firestore {
       return /databases/$(database)/documents/sekolah/utama/kelas/$(idKelas);
     }
 
-    function jurusanPath(idJurusan) {
-      return /databases/$(database)/documents/sekolah/utama/jurusan/$(idJurusan);
-    }
-
     function mataPelajaranMilikGuru(idMataPelajaran, uid) {
       return idMataPelajaran is string
         && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(idMataPelajaran))
@@ -58,13 +54,6 @@ service cloud.firestore {
         && ids.size() <= 2
         && (ids.size() == 0 || mataPelajaranMilikGuru(ids[0], uid))
         && (ids.size() <= 1 || mataPelajaranMilikGuru(ids[1], uid));
-    }
-
-    function jurusanMilikGuru(idJurusan, uid) {
-      return idJurusan is string
-        && exists(jurusanPath(idJurusan))
-        && get(jurusanPath(idJurusan)).data.guruUid == uid
-        && get(jurusanPath(idJurusan)).data.statusJurusan == 'aktif';
     }
 
     function pengajuanSiswaPath(uid) {
@@ -619,66 +608,6 @@ service cloud.firestore {
     // 6. DATA JURUSAN / MATA PELAJARAN
     // ==========================================
 
-    match /sekolah/utama/jurusan/{idJurusan} {
-      allow get, list: if pengelolaMateri()
-        || (
-          punyaPeran(['guru'])
-          && resource.data.guruUid == request.auth.uid
-        )
-        || (
-          punyaPeran(['siswa'])
-          && akunAktif()
-          && resource.data.statusJurusan == 'aktif'
-        );
-
-      allow create: if (
-          (
-            punyaPeran(['guru'])
-            || pengelolaMateri()
-          )
-          && request.resource.data.guruUid == request.auth.uid
-          && request.resource.data.dibuatOleh == request.auth.uid
-        )
-        && request.resource.data.keys().hasOnly([
-          'namaJurusan', 'deskripsi', 'guruUid', 'dibuatOleh',
-          'statusJurusan', 'dibuatPada', 'diperbaruiPada'
-        ])
-        && request.resource.data.namaJurusan is string
-        && request.resource.data.namaJurusan.size() >= 2
-        && request.resource.data.namaJurusan.size() <= 80
-        && request.resource.data.deskripsi is string
-        && request.resource.data.deskripsi.size() <= 500
-        && request.resource.data.statusJurusan == 'aktif'
-        && request.resource.data.dibuatPada == request.time
-        && request.resource.data.diperbaruiPada == request.time;
-
-      allow update: if (
-          pengelolaMateri()
-          || (
-            punyaPeran(['guru'])
-            && resource.data.guruUid == request.auth.uid
-          )
-        )
-        && request.resource.data.guruUid == resource.data.guruUid
-        && request.resource.data.dibuatOleh == resource.data.dibuatOleh
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly([
-            'namaJurusan', 'deskripsi', 'statusJurusan', 'diperbaruiPada'
-          ])
-        && request.resource.data.namaJurusan is string
-        && request.resource.data.namaJurusan.size() >= 2
-        && request.resource.data.namaJurusan.size() <= 80
-        && request.resource.data.deskripsi is string
-        && request.resource.data.deskripsi.size() <= 500
-        && request.resource.data.statusJurusan in ['aktif', 'nonaktif'];
-
-      allow delete: if pengelolaMateri()
-        || (
-          punyaPeran(['guru'])
-          && resource.data.guruUid == request.auth.uid
-        );
-    }
-
     // ==========================================
     // 6A. DATA MATA PELAJARAN
     // ==========================================
@@ -859,16 +788,6 @@ service cloud.firestore {
         || (
           punyaPeran(['admin'])
           && (
-            !('idJurusan' in request.resource.data)
-            || (
-              request.resource.data.idJurusan is string
-              && exists(jurusanPath(request.resource.data.idJurusan))
-              && get(jurusanPath(request.resource.data.idJurusan)).data.statusJurusan == 'aktif'
-              && request.resource.data.namaJurusan
-                == get(jurusanPath(request.resource.data.idJurusan)).data.namaJurusan
-            )
-          )
-          && (
             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mataPelajaranIds', 'namaMataPelajaranList'])
             || (daftarMataPelajaranValid(request.resource.data.mataPelajaranIds, request.auth.uid)
               && request.resource.data.namaMataPelajaranList is list
@@ -879,8 +798,6 @@ service cloud.firestore {
               'namaKelas',
               'kapasitasSiswa',
               'statusKelas',
-              'idJurusan',
-              'namaJurusan',
               'mataPelajaranIds',
               'namaMataPelajaranList',
               'idMataPelajaran',
@@ -922,17 +839,11 @@ service cloud.firestore {
                 == request.resource.data.mataPelajaranIds.size()
             )
           )
-          && (
-            !('idJurusan' in request.resource.data)
-            || jurusanMilikGuru(request.resource.data.idJurusan, request.auth.uid)
-          )
           && request.resource.data.diff(resource.data)
             .affectedKeys().hasOnly([
               'namaKelas',
               'kapasitasSiswa',
               'statusKelas',
-              'idJurusan',
-              'namaJurusan',
               'mataPelajaranIds',
               'namaMataPelajaranList',
               'idMataPelajaran',
@@ -1625,7 +1536,10 @@ service cloud.firestore {
       allow create: if pengelolaMateri()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
           && request.resource.data.diunggahOleh == request.auth.uid
         );
 
@@ -1662,7 +1576,10 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruDitugaskanUntukKelas(request.resource.data.idKelas)
-
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
         );
 
       // Guru hanya dapat mengubah tugas di kelas yang sama.
@@ -1690,7 +1607,10 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruDitugaskanUntukKelas(request.resource.data.idKelas)
-
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
         );
 
       allow update: if pengelolaUtama()
@@ -2048,7 +1968,10 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
         );
 
       allow update: if pengelolaUtama()
@@ -2074,7 +1997,10 @@ service cloud.firestore {
       allow create: if pengelolaUtama()
         || (
           guruUntukKelas(request.resource.data.idKelas)
-
+          && mataPelajaranTerhubungUntukPenulis(
+            request.resource.data.idKelas,
+            request.resource.data.idMataPelajaran
+          )
         );
 
       allow update: if pengelolaUtama()
