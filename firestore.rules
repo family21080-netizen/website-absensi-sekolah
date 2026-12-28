@@ -2739,6 +2739,11 @@ service cloud.firestore {
         && request.resource.data.idKelas is string
         && idKeanggotaan == request.resource.data.idKelas + '_' + request.auth.uid
         && request.resource.data.pemilikUid is string
+        && request.resource.data.keys().hasOnly(['idKelas', 'siswaUid', 'namaSiswa', 'emailSiswa', 'pemilikUid', 'namaKelas', 'statusKeanggotaan', 'bergabungPada'])
+        && request.resource.data.namaSiswa is string
+        && request.resource.data.namaSiswa.size() <= 120
+        && request.resource.data.emailSiswa is string
+        && request.resource.data.namaKelas is string
         && exists(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas))
         && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.statusKelas == 'aktif'
         && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.pemilikUid == request.resource.data.pemilikUid
