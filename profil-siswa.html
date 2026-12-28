@@ -1823,7 +1823,8 @@
         activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
       }
       try{
-        const subjectIds=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
+        const rawSubjectIds=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:[];
+        const subjectIds=rawSubjectIds.length?rawSubjectIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
         const subjectSnaps=subjectIds.length?await Promise.all(subjectIds.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
         const visibleSubjectIds=subjectSnaps.filter(s=>s?.exists()&&s.data().statusMataPelajaran==="aktif"&&s.data().tampilUntukSiswa!==false).map(s=>s.id);
         const [a,m,t]=await Promise.all([
