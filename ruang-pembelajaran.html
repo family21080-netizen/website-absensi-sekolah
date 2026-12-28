@@ -40,7 +40,7 @@ function formMarkup(kind){
  let extra="";
  if(kind==="materi")extra='<label>Tautan materi (HTTPS, opsional)</label><input name="tautan" type="url" inputmode="url" placeholder="https://...">';
  if(kind==="tugas")extra='<label>Batas pengumpulan (opsional)</label><input name="batasPengumpulan" type="datetime-local">';
- if(kind==="pengumuman")extra='<div class="grid"><div><label>Waktu publikasi (opsional)</label><input name="waktuPublikasi" type="datetime-local"></div><div><label>Waktu penghapusan otomatis (opsional)</label><input name="waktuHapus" type="datetime-local"></div></div>';
+ if(kind==="pengumuman")extra='<div class="grid"><div><label>Waktu publikasi (opsional)</label><input name="waktuPublikasi" type="datetime-local"></div><div><label>Waktu akhir tayang (otomatis disembunyikan)</label><input name="waktuHapus" type="datetime-local"></div></div>';
  if(kind==="jadwal")extra='<div class="grid"><div><label>Hari</label><select name="hari" required><option value="">Pilih hari</option><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select></div><div><label>Ruang / lokasi</label><input name="ruang" maxlength="80" placeholder="Contoh: Laboratorium"></div><div><label>Jam mulai</label><input name="jamMulai" type="time" required></div><div><label>Jam selesai</label><input name="jamSelesai" type="time" required></div></div>';
  return '<form class="field" id="entryForm"><div class="grid"><div><label>'+config[0]+'</label><input name="judul" maxlength="120" required></div><div><label>'+config[1]+'</label><textarea name="deskripsi" maxlength="2000"></textarea></div></div>'+extra+'<div class="actions"><button class="btn primary" type="submit">Simpan</button></div></form>';
 }
@@ -84,7 +84,7 @@ async function render(){
   }catch(err){$("taskSubmissions").innerHTML='<div class="empty">Pengumpulan tidak dapat dimuat: '+esc(err.code||err.message)+'</div>';}
  }
  document.querySelectorAll(".grade-form").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;try{const fd=new FormData(form),nilai=Number(fd.get("nilai"));if(!Number.isFinite(nilai)||nilai<0||nilai>100)throw new Error("Nilai harus 0 sampai 100.");await updateDoc(doc(sub("pengumpulan"),form.dataset.submissionId),{statusPenilaian:"dinilai",nilai,catatanGuru:String(fd.get("catatanGuru")||"").trim(),dinilaiPada:serverTimestamp(),dinilaiOleh:user.uid});msg("Penilaian berhasil disimpan.");await render();}catch(err){msg("Gagal menyimpan penilaian: "+(err.code||err.message));btn.disabled=false;}}));
- document.querySelectorAll(".task-submit-form").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;try{const fd=new FormData(form),link=String(fd.get("link")||"").trim();if(!/^https:\/\//i.test(link))throw new Error("Tautan harus menggunakan HTTPS.");const taskId=form.dataset.taskId,submissionId=taskId+"_"+user.uid,submissionRef=doc(sub("pengumpulan"),submissionId);await setDoc(submissionRef,{idTugas:taskId,idSiswa:user.uid,namaSiswa:profile.namaLengkap||user.displayName||user.email||"Siswa",link,catatan:String(fd.get("catatan")||"").trim(),status:"terkirim",statusPenilaian:"menunggu",dikirimPada:serverTimestamp()});form.innerHTML='<div class="status">Tugas berhasil dikirim.</div>';}catch(err){msg("Gagal mengirim tugas: "+(err.code||err.message));btn.disabled=false;}}));
+ document.querySelectorAll(".task-submit-form").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;try{const fd=new FormData(form),link=String(fd.get("link")||"").trim();try{const parsed=new URL(link);if(parsed.protocol!=="https:"||!parsed.hostname)throw new Error();}catch{throw new Error("Tautan hasil harus berupa alamat HTTPS yang valid.");}const taskId=form.dataset.taskId,submissionId=taskId+"_"+user.uid,submissionRef=doc(sub("pengumpulan"),submissionId);await setDoc(submissionRef,{idTugas:taskId,idSiswa:user.uid,namaSiswa:profile.namaLengkap||user.displayName||user.email||"Siswa",link,catatan:String(fd.get("catatan")||"").trim(),status:"terkirim",statusPenilaian:"menunggu",dikirimPada:serverTimestamp()});form.innerHTML='<div class="status">Tugas berhasil dikirim.</div>';}catch(err){msg("Gagal mengirim tugas: "+(err.code||err.message));btn.disabled=false;}}));
   const form=$("entryForm");if(form)form.addEventListener("submit",async e=>{
    e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;
    try{
@@ -92,7 +92,7 @@ async function render(){
     const payload={judul,deskripsi,status:"aktif",dibuatOleh:user.uid,namaPembuat:profile.namaLengkap||user.displayName||"Guru",dibuatPada:serverTimestamp()};
     if(tab==="materi"){
      const tautan=String(fd.get("tautan")||"").trim();
-     if(tautan&&!/^https:\/\//i.test(tautan))throw new Error("Tautan materi harus menggunakan HTTPS.");
+     if(tautan){try{const parsed=new URL(tautan);if(parsed.protocol!=="https:"||!parsed.hostname)throw new Error();}catch{throw new Error("Tautan materi harus berupa alamat HTTPS yang valid.");}}
      payload.tautan=tautan;
     }
     if(tab==="tugas"){
