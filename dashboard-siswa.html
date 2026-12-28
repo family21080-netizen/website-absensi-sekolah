@@ -1226,7 +1226,7 @@
         quickLink.href = bolehMasuk ? "./ruang-kelas.html" : "#";
       }
       const description = document.getElementById("roomQuickDescription");
-      if (description) description.textContent = bolehMasuk ? "Masuk ke kelas pembelajaran" : (pesan || "Keanggotaan kelas belum aktif");
+      if (description) description.textContent = bolehMasuk ? "Masuk ke Ruang Kelas" : (pesan || "Keanggotaan kelas belum aktif");
     }
 
     async function tampilkanPemilihKelasPengelola() {
@@ -1991,7 +1991,7 @@
         "active"
       );
 
-      // Ringkasan kelas pembelajaran/aktivitas dan status absensi tidak saling
+      // Ringkasan aktivitas kelas dan status absensi tidak saling
       // bergantung; mulai bersamaan agar dashboard tidak menunggu antrean query.
       await Promise.all([
         muatRingkasanJurusan(idKelas, kelas),
