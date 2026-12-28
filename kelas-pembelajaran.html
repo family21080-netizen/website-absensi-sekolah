@@ -70,9 +70,14 @@ async function loadMine(){
   ?snap.docs.map(d=>({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"}))
   :(await Promise.all(snap.docs.map(async d=>{
     const membership=d.data(),classSnap=await getDoc(classRef(membership.idKelas));
-    return classSnap.exists()?{id:classSnap.id,...classSnap.data(),membershipStatus:membership.statusKeanggotaan}:null;
+    return classSnap.exists()?{id:classSnap.id,...classSnap.data(),membershipStatus:membership.statusKeanggotaan,classStatus:classSnap.data().statusKelas}:null;
    }))).filter(Boolean);
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div><div class="actions"><button type="button" class="btn-light" data-copy-code="'+esc(x.kodeGabung||x.id)+'">Salin kode</button></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
+ host.innerHTML=rows.map(x=>{
+  const teacher=isTeacher(),classActive=x.statusKelas==="aktif",memberActive=x.membershipStatus==="aktif";
+  const statusText=teacher?(classActive?"Kelas aktif":"Kelas nonaktif"):(!classActive?"Kelas nonaktif":memberActive?"Keanggotaan aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":"Status: "+x.membershipStatus);
+  const canOpen=teacher|| (classActive&&memberActive);
+  return '<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(statusText)+'</span>'+(teacher?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div><div class="actions"><button type="button" class="btn-light" data-copy-code="'+esc(x.kodeGabung||x.id)+'">Salin kode</button><button type="button" class="btn-light" data-toggle-class="'+esc(x.id)+'" data-status="'+(classActive?"aktif":"nonaktif")+'">'+(classActive?"Nonaktifkan kelas":"Aktifkan kelas")+'</button></div>':"")+(canOpen?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>';
+ }).join("");
 }
 async function loadRequests(){
  if(!isTeacher())return;
@@ -97,7 +102,12 @@ $("createForm").addEventListener("submit",async e=>{
   $("createForm").reset();showStatus("createStatus","Kelas berhasil dibuat. Bagikan kode "+id+" kepada siswa.");await loadMine();
  }catch(err){showStatus("createStatus","Gagal membuat kelas: "+(err.code||err.message));}finally{button.disabled=false;}
 });
-$("myClasses").addEventListener("click",async e=>{const button=e.target.closest("[data-copy-code]");if(!button)return;const code=button.dataset.copyCode||"";try{await navigator.clipboard.writeText(code);button.textContent="Kode tersalin";}catch(error){button.textContent="Salin manual: "+code;}});
+$("myClasses").addEventListener("click",async e=>{
+ const copyButton=e.target.closest("[data-copy-code]");
+ if(copyButton){const code=copyButton.dataset.copyCode||"";try{await navigator.clipboard.writeText(code);copyButton.textContent="Kode tersalin";}catch(error){copyButton.textContent="Salin manual: "+code;}return;}
+ const toggleButton=e.target.closest("[data-toggle-class]");
+ if(toggleButton){toggleButton.disabled=true;try{const next=toggleButton.dataset.status==="aktif"?"nonaktif":"aktif";await updateDoc(classRef(toggleButton.dataset.toggleClass),{statusKelas:next,diperbaruiPada:serverTimestamp()});await loadMine();}catch(error){alert("Gagal mengubah status kelas: "+(error.code||error.message));toggleButton.disabled=false;}}
+});
 $("joinCode").addEventListener("input",()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,"").slice(0,8);});
 $("joinForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memeriksa kode kelas…");
