@@ -8,11 +8,11 @@
 <style>
 :root{--blue:#3978c9;--navy:#172b49;--bg:#f4f7fb;--line:#e3eaf3;--muted:#718096}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#24344d;font-family:Inter,system-ui,Arial,sans-serif}
-.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}.brand{font-weight:800;padding:0 8px 20px;color:#fff}.main{margin-left:260px;padding:28px;max-width:1200px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.top h1{font-size:25px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:6px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #18365a08}.card h2{font-size:17px;margin:0 0 15px}
+.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}.brand{font-weight:800;padding:0 8px 20px;color:#fff}.main{margin-left:260px;padding:30px;max-width:1240px;min-width:0}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.top h1{font-size:25px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 26px #18365a0a;transition:border-color .18s ease,box-shadow .18s ease}.card:focus-within{border-color:#bfd3ee;box-shadow:0 10px 28px #3978c914}.card h2{font-size:17px;margin:0 0 15px}
 label{display:block;font-size:12px;font-weight:650;margin:12px 0 6px}input,textarea{width:100%;border:1px solid #d9e2ee;border-radius:10px;padding:11px 12px;font:inherit;font-size:13px;background:#fff;color:#24344d}textarea{resize:vertical;min-height:74px}
 button,.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 14px;font-weight:650;font-size:13px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.btn-light{background:#edf3fb;color:#315b91}.btn-danger{background:#fff0f0;color:#b43c48}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.notice{padding:11px 13px;border-radius:10px;background:#eef5ff;color:#315b91;font-size:12px;line-height:1.6;margin:12px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.card form button{min-height:42px}.card form input:focus,.card form textarea:focus{border-color:#80a9dc;box-shadow:0 0 0 3px #3978c91a;outline:0}.notice{padding:13px 15px;border:1px solid #dce9f8;border-radius:12px;background:#edf5ff;color:#315b91;font-size:12px;line-height:1.7;margin:14px 0}
 .status{font-size:12px;color:var(--muted);min-height:18px;margin-top:9px}.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item strong{font-size:14px}.meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.code{font-weight:800;letter-spacing:1.5px;color:#245da3}.empty{color:var(--muted);font-size:13px;padding:18px;text-align:center;border:1px dashed #d7e1ed;border-radius:12px}.tag{display:inline-block;background:#edf4ff;color:#315b91;border-radius:20px;padding:4px 8px;font-size:10px;margin-top:6px}
 @media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin-left:0;padding:18px 14px}.grid{grid-template-columns:1fr}.top h1{font-size:21px}}
 /* Aksesibilitas responsif lintas perangkat */
@@ -24,8 +24,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 <body>
 <aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
 <main class="main">
- <header class="top"><div><h1>Kelas Pembelajaran</h1><div class="sub">Kelas belajar mandiri yang dapat diikuti siswa lebih dari satu.</div></div><div id="accountInfo" class="sub">Memeriksa akun…</div></header>
- <div class="notice"><b>Pemisahan data:</b> Kelas Pembelajaran tidak mengubah Kelas Utama Sekolah, nomor absen, atau catatan absensi sekolah.</div>
+ <header class="top"><div><h1>Kelas Pembelajaran</h1><div class="sub">Tempat mengelola dan mengikuti kelas belajar tambahan.</div></div><div id="accountInfo" class="sub">Memeriksa akun…</div></header>
+ <div class="notice"><i class="fa-solid fa-circle-info"></i> Kelas Pembelajaran terpisah dari kelas utama sekolah dan tidak mengubah nomor absen maupun catatan absensi.</div>
  <section class="grid">
   <article class="card" id="createPanel" hidden><h2>Buat kelas pembelajaran</h2>
    <form id="createForm"><label for="className">Nama kelas</label><input id="className" maxlength="80" placeholder="Contoh: Matematika Dasar" required>
@@ -39,14 +39,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
  </section>
  <section class="grid" style="margin-top:18px">
   <article class="card"><h2 id="myClassesTitle">Kelas saya</h2><div class="list" id="myClasses"><div class="empty">Memuat kelas…</div></div></article>
-  <article class="card" id="requestsPanel" hidden><h2>Permintaan bergabung</h2><div class="list" id="joinRequests"><div class="empty">Memuat permintaan…</div></div></article>
+
  </section>
 </main>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
 import {getProfilSesi} from "./js/session-akun.js?v=20261225-session-shared-v3";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {collection,doc,getDoc,getDocs,query,where,setDoc,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import {collection,doc,getDoc,getDocs,query,where,setDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null,profile=null,roles=[];
@@ -83,21 +83,6 @@ async function loadMine(){
      }))).filter(Boolean);
  host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
 }
-async function loadRequests(){
- if(!isTeacher())return;
- const requestQuery=isManager()
-  ?query(collection(db,"anggotaKelasPembelajaran"),where("statusKeanggotaan","==","menunggu"))
-  :query(collection(db,"anggotaKelasPembelajaran"),where("pemilikUid","==",user.uid),where("statusKeanggotaan","==","menunggu"));
- const snap=await getDocs(requestQuery);
- const host=$("joinRequests");
- if(snap.empty){renderEmpty("joinRequests","Belum ada permintaan yang menunggu.");return;}
- const rows=await Promise.all(snap.docs.map(async d=>{const m=d.data();return {id:d.id,...m};}));
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaSiswa||"Siswa")+'</strong><div class="meta">'+esc(x.emailSiswa||"")+' · '+esc(x.namaKelas||"")+'</div></div><div class="actions" style="margin:0"><button data-approve="'+esc(x.id)+'">Setujui</button><button class="btn-danger" data-reject="'+esc(x.id)+'">Tolak</button></div></article>').join("");
-}
-$("joinRequests").addEventListener("click",async e=>{
- const approve=e.target.closest("[data-approve]"),reject=e.target.closest("[data-reject]");const button=approve||reject;if(!button)return;
- button.disabled=true;try{await updateDoc(doc(db,"anggotaKelasPembelajaran",button.dataset.approve||button.dataset.reject),{statusKeanggotaan:approve?"aktif":"ditolak",diprosesPada:serverTimestamp(),diprosesOleh:user.uid});await loadRequests();}catch(err){alert("Gagal memproses: "+(err.code||err.message));button.disabled=false;}
-});
 $("createForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("createButton");button.disabled=true;showStatus("createStatus","Menyimpan kelas…");
  try{
@@ -106,17 +91,28 @@ $("createForm").addEventListener("submit",async e=>{
   $("createForm").reset();showStatus("createStatus","Kelas berhasil dibuat. Bagikan kode "+id+" kepada siswa.");await loadMine();
  }catch(err){showStatus("createStatus","Gagal membuat kelas: "+(err.code||err.message));}finally{button.disabled=false;}
 });
+$("joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,8);});
 $("joinForm").addEventListener("submit",async e=>{
- e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memeriksa kode kelas…");
+ e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memvalidasi kode kelas…");
  try{
-  const id=$("joinCode").value.trim().toUpperCase();const snap=await getDoc(classRef(id));
-  if(!snap.exists()||snap.data().statusKelas!=="aktif")throw new Error("Kode kelas tidak ditemukan atau kelas tidak aktif.");
+  const id=$("joinCode").value.trim().toUpperCase();
+  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(id))throw new Error("Masukkan kode kelas 8 karakter yang valid.");
+  const snap=await getDoc(classRef(id));
+  if(!snap.exists()||snap.data().statusKelas!=="aktif")throw new Error("Kode kelas tidak ditemukan atau kelas sedang nonaktif.");
   const c=snap.data(),mid=memberId(id,user.uid),ref=doc(db,"anggotaKelasPembelajaran",mid),old=await getDoc(ref);
-  const payload={idKelas:id,siswaUid:user.uid,namaSiswa:profile.namaLengkap||user.displayName||user.email||"Siswa",emailSiswa:user.email||"",pemilikUid:c.pemilikUid,namaKelas:c.namaKelas,statusKeanggotaan:"menunggu",diajukanPada:serverTimestamp()};
-  if(old.exists()){if(old.data().statusKeanggotaan==="aktif")throw new Error("Akun ini sudah menjadi anggota kelas.");if(old.data().statusKeanggotaan==="menunggu")throw new Error("Permintaan masih menunggu persetujuan.");await updateDoc(ref,payload);}
-  else await setDoc(ref,payload);
-  $("joinForm").reset();showStatus("joinStatus","Permintaan berhasil dikirim. Tunggu persetujuan Guru.");await loadMine();
- }catch(err){showStatus("joinStatus","Tidak dapat bergabung: "+(err.code||err.message));}finally{button.disabled=false;}
+  const namaSiswa=profile.namaLengkap||user.displayName||user.email||"Siswa";
+  const payload={idKelas:id,siswaUid:user.uid,namaSiswa,emailSiswa:user.email||"",pemilikUid:c.pemilikUid,namaKelas:c.namaKelas,statusKeanggotaan:"aktif",bergabungPada:serverTimestamp()};
+  if(old.exists()){
+   if(old.data().statusKeanggotaan==="aktif")throw new Error("Akun ini sudah tergabung di kelas tersebut.");
+   await updateDoc(ref,{statusKeanggotaan:"aktif",bergabungPada:serverTimestamp(),namaSiswa,emailSiswa:user.email||"",namaKelas:c.namaKelas});
+  }else{
+   await setDoc(ref,payload);
+  }
+  $("joinForm").reset();
+  showStatus("joinStatus","Berhasil bergabung. Kelas sekarang tersedia di daftar kelas Anda.");
+  await loadMine();
+ }catch(err){showStatus("joinStatus","Tidak dapat bergabung: "+(err.code||err.message));}
+ finally{button.disabled=false;}
 });
 onAuthStateChanged(auth,async u=>{
  if(!u){location.href="./login.html";return;}user=u;
@@ -124,13 +120,13 @@ onAuthStateChanged(auth,async u=>{
   profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:[]).map(x=>String(x).trim().toLowerCase());
   if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
   $("accountInfo").textContent=profile.namaLengkap||u.email||"Akun aktif";
-  if(isTeacher()){$("createPanel").hidden=false;$("requestsPanel").hidden=false;}
+  if(isTeacher())$("createPanel").hidden=false;
   if(isStudent())$("joinPanel").hidden=false;
   if(!isTeacher()&&!isStudent())throw new Error("Peran akun tidak memiliki akses ke kelas pembelajaran.");
   $("myClassesTitle").textContent=isTeacher()?"Kelas yang saya kelola":"Kelas yang saya ikuti";
-  await loadMine();await loadRequests();
+  await loadMine();
  }catch(err){$("myClasses").innerHTML='<div class="empty">'+esc(err.message||"Gagal memuat data.")+'</div>';}
 });
 </script>
-<script type="module" src="./js/sidebar-theme.js?v=20261228-shared-nav-responsive-v4"></script>
+<script type="module" src="./js/sidebar-theme.js?v=20261228-kelas-pembelajaran-direct-join-v1"></script>
 </body></html>
