@@ -33,8 +33,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
    <div class="actions"><button id="createButton" type="submit"><i class="fa-solid fa-plus"></i> Buat kelas</button></div></form><div class="status" id="createStatus" aria-live="polite"></div>
   </article>
   <article class="card" id="joinPanel" hidden><h2>Gabung kelas</h2>
-   <form id="joinForm"><label for="joinCode">Kode kelas dari Guru</label><input id="joinCode" maxlength="8" minlength="8" placeholder="8 karakter" autocomplete="off" required>
-   <div class="actions"><button id="joinButton" type="submit">Ajukan bergabung</button></div></form><div class="status" id="joinStatus" aria-live="polite"></div>
+   <form id="joinForm"><label for="joinCode">Kode kelas</label><input id="joinCode" maxlength="8" minlength="8" pattern="[A-HJ-NP-Z2-9]{8}" placeholder="Masukkan 8 karakter kode kelas" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+   <div class="meta">Masukkan kode yang diberikan Guru. Jika kode valid, akun langsung terdaftar sebagai anggota kelas.</div>
+   <div class="actions"><button id="joinButton" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Gabung kelas</button></div></form><div class="status" id="joinStatus" aria-live="polite"></div>
   </article>
  </section>
  <section class="grid" style="margin-top:18px">
@@ -81,7 +82,7 @@ async function loadMine(){
        return null;
       }
      }))).filter(Boolean);
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
+ host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Masukkan ulang kode untuk mengaktifkan keanggotaan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
 }
 $("createForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("createButton");button.disabled=true;showStatus("createStatus","Menyimpan kelas…");
