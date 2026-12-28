@@ -1339,12 +1339,14 @@ onAuthStateChanged(auth, async user => {
       profile.statusAkun ?? profile["Status akun "] ?? ""
     ).trim().toLowerCase();
 
-    if (status && status !== "aktif") {
-      throw new Error("Akun tidak aktif.");
+    // Jangan lanjut ke query Firestore bila status akun kosong/tidak valid.
+    // Ini harus sama ketatnya dengan fungsi akunAktif() di Firestore Rules.
+    if (status !== "aktif") {
+      throw new Error("Status akun tidak aktif atau belum tercatat dengan benar. Periksa field statusAkun pada profil pengguna.");
     }
 
     currentRole = Array.isArray(profile.peran)
-      ? profile.peran
+      ? profile.peran.map(role => String(role).trim().toLowerCase()).filter(Boolean)
       : [];
 
     if (!currentRole.some(role =>
