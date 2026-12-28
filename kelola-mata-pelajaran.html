@@ -437,7 +437,7 @@ const safe=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt
 function message(value,type="error"){$("message").textContent=value;$("message").className="message "+type}
 function clearMessage(){$("message").textContent="";$("message").className="message"}
 function canManage(item){return isManager()||item.guruUid===user.uid}
-function classSubjectIds(c){return Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:(c.idMataPelajaran?[c.idMataPelajaran]:[])}
+function classSubjectIds(c){const ids=Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:[];return ids.length?ids:(c.idMataPelajaran?[c.idMataPelajaran]:[])}
 function classSubjectNames(c){
  const ids=classSubjectIds(c);
  if(Array.isArray(c.namaMataPelajaranList)&&c.namaMataPelajaranList.length===ids.length)return [...c.namaMataPelajaranList];
