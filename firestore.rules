@@ -1042,6 +1042,7 @@ service cloud.firestore {
             ])
           && request.resource.data.diperbaruiPada == request.time
           && request.resource.data.driveAccessMode == 'reader'
+          && driveKelasGuruValid()
           && (
             (
               resource.data.get('driveFolderId', null) == null
