@@ -115,6 +115,7 @@ import { initRecordMenus } from "./js/record-menu.js";
 initRecordMenus();
 import { getProfilSesi } from "./js/session-akun.js?v=20261225-session-shared-v3";
 import { catatAktivitas } from "./js/activity-log.js";
+import { catatAktivitasGuru } from "./js/guru-activity-log.js?v=20261228-learning-class-audit";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
@@ -127,7 +128,13 @@ function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 function message(text,type="error"){const el=$("notice");el.textContent=text;el.className="notice show "+type;}
 function clearMessage(){$("notice").className="notice";$("notice").textContent="";}
 async function auditActivity(type,action,targetName,classId,detail=""){
- return await catatAktivitas(db,userAktif,{jenisAktivitas:type,aktivitas:action,targetNama:targetName,targetUid:"",idKelas:classId,keterangan:detail,statusBaru:"",namaPelaku:profil?.namaLengkap||userAktif?.displayName||userAktif?.email||"Guru"});
+ const data={jenisAktivitas:type,aktivitas:action,targetNama:targetName,targetUid:"",idKelas:classId,keterangan:detail,statusBaru:"",namaPelaku:profil?.namaLengkap||userAktif?.displayName||userAktif?.email||"Pengguna"};
+ // Guru tidak memiliki izin menulis riwayat umum. Catat aktivitasnya pada
+ // koleksi khusus Guru; Pengelola Utama tetap memakai riwayat umum.
+ if(!pengelolaUtama()){
+  return await catatAktivitasGuru(db,userAktif,profil,data);
+ }
+ return await catatAktivitas(db,userAktif,data);
 }
 function dateText(v){const d=v?.toDate?.();return d?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d):"Baru saja";}
 function validDriveFileLink(raw){
