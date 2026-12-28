@@ -692,6 +692,14 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
+  if (namaKelas.length < 2 || namaKelas.length > 60) {
+    showMessage("Nama kelas harus terdiri dari 2–60 karakter.");
+    return;
+  }
+  if (!Number.isInteger(kapasitasSiswa) || kapasitasSiswa < 1 || kapasitasSiswa > 50) {
+    showMessage("Kapasitas harus berupa bilangan bulat antara 1–50 siswa.");
+    return;
+  }
   $("submitButton").disabled = true;
 
   try {
