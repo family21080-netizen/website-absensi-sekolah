@@ -23,14 +23,11 @@ const classRef=doc(db,"kelasPembelajaran",classId),sub=(name)=>collection(db,"ke
 function msg(t){$("status").textContent=t}
 function empty(t){$("content").innerHTML='<div class="empty">'+esc(t)+'</div>'}
 async function records(name){
- const s=await getDocs(query(sub(name),where("status","==","aktif")));
- const rows=s.docs.map(d=>({id:d.id,...d.data()}));
- if(name!=="pengumuman"||owner)return rows;
- const now=Date.now();
- return rows.filter(x=>{
-  const publish=x.waktuPublikasi?.toMillis?.()||0,expire=x.waktuHapus?.toMillis?.()||0;
-  return (!publish||publish<=now)&&(!expire||expire>now);
- });
+ const q=name==="pengumuman"&&!owner
+  ?query(sub(name),where("status","==","aktif"),where("waktuPublikasi","<=",Timestamp.now()),where("waktuHapus",">",Timestamp.now()))
+  :query(sub(name),where("status","==","aktif"));
+ const s=await getDocs(q);
+ return s.docs.map(d=>({id:d.id,...d.data()}));
 }
 function formMarkup(kind){
  if(!owner)return "";
@@ -109,8 +106,8 @@ async function render(){
      const publish=publishRaw?new Date(publishRaw):null,remove=deleteRaw?new Date(deleteRaw):null;
      if(publish&&!Number.isFinite(publish.getTime()))throw new Error("Waktu publikasi tidak valid.");
      if(remove&&(!Number.isFinite(remove.getTime())||!publish||remove<=publish))throw new Error("Waktu penghapusan harus setelah waktu publikasi.");
-     payload.waktuPublikasi=publish?Timestamp.fromDate(publish):null;
-     payload.waktuHapus=remove?Timestamp.fromDate(remove):null;
+     payload.waktuPublikasi=publish?Timestamp.fromDate(publish):Timestamp.fromDate(new Date(0));
+     payload.waktuHapus=remove?Timestamp.fromDate(remove):Timestamp.fromDate(new Date("9999-12-31T23:59:59.999Z"));
     }
     if(tab==="jadwal"){
      const hari=String(fd.get("hari")||""),jamMulai=String(fd.get("jamMulai")||""),jamSelesai=String(fd.get("jamSelesai")||""),ruang=String(fd.get("ruang")||"").trim();
