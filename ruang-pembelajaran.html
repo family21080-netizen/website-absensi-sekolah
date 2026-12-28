@@ -76,10 +76,6 @@ async function render(){
   const detail=tab==="tugas"&&deadline?'<small>Batas pengumpulan: '+esc(new Date(deadline).toLocaleString("id-ID"))+'</small>':tab==="jadwal"?'<small>'+esc(x.hari||"")+' · '+esc(x.jamMulai||"")+'–'+esc(x.jamSelesai||"")+' · '+esc(x.ruang||"")+'</small>':tab==="pengumuman"&&owner&&x.waktuPublikasi?.toMillis?.()>Date.now()?'<small>Terjadwal: '+esc(x.waktuPublikasi.toDate().toLocaleString("id-ID"))+'</small>':"";
   const materialLink=tab==="materi"&&x.tautan?'<div class="actions"><a class="btn" href="'+esc(x.tautan)+'" target="_blank" rel="noopener noreferrer">Buka materi</a></div>':"";
   return '<article class="item"><strong>'+esc(x.judul||"Tanpa judul")+'</strong><p>'+esc(x.deskripsi||"")+'</p><small>'+esc(x.namaPembuat||"Guru")+'</small>'+detail+materialLink+submitUi+'</article>';
-   ?(submitted?'<div class="notice">Tugas sudah dikirim. Status: '+esc(submitted.statusPenilaian||"Menunggu penilaian")+(submitted.nilai!==undefined&&submitted.nilai!==null?' · Nilai: '+esc(submitted.nilai):"")+'</div>'
-     :'<form class="field task-submit-form" data-task-id="'+esc(x.id)+'"><label>Tautan hasil tugas (HTTPS)</label><input name="link" type="url" required placeholder="Tempel tautan hasil tugas"><label>Catatan (opsional)</label><textarea name="catatan" maxlength="1000"></textarea><div class="actions"><button class="btn primary" type="submit">Kirim tugas</button></div></form>')
-   :"";
-  return '<article class="item"><strong>'+esc(x.judul||"Tanpa judul")+'</strong><p>'+esc(x.deskripsi||"")+'</p><small>'+esc(x.namaPembuat||"Guru")+'</small>'+submitUi+'</article>';
  }).join(""):'<div class="empty">Belum ada '+names[tab].toLowerCase()+' pada kelas ini.</div>')+'</div>'+(tab==="tugas"&&owner?'<div id="taskSubmissions" style="margin-top:18px"><h3>Pengumpulan siswa</h3><div class="empty">Memuat pengumpulan…</div></div>':"");
  if(tab==="tugas"&&owner){
   try{
