@@ -253,7 +253,7 @@ a{color:inherit;text-decoration:none}
   <div class="hero-copy"><div class="eyebrow">RUANG KERJA PEMBELAJARAN</div><h1 id="classTitle">Ruang Kelas Guru</h1><p>Kelola kegiatan belajar, bagikan materi, atur tugas dan jadwal, kirim pengumuman, serta pantau perkembangan siswa dalam satu halaman.</p></div>
   <div class="hero-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
  </section>
- <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat daftar kelas...</option></select><span class="hint">Konten pembelajaran dikelola langsung berdasarkan kelas yang dipilih.</span></div>
+ <div class="class-picker"><label for="classSelect"><i class="fa-solid fa-school"></i> Pilih kelas</label><select id="classSelect" disabled><option>Memuat daftar kelas...</option></select><label for="subjectSelect"><i class="fa-solid fa-book"></i> Mata Pelajaran</label><select id="subjectSelect" disabled><option>Pilih kelas terlebih dahulu</option></select><span class="hint" id="subjectHint">Pilih kelas dan Mata Pelajaran untuk mengelola konten.</span></div>
  <section class="stats">
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-user-group"></i></div><div><div class="stat-label">Siswa terdaftar</div><div class="stat-value" id="statStudents">—</div></div></article>
   <article class="stat"><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div><div><div class="stat-label">Materi</div><div class="stat-value" id="statMaterials">—</div></div></article>
@@ -312,7 +312,7 @@ const setText=(id,value)=>{
 };
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
-const state={user:null,profile:null,roles:[],classes:[],classId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
+const state={user:null,profile:null,roles:[],classes:[],classId:"",subjects:[],subjectId:"",members:[],membersAll:[],attendance:[],tab:"ringkasan",classLoadToken:0};
 const ROOM_GURU_CACHE_PREFIX="absensi.roomGuru.content.v1.";
 const ROOM_GURU_CACHE_TTL=30*1000;
 function normalisasiRoomCache(value){
@@ -328,7 +328,7 @@ function hapusCacheKontenRuangGuru(){
  try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key&&key.startsWith(prefix))sessionStorage.removeItem(key);}}catch(_){}
 }
 async function cacheKontenRuangGuru(name,classId,loader){
- const key=ROOM_GURU_CACHE_PREFIX+state.user.uid+":"+classId+":"+name;
+ const key=ROOM_GURU_CACHE_PREFIX+state.user.uid+":"+classId+":"+String(state.subjectId||"tanpa-mapel")+":"+name;
  try{
   const saved=JSON.parse(sessionStorage.getItem(key)||"null");
   const age=Date.now()-Number(saved?.savedAt||0);
@@ -373,6 +373,12 @@ const show=(msg,type="info")=>{const el=$("toast");el.textContent=msg;el.style.b
 const dateText=v=>{const d=timestampDate(v);return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short"}).format(d):"—";};
 const timeText=v=>{if(!v)return "—";if(typeof v==="string")return v;if(v?.toDate)return dateText(v);return String(v);};
 const selectedClass=()=>state.classes.find(x=>x.id===state.classId)||null;
+const selectedSubject=()=>state.subjects.find(x=>x.id===state.subjectId)||null;
+function requireSelectedSubject(){
+ const subject=selectedSubject();
+ if(!subject)throw new Error("Kelas ini belum memiliki Mata Pelajaran aktif yang dapat dikelola. Hubungkan Mata Pelajaran ke kelas terlebih dahulu melalui Kelola Mata Pelajaran.");
+ return subject.id;
+}
 const empty=(title,desc,icon="fa-folder-open")=>'<div class="empty-state"><i class="fa-solid '+icon+'"></i><h4>'+safe(title)+'</h4><p>'+safe(desc)+'</p></div>';
 // Pengendali menu mobile dikelola satu kali oleh js/sidebar-theme.js?v=20261227-recovered-navigation-v2.
 // Hindari listener kedua yang langsung membalik status buka/tutup.
@@ -413,7 +419,10 @@ async function getClassDocs(name,classId=state.classId){
  if(!classId)throw new Error("Pilih kelas terlebih dahulu.");
  const load=async()=>{
   const snap=await getDocs(query(collection(db,name),where("idKelas","==",classId)));
-  return snap.docs.map(d=>({id:d.id,...d.data()}));
+  const records=snap.docs.map(d=>({id:d.id,...d.data()}));
+  // Data lama tanpa idMataPelajaran tetap ditampilkan sebagai data warisan;
+  // data baru dipisahkan menurut Mata Pelajaran yang sedang dipilih.
+  return records.filter(item=>!item.idMataPelajaran || item.idMataPelajaran===state.subjectId);
  };
  if(!["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"].includes(name))return load();
  return cacheKontenRuangGuru(name,classId,load);
@@ -445,7 +454,8 @@ async function bindRecordActions(containerId,kind,reload){
     const ref=doc(db,collectionName,id),snap=await getDoc(ref);
     if(!snap.exists()||snap.data().idKelas!==state.classId)throw new Error("Data tidak ditemukan pada kelas yang sedang dipilih.");
     await deleteDoc(ref);
-   await logTeacherAction("data_dihapus","Menghapus data "+collectionName,snap.data().judulMateri||snap.data().judulTugas||snap.data().judulFolder||snap.data().Judul_pengumuman||snap.data().judulPengumuman||snap.data().namaMataPelajaran||"Data kelas");
+   const activityType={materi:"materi_dihapus",tugas:"tugas_dihapus",pengumpulanTugas:"folder_pengumpulan_dihapus",jadwalPelajaran:"jadwal_dihapus",pengumuman:"pengumuman_dihapus"}[collectionName]||"data_dihapus";
+   await logTeacherAction(activityType,"Menghapus data "+collectionName,snap.data().judulMateri||snap.data().judulTugas||snap.data().judulFolder||snap.data().Judul_pengumuman||snap.data().judulPengumuman||snap.data().namaMataPelajaran||"Data kelas");
    show(collectionName==="jadwalPelajaran"?"Jadwal berhasil dihapus dari Firestore.":"Catatan berhasil dihapus dari Firestore. File Google Drive tetap ada.","success");
    await reload();
    }catch(err){show("Gagal menghapus: "+(err.code||err.message),"error");action.disabled=false;}
@@ -482,7 +492,7 @@ async function loadMaterials(){
   const title=$("materialTitle").value.trim(),link=$("materialLink").value.trim(),thumb=$("materialThumb").value.trim();
   if(!validWebUrl(link)){show("Gunakan tautan HTTPS yang valid.","error");btn.disabled=false;return;}
   if(thumb&&!validWebUrl(thumb)){show("Thumbnail harus berupa tautan HTTPS.","error");btn.disabled=false;return;}
-  try{await addDoc(materiRef,{idKelas:state.classId,judulMateri:title,deskripsi:$("materialDescription").value.trim(),statusMateri:"aktif",namaFile:title,jenisFile:$("materialType").value,mimeType:"",ukuranFile:0,fileMateri:link,driveFileId:"",driveFolderId:"",thumbnailMateri:thumb,diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});await logTeacherAction("materi_dibuat","Membuat materi",title,$("materialDescription").value.trim());show("Materi berhasil disimpan.","success");await loadMaterials();}
+  try{const idMataPelajaran=requireSelectedSubject();await addDoc(materiRef,{idKelas:state.classId,idMataPelajaran,judulMateri:title,deskripsi:$("materialDescription").value.trim(),statusMateri:"aktif",namaFile:title,jenisFile:$("materialType").value,mimeType:"",ukuranFile:0,fileMateri:link,driveFileId:"",driveFolderId:"",thumbnailMateri:thumb,diunggahOleh:state.user.uid,pengunggahUid:state.user.uid,pengunggahEmail:state.user.email||"",namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});await logTeacherAction("materi_dibuat","Membuat materi",title,$("materialDescription").value.trim());show("Materi berhasil disimpan.","success");await loadMaterials();}
   catch(err){console.error(err);show("Gagal menyimpan materi: "+(err.code||err.message),"error");}finally{btn.disabled=false;}
  });
 }
@@ -503,7 +513,7 @@ async function loadTasks(){
    if(folderLink&&!validWebUrl(folderLink)){show("Link folder pengumpulan harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}
    if(folderLink&&!judulPengumpulan){show("Isi judul folder pengumpulan terlebih dahulu.","error");btn.disabled=false;return;}
    try{
-    await addDoc(collection(db,"tugas"),{idKelas:state.classId,judulTugas,deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,judulPengumpulan,deskripsiPengumpulan,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
+    const idMataPelajaran=requireSelectedSubject();await addDoc(collection(db,"tugas"),{idKelas:state.classId,idMataPelajaran,judulTugas,deskripsiTugas:$("taskDescription").value.trim(),batasPengumpulan:new Date($("taskDeadline").value),fileTugas:link,judulPengumpulan,deskripsiPengumpulan,linkFolderPengumpulan:folderLink,statusTugas:"aktif",dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
     await logTeacherAction("tugas_dibuat","Menerbitkan tugas",judulTugas,$("taskDescription").value.trim());
     show("Tugas berhasil diterbitkan.","success");
     await loadTasks();
@@ -527,7 +537,7 @@ async function loadSubmissionFolders(){
   if(!folderTitle){show("Nama folder wajib diisi.","error");btn.disabled=false;return;}
   if(!validWebUrl(folderLink)){show("Link folder harus berupa URL HTTPS yang valid.","error");btn.disabled=false;return;}
   try{
-   await addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,namaKelas:c.namaKelas||"",judulFolder:folderTitle,deskripsiFolder:folderDescription,linkFolder:folderLink,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
+   const idMataPelajaran=requireSelectedSubject();await addDoc(collection(db,"pengumpulanTugas"),{idKelas:state.classId,idMataPelajaran,namaKelas:c.namaKelas||"",judulFolder:folderTitle,deskripsiFolder:folderDescription,linkFolder:folderLink,dibuatOleh:state.user.uid,namaGuru:state.profile.namaLengkap||state.user.displayName||"Guru",dibuatPada:serverTimestamp()});
    await logTeacherAction("folder_pengumpulan_dibuat","Membuat folder pengumpulan",folderTitle,folderDescription);show("Folder pengumpulan berhasil disimpan.","success");
    await loadSubmissionFolders();
   }catch(err){show("Gagal menyimpan folder: "+(err.code||err.message), "error");btn.disabled=false;}
@@ -551,7 +561,7 @@ async function loadSchedule(){
    if(end<=start){show("Jam selesai harus setelah jam mulai.","error");return;}
    const btn=$("scheduleSave");btn.disabled=true;
    try{
-    await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,Hari:$("scheduleDay").value,namaKegiatan:$("scheduleName").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});
+    const idMataPelajaran=requireSelectedSubject();await addDoc(collection(db,"jadwalPelajaran"),{idKelas:state.classId,idMataPelajaran,Hari:$("scheduleDay").value,namaKegiatan:$("scheduleName").value.trim(),jamMulai:start,jamSelesai:end,ruangKelas:$("scheduleRoom").value.trim()||c.namaKelas,statusJadwal:"aktif",dibuatOleh:state.user.uid,dibuatPada:serverTimestamp()});
     await logTeacherAction("jadwal_dibuat","Membuat jadwal pelajaran",$("scheduleName").value.trim(),$("scheduleDay").value+" · "+start+"–"+end);
     show("Jadwal berhasil disimpan.","success");
     await loadSchedule();
@@ -582,7 +592,7 @@ async function loadAnnouncements(){
     if(Number.isNaN(publishDate.getTime())||(expireDate&&Number.isNaN(expireDate.getTime()))){show("Format waktu pengumuman tidak valid.","error");return;}
     if(expireDate&&expireDate<=publishDate){show("Waktu kedaluwarsa harus setelah waktu mulai tayang.","error");return;}
     if(driveLink&&!validWebUrl(driveLink)){show("Link Google Drive harus berupa URL HTTPS yang valid.","error");return;}
-    await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),linkDrivePengumuman:driveLink,statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(publishDate),waktuHapus:expireDate?Timestamp.fromDate(expireDate):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});
+    const idMataPelajaran=requireSelectedSubject();await addDoc(collection(db,"pengumuman"),{idKelas:state.classId,idMataPelajaran,Judul_pengumuman:title,judulPengumuman:title,isiPengumuman:$("announcementText").value.trim(),linkDrivePengumuman:driveLink,statusPengumuman:$("announcementType").value,sasaranPengumuman:"Kelas",waktuPublikasi:Timestamp.fromDate(publishDate),waktuHapus:expireDate?Timestamp.fromDate(expireDate):null,dibuatOleh:state.profile.namaLengkap||state.user.uid,dibuatOlehUid:state.user.uid,dibuatPada:serverTimestamp()});
     await logTeacherAction("pengumuman_dibuat","Membuat pengumuman",title,$("announcementText").value.trim());
     show("Pengumuman berhasil disimpan.","success");
     await loadAnnouncements();
@@ -751,6 +761,38 @@ async function loadAttendance(){
   });
  }catch(e){$("attendanceData").innerHTML=empty("Gagal memuat absensi",e.code||e.message,"fa-triangle-exclamation");}
 }
+async function loadClassSubjects(classId){
+ const c=state.classes.find(item=>item.id===classId);
+ const select=$("subjectSelect");
+ const hint=$("subjectHint");
+ const previous=state.subjectId;
+ const ids=Array.isArray(c?.mataPelajaranIds)?[...new Set(c.mataPelajaranIds.map(String).filter(Boolean))]:[];
+ const reads=await Promise.allSettled(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
+ state.subjects=reads.flatMap((result,index)=>{
+  if(result.status!=="fulfilled"||!result.value.exists())return [];
+  const data=result.value.data();
+  if(String(data.statusMataPelajaran||"").trim().toLowerCase()!=="aktif")return [];
+  if(!manager()&&data.guruUid!==state.user.uid)return [];
+  return [{id:ids[index],...data}];
+ });
+ const requested=new URLSearchParams(window.location.search).get("mapel");
+ state.subjectId=state.subjects.some(x=>x.id===previous)?previous:
+  state.subjects.some(x=>x.id===requested)?requested:(state.subjects[0]?.id||"");
+ select.disabled=!state.subjects.length;
+ select.innerHTML=state.subjects.length
+  ?state.subjects.map(item=>'<option value="'+safe(item.id)+'">'+safe(item.namaMataPelajaran||"Mata Pelajaran")+'</option>').join("")
+  :'<option value="">Belum ada Mata Pelajaran aktif</option>';
+ if(state.subjectId)select.value=state.subjectId;
+ if(hint)hint.textContent=state.subjects.length
+  ?(state.subjects.length===1?"Konten akan disimpan pada Mata Pelajaran "+state.subjects[0].namaMataPelajaran+".":"Pilih Mata Pelajaran agar materi, tugas, jadwal, dan pengumuman tidak tercampur.")
+  :"Kelas ini belum memiliki Mata Pelajaran aktif yang dapat dikelola. Data lama tetap ditampilkan, tetapi penambahan konten memerlukan Mata Pelajaran yang terhubung.";
+ select.onchange=async()=>{
+  state.subjectId=select.value||"";
+  hapusCacheKontenRuangGuru();
+  try{await refreshClass(state.classId);}
+  catch(error){show("Gagal mengganti Mata Pelajaran: "+(error.code||error.message),"error");}
+ };
+}
 async function loadClasses(){
  const select=$("classSelect");
  select.disabled=true;
@@ -805,6 +847,7 @@ async function refreshClass(classId=state.classId){
  const c=state.classes.find(item=>item.id===classId);
  if(!c)return;
  state.classId=classId;
+ await loadClassSubjects(classId);
 
  setText("classTitle",c.namaKelas||"Ruang Kelas");
 setText("infoClass",c.namaKelas||"—");
