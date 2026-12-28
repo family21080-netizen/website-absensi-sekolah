@@ -74,6 +74,7 @@ if (sidebar) {
   let savedScrollY = 0;
   let savedBodyStyles = null;
   const mobileNav = window.matchMedia("(max-width: 850px)");
+  const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
   const lockPageScroll = () => {
     if (!mobileNav.matches || savedBodyStyles) return;
@@ -87,7 +88,7 @@ if (sidebar) {
       overflow: document.body.style.overflow
     };
     document.body.style.position = "fixed";
-    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.top = \`-\${savedScrollY}px\`;
     document.body.style.left = "0";
     document.body.style.right = "0";
     document.body.style.width = "100%";
@@ -103,46 +104,84 @@ if (sidebar) {
     window.scrollTo(0, savedScrollY);
   };
 
-  const closeMenu = () => {
+  const aturAksesibilitas = (open = sidebar.classList.contains("open")) => {
+    const hidden = mobileNav.matches && !open;
+    sidebar.setAttribute("aria-hidden", String(hidden));
+    sidebar.inert = hidden;
+    overlay.setAttribute("aria-hidden", String(!mobileNav.matches || !open));
+    menuButton?.setAttribute("aria-expanded", String(mobileNav.matches && open));
+    menuButton?.setAttribute("aria-label", mobileNav.matches && open ? "Tutup menu" : "Buka menu");
+  };
+
+  const closeMenu = ({ restoreFocus = false } = {}) => {
+    const wasOpen = sidebar.classList.contains("open");
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
     overlay.setAttribute("aria-hidden", "true");
     overlay.style.pointerEvents = "none";
-    menuButton?.setAttribute("aria-expanded", "false");
     unlockPageScroll();
+    aturAksesibilitas(false);
+    if (restoreFocus && wasOpen) menuButton?.focus({ preventScroll: true });
   };
 
   const openMenu = () => {
     if (!mobileNav.matches) return;
-    overlay.setAttribute("aria-hidden", "false");
-    overlay.style.pointerEvents = "auto";
     sidebar.classList.add("open");
     overlay.classList.add("show");
-    menuButton?.setAttribute("aria-expanded", "true");
+    overlay.setAttribute("aria-hidden", "false");
+    overlay.style.pointerEvents = "auto";
     lockPageScroll();
+    aturAksesibilitas(true);
+    const firstLink = [...sidebar.querySelectorAll(focusableSelector)]
+      .find(el => el.getClientRects().length > 0);
+    firstLink?.focus({ preventScroll: true });
   };
 
-  window.closeSharedSidebar = closeMenu;
+  window.closeSharedSidebar = () => closeMenu({ restoreFocus: true });
   menuButton?.setAttribute("aria-controls", sidebar.id || "sidebar");
-  menuButton?.setAttribute("aria-expanded", "false");
+  aturAksesibilitas(false);
+
   menuButton?.addEventListener("click", () => {
-    if (sidebar.classList.contains("open")) closeMenu();
+    if (sidebar.classList.contains("open")) closeMenu({ restoreFocus: true });
     else openMenu();
   });
-  overlay.addEventListener("click", closeMenu);
-  sidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
-  // Delegasi memastikan tautan navigasi dinamis juga menutup sidebar HP.
+  overlay.addEventListener("click", () => closeMenu({ restoreFocus: true }));
   sidebar.addEventListener("click", event => {
     if (event.target.closest?.("a[href]")) closeMenu();
   });
+
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && sidebar.classList.contains("open")) closeMenu();
+    if (!mobileNav.matches || !sidebar.classList.contains("open")) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu({ restoreFocus: true });
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const items = [...sidebar.querySelectorAll(focusableSelector)]
+      .filter(el => el.getClientRects().length > 0);
+    if (!items.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
   });
+
   const handleViewportChange = () => {
-    if (!mobileNav.matches) closeMenu();
+    closeMenu();
+    aturAksesibilitas(false);
   };
   if (mobileNav.addEventListener) mobileNav.addEventListener("change", handleViewportChange);
   else mobileNav.addListener(handleViewportChange);
+}
 
   const hasExistingProfile = sidebar.querySelector("#sidebarAvatar") && sidebar.querySelector("#sidebarName");
   if (!hasExistingProfile && !sidebar.querySelector(".shared-sidebar-account")) {
