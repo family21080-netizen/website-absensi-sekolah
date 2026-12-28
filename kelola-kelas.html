@@ -508,6 +508,19 @@ const isManager = () =>
     ["developer_admin", "super_admin", "admin"].includes(role)
   );
 
+// Otorisasi tampilan dan aksi kelas harus konsisten:
+// Pengelola dapat mengelola semua kelas, sedangkan Guru hanya kelas
+// yang ditugaskan kepadanya atau dibuat menggunakan akunnya.
+function canManage(item) {
+  if (!currentUser?.uid || !item) return false;
+  if (isManager()) return true;
+  return currentRole.includes("guru") &&
+    (
+      item.guruPengampu === currentUser.uid ||
+      item.dibuatOleh === currentUser.uid
+    );
+}
+
 // Peran aktif menentukan tujuan riwayat saat Pengelola sedang membuka
 // halaman melalui ruang kerja Guru.
 function activeWorkspaceRole() {
