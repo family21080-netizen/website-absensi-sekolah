@@ -336,3 +336,21 @@ body.profile-subject-modal-open{
 .member-profile-field>strong{display:block;width:100%;min-width:0;color:var(--g-navy);font-size:12px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
 .member-profile-field a{color:var(--g-blue);overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:600px){.member-profile-row{flex-wrap:wrap}.member-view-button{margin-left:auto}.member-profile-fields{grid-template-columns:minmax(0,1fr)}.member-profile-detail{padding:13px}}
+
+
+/* Header dan pembagian bagian khusus Profil Guru. */
+.teacher-profile-hero{display:flex;align-items:center;gap:18px;min-width:0;margin:0 0 18px;padding:22px;border:1px solid var(--g-line);border-radius:16px;background:linear-gradient(120deg,#edf4ff 0%,#fff 78%);box-shadow:0 7px 22px #203d6508}
+.teacher-profile-avatar{display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;overflow:hidden;border:3px solid #fff;border-radius:50%;background:#dceaff;color:var(--g-blue);font-size:25px;font-weight:800;box-shadow:0 3px 12px #20416e16}
+.teacher-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.teacher-profile-identity{min-width:0}
+.teacher-profile-eyebrow{color:#6681a7;font-size:9px;font-weight:800;letter-spacing:1.2px}
+.teacher-profile-identity h2{margin:5px 0 3px;color:var(--g-navy);font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+.teacher-profile-identity p{margin:0;color:var(--g-muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.teacher-profile-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.teacher-profile-tags span{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #dce8f8;border-radius:20px;background:#fff;color:#3b5f91;font-size:10px;font-weight:700}
+.teacher-profile-section{margin:18px 0}
+.teacher-profile-section-heading{margin:0 0 11px}
+.teacher-profile-section-heading h3{margin:0 0 4px;color:var(--g-navy);font-size:15px}
+.teacher-profile-section-heading p{margin:0;color:var(--g-muted);font-size:11px;line-height:1.6}
+.teacher-profile-section .profile-grid{margin-top:0!important}
+@media(max-width:600px){.teacher-profile-hero{align-items:flex-start;gap:13px;padding:15px}.teacher-profile-avatar{flex-basis:60px;width:60px;height:60px;font-size:20px}.teacher-profile-identity h2{font-size:17px}.teacher-profile-tags{gap:6px}.teacher-profile-tags span{font-size:9px;padding:6px 8px}}
