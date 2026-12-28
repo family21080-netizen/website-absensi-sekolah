@@ -2317,7 +2317,7 @@
         const updateCollections={materi:"materi",tugas:"tugas",pengumpulan:"pengumpulanTugas",jadwal:"jadwalPelajaran",pengumuman:"pengumuman"};
         const updateMillis=value=>value?.toMillis?.()||(value instanceof Date?value.getTime():(typeof value==="number"?value:(typeof value==="string"?(Date.parse(value)||0):0)));
         const updateSeenKey=tab=>"absensi.roomTabSeen."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+tab;
-        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas");
+        const indicatorCacheKey="absensi.roomIndicators.v1."+user.uid+"."+idKelasAkses+"."+(requestedSubjectId||"kelas")+"."+visibleSubjectIdsForStudent.slice().sort().join(",");
         const indicatorCacheTtl=2*60*1000;
         let latestByTab={};
         const applyUpdateDots=()=>{
@@ -2353,7 +2353,9 @@
           void Promise.all(Object.entries(updateCollections).map(async([tab,collectionName])=>{
             try{
               const snap=await getDocs(query(collection(db,collectionName),where("idKelas","==",idKelasAkses)));
-              const rows=snap.docs.map(d=>d.data()).filter(item=>!requestedSubjectId||item.idMataPelajaran===requestedSubjectId);
+              const rows=snap.docs.map(d=>d.data()).filter(item=>requestedSubjectId
+                ?item.idMataPelajaran===requestedSubjectId
+                :(!item.idMataPelajaran||visibleSubjectIdsForStudent.includes(item.idMataPelajaran)));
               latestByTab[tab]=rows.reduce((latest,item)=>Math.max(latest,
                 updateMillis(item.diperbaruiPada)||updateMillis(item.updatedAt)||updateMillis(item.dibuatPada)||updateMillis(item.createdAt)||updateMillis(item.waktuPublikasi)||updateMillis(item.tanggalDibuat)),0);
             }catch(updateError){console.warn("Indikator pembaruan "+tab+" tidak dapat dimuat:",updateError);}
