@@ -621,10 +621,13 @@ async function loadClasses() {
 
   } catch (error) {
     console.error(error);
+    const errorCode = error?.code || "unknown";
+    const errorDetail = error?.message || String(error);
     $("classList").innerHTML =
-      '<tr><td colspan="5" class="empty">Gagal memuat kelas. Periksa Firestore Rules.</td></tr>';
+      '<tr><td colspan="5" class="empty">Gagal memuat kelas (' +
+      safeText(errorCode) + '). Lihat keterangan kesalahan di atas.</td></tr>';
 
-    showMessage("Gagal membaca data kelas: " + error.message);
+    showMessage("Gagal membaca data kelas [" + errorCode + "]: " + errorDetail);
   }
 }
 
