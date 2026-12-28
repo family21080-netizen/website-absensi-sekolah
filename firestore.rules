@@ -2629,21 +2629,42 @@ service cloud.firestore {
         allow create: if akunAktif()
           && punyaPeran(['siswa'])
           && siswaAnggotaAktif()
+          && request.resource.data.keys().hasAll([
+            'idTugas', 'idSiswa', 'namaSiswa', 'link', 'catatan',
+            'status', 'statusPenilaian', 'dikirimPada'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'idTugas', 'idSiswa', 'namaSiswa', 'link', 'catatan',
+            'status', 'statusPenilaian', 'dikirimPada'
+          ])
           && request.resource.data.idSiswa == request.auth.uid
           && request.resource.data.idTugas is string
+          && idPengumpulan == request.resource.data.idTugas + '_' + request.auth.uid
           && exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas))
           && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)/tugas/$(request.resource.data.idTugas)).data.status == 'aktif'
           && request.resource.data.namaSiswa is string
+          && request.resource.data.namaSiswa.size() <= 120
           && request.resource.data.link is string
+          && request.resource.data.link.size() <= 2000
           && request.resource.data.link.matches('https://.*')
           && request.resource.data.catatan is string
+          && request.resource.data.catatan.size() <= 1000
           && request.resource.data.status == 'terkirim'
+          && request.resource.data.statusPenilaian == 'menunggu'
           && request.resource.data.dikirimPada == request.time;
         allow update: if pemilikKelasPengumpulan()
           && request.resource.data.idSiswa == resource.data.idSiswa
           && request.resource.data.idTugas == resource.data.idTugas
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['statusPenilaian', 'nilai', 'catatanGuru', 'dinilaiPada', 'dinilaiOleh']);
+            .hasOnly(['statusPenilaian', 'nilai', 'catatanGuru', 'dinilaiPada', 'dinilaiOleh'])
+          && request.resource.data.statusPenilaian == 'dinilai'
+          && request.resource.data.nilai is number
+          && request.resource.data.nilai >= 0
+          && request.resource.data.nilai <= 100
+          && request.resource.data.catatanGuru is string
+          && request.resource.data.catatanGuru.size() <= 1000
+          && request.resource.data.dinilaiOleh == request.auth.uid
+          && request.resource.data.dinilaiPada == request.time;
         allow delete: if pemilikKelasPengumpulan();
       }
 
