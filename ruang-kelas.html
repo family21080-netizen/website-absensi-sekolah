@@ -2283,9 +2283,8 @@
 
         isi("classTitle",requestedSubjectId ? namaKelas + " · " + (subjectDataAktif?.namaMataPelajaran || "Mata Pelajaran") : namaKelas);
         isi("infoClassName",namaKelas);
-        const subjectIds = Array.isArray(kelas.mataPelajaranIds)
-          ? kelas.mataPelajaranIds
-          : (kelas.idMataPelajaran ? [kelas.idMataPelajaran] : []);
+        const rawSubjectIds=Array.isArray(kelas.mataPelajaranIds)?kelas.mataPelajaranIds:[];
+        const subjectIds=rawSubjectIds.length?rawSubjectIds:(kelas.idMataPelajaran?[kelas.idMataPelajaran]:[]);
         let namaMataPelajaran = Array.isArray(kelas.namaMataPelajaranList)
           ? kelas.namaMataPelajaranList
           : (kelas.namaMataPelajaran ? [kelas.namaMataPelajaran] : []);
