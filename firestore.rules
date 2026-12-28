@@ -679,6 +679,43 @@ service cloud.firestore {
 
     match /sekolah/utama/kelas/{idKelas} {
 
+      // Metadata Drive hanya dapat ditautkan/diperbarui oleh Guru yang
+      // ditugaskan pada kelas dan merupakan pemilik folder tersebut.
+      function driveKelasGuruValid() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return !changed.hasAny([
+          'driveFolderId', 'driveFolderName', 'driveFolderUrl',
+          'driveOwnerUid', 'driveOwnerEmail', 'driveAccessMode',
+          'driveAccessUpdatedAt', 'driveDibuatPada'
+        ]) || (
+          (
+            (resource.data.get('driveFolderId', null) == null
+              && resource.data.get('driveOwnerUid', null) == null)
+            || resource.data.get('driveOwnerUid', null) == request.auth.uid
+          )
+          && request.resource.data.driveOwnerUid == request.auth.uid
+          && request.resource.data.driveFolderId is string
+          && request.resource.data.driveFolderId.size() >= 5
+          && request.resource.data.driveFolderId.size() <= 200
+          && request.resource.data.driveFolderName is string
+          && request.resource.data.driveFolderName.size() >= 1
+          && request.resource.data.driveFolderName.size() <= 160
+          && request.resource.data.driveFolderUrl is string
+          && request.resource.data.driveFolderUrl.matches('https://drive\\.google\\.com/drive/folders/[A-Za-z0-9_-]+')
+          && request.resource.data.driveOwnerEmail is string
+          && request.resource.data.driveOwnerEmail.size() <= 254
+          && request.resource.data.driveAccessMode in ['reader', 'writer']
+          && (
+            !changed.hasAny(['driveAccessUpdatedAt'])
+            || request.resource.data.driveAccessUpdatedAt == request.time
+          )
+          && (
+            !changed.hasAny(['driveDibuatPada'])
+            || request.resource.data.driveDibuatPada == request.time
+          )
+        );
+      }
+
       allow get, list: if pengelolaUtama()
         || punyaPeran(['admin'])
         || (
@@ -848,8 +885,17 @@ service cloud.firestore {
               'namaMataPelajaranList',
               'idMataPelajaran',
               'namaMataPelajaran',
+              'driveFolderId',
+              'driveFolderName',
+              'driveFolderUrl',
+              'driveOwnerUid',
+              'driveOwnerEmail',
+              'driveAccessMode',
+              'driveAccessUpdatedAt',
+              'driveDibuatPada',
               'diperbaruiPada'
             ])
+          && driveKelasGuruValid()
           && request.resource.data.namaKelas is string
           && request.resource.data.kapasitasSiswa is int
           && request.resource.data.kapasitasSiswa >= 1
