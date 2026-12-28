@@ -511,7 +511,12 @@ async function renderProfile(){
     ["Jumlah mata pelajaran",jumlahMataPelajaran],
     ["Jumlah ruang kelas",String(ownedClasses.length)]
   ];
+  const displayName=p.namaLengkap||p["Nama lengkap "]||u.displayName||"Guru";
+  const initials=displayName.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"G";
+  const avatar=u.photoURL||p.fotoProfil||"";
   $("content").innerHTML=
+    '<section class="teacher-profile-hero"><div class="teacher-profile-avatar">'+(avatar?'<img src="'+esc(avatar)+'" alt="Foto profil Guru">':'<span>'+esc(initials)+'</span>')+'</div><div class="teacher-profile-identity"><span class="teacher-profile-eyebrow">AKUN GURU</span><h2>'+esc(displayName)+'</h2><p>'+esc(u.email||"Email tidak tersedia")+'</p><div class="teacher-profile-tags"><span><i class="fa-solid fa-user-check"></i> Guru</span><span><i class="fa-solid fa-shield-halved"></i> '+esc(p.statusAkun||p["Status akun "]||"Status tidak tersedia")+'</span></div></div></section>'+
+    '<section class="teacher-profile-section"><div class="teacher-profile-section-heading"><h3>Informasi Profil</h3><p>Perbarui informasi yang digunakan pada akun dan ruang pembelajaran.</p></div>'+
     '<section class="profile-edit-card"><div class="profile-edit-heading"><strong>Edit Informasi Profil</strong><p>Ubah nama, nomor telepon, dan alamat. Data peran, status, email, serta kelas tetap dilindungi.</p></div>'+
     '<form id="teacherProfileForm" class="profile-edit-form">'+
     '<label style="display:grid;gap:6px;font-size:11px;font-weight:700">Nama lengkap<input id="teacherEditName" required maxlength="100" autocomplete="name" value="'+esc(p.namaLengkap||p["Nama lengkap "]||u.displayName||"")+'" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text)"></label>'+
@@ -529,7 +534,8 @@ async function renderProfile(){
     '<label><input type="checkbox" id="teacherShareExpertise" '+(p.tampilkanKeahlian===true?'checked':'')+'> Tampilkan bidang keahlian</label>'+
     '<label><input type="checkbox" id="teacherShareBio" '+(p.tampilkanDeskripsi===true?'checked':'')+'> Tampilkan deskripsi singkat</label></div>'+
     '<div class="profile-edit-actions"><button class="btn" id="teacherProfileSave" type="submit" style="display:none"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button><span id="teacherProfileStatus" class="hint" role="status"></span></div></form></section>'+
-    '<div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div>'+
+    '</section>'+
+    '<section class="teacher-profile-section"><div class="teacher-profile-section-heading"><h3>Ringkasan Akun</h3><p>Informasi identitas dan cakupan pengelolaan akun Guru.</p></div><div class="profile-grid">'+fields.map(([k,v])=>'<div class="profile-field"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div></section>'+
     '<section class="profile-edit-card" style="margin-top:16px"><div class="profile-edit-heading"><strong>Pengelolaan Mata Pelajaran</strong><p>Tambah, ubah, hubungkan ke kelas, atur visibilitas, dan hapus mata pelajaran dari satu halaman khusus agar data tidak dikelola dari dua tempat.</p><a class="btn" href="./kelola-mata-pelajaran.html" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;text-decoration:none"><i class="fa-solid fa-book"></i> Buka Kelola Mata Pelajaran</a></div></section>';
   const form=$("teacherProfileForm");
   form.dataset.originalName=$("teacherEditName").value.trim();
