@@ -110,7 +110,8 @@ const pageUsesSubject=["materi","tugas","pengumpulan","jadwal","pengumuman"].inc
 async function loadSubjectsForCurrentClass(){
  if(!pageUsesSubject)return;
  const c=activeClass();
- const ids=Array.isArray(c?.mataPelajaranIds)?c.mataPelajaranIds:(c?.idMataPelajaran?[c.idMataPelajaran]:[]);
+ const rawIds=Array.isArray(c?.mataPelajaranIds)?c.mataPelajaranIds:[];
+ const ids=rawIds.length?rawIds:(c?.idMataPelajaran?[c.idMataPelajaran]:[]);
  const snapshots=ids.length?await Promise.all(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
  state.subjects=snapshots.filter(s=>s?.exists()).map(s=>({id:s.id,...s.data()}))
   .filter(s=>s.statusMataPelajaran==="aktif"&&(manager()||s.guruUid===state.user.uid||s.dibuatOleh===state.user.uid));
