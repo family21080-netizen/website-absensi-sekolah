@@ -2617,7 +2617,9 @@ service cloud.firestore {
             );
         }
         function siswaAnggotaAktif() {
-          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+          return exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran))
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.statusKelas == 'aktif'
+            && exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
         }
@@ -2676,7 +2678,9 @@ service cloud.firestore {
       // Siswa hanya membaca konten aktif jika keanggotaannya sudah disetujui.
       match /{jenisKonten}/{idKonten} {
         function anggotaAktif() {
-          return exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
+          return exists(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran))
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(idKelasPembelajaran)).data.statusKelas == 'aktif'
+            && exists(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid))
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.statusKeanggotaan == 'aktif'
             && get(/databases/$(database)/documents/anggotaKelasPembelajaran/$(idKelasPembelajaran + '_' + request.auth.uid)).data.siswaUid == request.auth.uid;
         }
