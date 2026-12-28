@@ -45,6 +45,8 @@ service cloud.firestore {
     // kompatibilitas. Dokumen baru wajib mempertahankan relasi mapel aktif.
     function mataPelajaranKontenTerhubung(idKelas, data) {
       return !data.keys().hasAny(['idMataPelajaran'])
+        || data.get('idMataPelajaran', null) == null
+        || data.get('idMataPelajaran', '') == ''
         || mataPelajaranTerhubungUntukPenulis(idKelas, data.idMataPelajaran);
     }
 
