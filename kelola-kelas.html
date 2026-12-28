@@ -570,11 +570,38 @@ async function loadClasses() {
       const snapshot = await getDocs(kelasRef);
       docs = snapshot.docs;
     } else {
-      const [byTeacher, byCreator] = await Promise.all([
+      // Jalankan pencarian kepemilikan secara terpisah. Promise.all biasa
+      // membatalkan seluruh pemuatan jika salah satu jalur query ditolak,
+      // meskipun query yang lain sebenarnya berhasil mengembalikan kelas.
+      const results = await Promise.allSettled([
         getDocs(query(kelasRef, where("guruPengampu", "==", currentUser.uid))),
         getDocs(query(kelasRef, where("dibuatOleh", "==", currentUser.uid)))
       ]);
-      docs = [...byTeacher.docs, ...byCreator.docs];
+      const errors = [];
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          docs.push(...result.value.docs);
+        } else {
+          errors.push({
+            jalur: index === 0 ? "guruPengampu" : "dibuatOleh",
+            code: result.reason?.code || "unknown",
+            message: result.reason?.message || String(result.reason)
+          });
+        }
+      });
+      if (!docs.length && errors.length === results.length) {
+        const detail = errors.map(error => error.jalur + ": " + error.code).join("; ");
+        throw new Error("Kedua query kelas ditolak oleh Firestore (" + detail + "). Periksa rules aktif dan pastikan Guru hanya membaca kelas yang ditugaskan/dibuat olehnya.");
+      }
+      if (errors.length) {
+        console.warn("Sebagian query Manajemen Kelas Guru gagal:", errors);
+        showMessage(
+          "Sebagian data kelas belum dapat dimuat (" +
+          errors.map(error => error.jalur + ": " + error.code).join("; ") +
+          "). Kelas dari jalur yang berhasil tetap ditampilkan.",
+          "error"
+        );
+      }
     }
 
     const unique = new Map();
