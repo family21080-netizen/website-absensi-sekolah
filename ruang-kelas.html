@@ -992,6 +992,7 @@
     let timerPembaruanPengumuman = null;
     const requestedSubjectId = new URLSearchParams(window.location.search).get("subject") || "";
     let subjectDataAktif = null;
+    let visibleSubjectIdsForStudent = [];
 
     const cacheData = {
       materi:null,
@@ -1186,9 +1187,12 @@
       }));
       // Ruang mata pelajaran hanya menampilkan dokumen yang secara eksplisit
       // ditautkan ke mata pelajaran terpilih. Data kelas lama tidak dicampur.
-      return requestedSubjectId
-        ? records.filter(item => item.idMataPelajaran === requestedSubjectId)
-        : records;
+      if(requestedSubjectId)return records.filter(item=>item.idMataPelajaran===requestedSubjectId);
+      // Tampilan umum hanya menampilkan konten dari mata pelajaran aktif
+      // yang terlihat oleh siswa. Konten lama tanpa relasi tetap dipertahankan.
+      return visibleSubjectIdsForStudent.length
+        ? records.filter(item=>!item.idMataPelajaran||visibleSubjectIdsForStudent.includes(item.idMataPelajaran))
+        : records.filter(item=>!item.idMataPelajaran);
     }
 
 
@@ -2284,7 +2288,9 @@
           : (kelas.namaMataPelajaran ? [kelas.namaMataPelajaran] : []);
         if (subjectIds.length) {
           const visibleSubjects = await Promise.all(subjectIds.map(id => getDoc(doc(db, "sekolah", "utama", "mataPelajaran", id)).catch(() => null)));
-          namaMataPelajaran = visibleSubjects.filter(s => s && s.exists() && s.data().tampilUntukSiswa !== false).map(s => s.data().namaMataPelajaran || "");
+          const visibleSubjectDocs=visibleSubjects.filter(s=>s&&s.exists()&&s.data().statusMataPelajaran==="aktif"&&s.data().tampilUntukSiswa!==false);
+          visibleSubjectIdsForStudent=visibleSubjectDocs.map(s=>s.id);
+          namaMataPelajaran=visibleSubjectDocs.map(s=>s.data().namaMataPelajaran||"");
         }
         const subtitle=document.getElementById("classMataPelajaranSubtitle");
         if(subtitle){
