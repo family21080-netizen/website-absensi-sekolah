@@ -80,7 +80,7 @@ function hapusCacheKelasGuru(){
  }catch(_){}
 }
 async function cachedGuruClassData(name,loader){
- const key=GURU_CLASS_CACHE_PREFIX+state.user.uid+":"+state.classId+":"+name;
+ const key=GURU_CLASS_CACHE_PREFIX+state.user.uid+":"+state.classId+":"+String(state.subjectId||"tanpa-mapel")+":"+name;
  try{
   const saved=JSON.parse(sessionStorage.getItem(key)||"null");
   if(saved&&Date.now()-Number(saved.savedAt)>=0&&Date.now()-Number(saved.savedAt)<=GURU_CLASS_CACHE_TTL&&Array.isArray(saved.data))return saved.data;
@@ -94,7 +94,12 @@ async function getClassRows(name){
   if(!state.classId) return [];
   const load=async()=>{
     const snap=await getDocs(query(collection(db,name),where("idKelas","==",state.classId)));
-    return snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(row => name !== "absensi" || (!row.canceledAt && !row.dibatalkanPada));
+    if(pageUsesSubject&&name!=="absensi"){
+      // Data lama tanpa idMataPelajaran tetap terlihat; data baru dipisahkan per mata pelajaran.
+      return rows.filter(row=>!row.idMataPelajaran||row.idMataPelajaran===state.subjectId);
+    }
+    return rows;
   };
   // Cache hanya konten pembelajaran. Data absensi tidak disimpan di storage browser.
   if(!["materi","tugas","jadwalPelajaran","pengumpulanTugas","pengumuman"].includes(name))return load();
