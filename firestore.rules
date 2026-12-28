@@ -2742,8 +2742,8 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas))
         && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.statusKelas == 'aktif'
         && get(/databases/$(database)/documents/kelasPembelajaran/$(request.resource.data.idKelas)).data.pemilikUid == request.resource.data.pemilikUid
-        && request.resource.data.statusKeanggotaan == 'menunggu'
-        && request.resource.data.diajukanPada == request.time;
+        && request.resource.data.statusKeanggotaan == 'aktif'
+        && request.resource.data.bergabungPada == request.time;
 
       allow update: if sudahLogin()
         && (
@@ -2763,14 +2763,16 @@ service cloud.firestore {
             akunAktif()
             && punyaPeran(['siswa'])
             && resource.data.siswaUid == request.auth.uid
-            && resource.data.statusKeanggotaan == 'ditolak'
+            && resource.data.statusKeanggotaan in ['menunggu', 'ditolak']
             && request.resource.data.siswaUid == resource.data.siswaUid
             && request.resource.data.idKelas == resource.data.idKelas
             && request.resource.data.pemilikUid == resource.data.pemilikUid
-            && request.resource.data.statusKeanggotaan == 'menunggu'
+            && request.resource.data.statusKeanggotaan == 'aktif'
+            && exists(/databases/$(database)/documents/kelasPembelajaran/$(resource.data.idKelas))
+            && get(/databases/$(database)/documents/kelasPembelajaran/$(resource.data.idKelas)).data.statusKelas == 'aktif'
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['statusKeanggotaan', 'diajukanPada', 'namaSiswa', 'emailSiswa', 'namaKelas'])
-            && request.resource.data.diajukanPada == request.time
+              .hasOnly(['statusKeanggotaan', 'bergabungPada', 'namaSiswa', 'emailSiswa', 'namaKelas'])
+            && request.resource.data.bergabungPada == request.time
           )
         );
 
