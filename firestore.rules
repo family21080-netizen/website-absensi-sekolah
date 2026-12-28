@@ -111,8 +111,13 @@ service cloud.firestore {
     }
 
     function akunAktif() {
+      // Kompatibilitas dengan profil lama yang masih memakai key
+      // "Status akun ". Semua operasi tetap mensyaratkan status aktif.
       return punyaProfil()
-        && profilSaya().statusAkun == 'aktif';
+        && (
+          profilSaya().get('statusAkun', '') == 'aktif'
+          || profilSaya().get('Status akun ', '') == 'aktif'
+        );
     }
 
     function punyaPeran(peran) {
