@@ -1900,7 +1900,7 @@ service cloud.firestore {
         )
         || (
           // Catatan aktivitas operasional Admin, Guru, dan pengajuan terverifikasi.
-          (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas) || emailTerverifikasi())
+          (pengelolaUtama() || punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas) || emailTerverifikasi())
           && request.resource.data.keys().hasAll([
             'idAudit', 'jenisAktivitas', 'aktivitas', 'pelakuUid',
             'namaPelaku', 'targetNama', 'targetUid', 'idKelas',
@@ -1937,12 +1937,12 @@ service cloud.firestore {
             'jadwal_dibuat', 'jadwal_dihapus',
             'pengumuman_dibuat', 'pengumuman_dihapus',
             'drive_kelas_dibuat', 'akses_drive_diubah',
-            'pengaturan_sekolah_diubah'
+            'pengaturan_sekolah_diubah', 'anggota_disinkronkan'
           ]
           && (
             (
               request.resource.data.jenisAktivitas in ['siswa_disetujui', 'siswa_ditolak']
-              && punyaPeran(['admin'])
+              && (punyaPeran(['admin']) || pengelolaUtama())
             )
             || (
               request.resource.data.jenisAktivitas == 'siswa_mendaftar_kelas'
@@ -1962,11 +1962,11 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas in ['guru_disetujui', 'guru_ditolak', 'undangan_guru_dibuat']
-              && punyaPeran(['admin'])
+              && (punyaPeran(['admin']) || pengelolaUtama())
             )
             || (
               request.resource.data.jenisAktivitas == 'guru_ditugaskan_ke_kelas'
-              && punyaPeran(['admin'])
+              && (punyaPeran(['admin']) || pengelolaUtama())
               && exists(kelasPath(request.resource.data.idKelas))
               && (
                 request.resource.data.statusBaru == 'tidak_ditugaskan'
@@ -1981,24 +1981,24 @@ service cloud.firestore {
             )
             || (
               request.resource.data.jenisAktivitas == 'permohonan_izin_ditinjau'
-              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+              && (punyaPeran(['admin']) || pengelolaUtama() || guruUntukKelas(request.resource.data.idKelas))
             )
             || (
               request.resource.data.jenisAktivitas == 'pengaturan_sekolah_diubah'
-              && punyaPeran(['admin'])
+              && (punyaPeran(['admin']) || pengelolaUtama())
             )
             || (
               request.resource.data.jenisAktivitas in [
                 'materi_dihapus', 'tugas_dihapus',
                 'jadwal_dihapus', 'pengumuman_dihapus'
               ]
-              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+              && (punyaPeran(['admin']) || pengelolaUtama() || guruUntukKelas(request.resource.data.idKelas))
             )
             || (
               request.resource.data.jenisAktivitas in [
                 'kelas_diubah', 'kelas_status_diubah', 'kelas_dihapus'
               ]
-              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+              && (punyaPeran(['admin']) || pengelolaUtama() || guruUntukKelas(request.resource.data.idKelas))
             )
             || (
               request.resource.data.jenisAktivitas in [
@@ -2009,7 +2009,12 @@ service cloud.firestore {
                 'jadwal_dibuat', 'jadwal_dihapus',
                 'pengumuman_dibuat', 'pengumuman_dihapus'
               ]
-              && (punyaPeran(['admin']) || guruUntukKelas(request.resource.data.idKelas))
+              && (punyaPeran(['admin']) || pengelolaUtama() || guruUntukKelas(request.resource.data.idKelas))
+            )
+            || (
+              request.resource.data.jenisAktivitas == 'anggota_disinkronkan'
+              && pengelolaUtama()
+              && exists(kelasPath(request.resource.data.idKelas))
             )
             || (
               request.resource.data.jenisAktivitas in ['drive_kelas_dibuat', 'akses_drive_diubah']
