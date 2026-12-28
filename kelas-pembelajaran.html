@@ -51,7 +51,7 @@ const isTeacher=()=>roles.includes("guru")||isManager();
 const isStudent=()=>roles.includes("siswa");
 const classRef=id=>doc(db,"kelasPembelajaran",id);
 const memberId=(classId,uid)=>classId+"_"+uid;
-function code(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let value="";for(let i=0;i<8;i++)value+=chars[Math.floor(Math.random()*chars.length)];return value;}
+function code(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=new Uint8Array(16);let value="";while(value.length<8){crypto.getRandomValues(bytes);for(const byte of bytes){if(byte<256-(256%chars.length)){value+=chars[byte%chars.length];if(value.length===8)break;}}}return value;}
 function showStatus(id,message){$(id).textContent=message;}
 function renderEmpty(id,message){$(id).innerHTML='<div class="empty">'+esc(message)+'</div>';}
 async function loadMine(){
@@ -63,14 +63,12 @@ async function loadMine(){
    : query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",user.uid));
  const snap=await getDocs(q);
  if(snap.empty){renderEmpty("myClasses",isTeacher()?"Belum ada kelas yang dibuat.":"Belum mengikuti kelas pembelajaran.");return;}
- const rows=[];
- for(const d of snap.docs){
-  if(isTeacher())rows.push({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"});
-  else{
-   const m=d.data();const c=await getDoc(classRef(m.idKelas));
-   if(c.exists())rows.push({id:c.id,...c.data(),membershipStatus:m.statusKeanggotaan});
-  }
- }
+ const rows=isTeacher()
+  ?snap.docs.map(d=>({id:d.id,...d.data(),membershipStatus:d.data().pemilikUid===user.uid?"pemilik":"pengelola"}))
+  :(await Promise.all(snap.docs.map(async d=>{
+    const membership=d.data(),classSnap=await getDoc(classRef(membership.idKelas));
+    return classSnap.exists()?{id:classSnap.id,...classSnap.data(),membershipStatus:membership.statusKeanggotaan}:null;
+   }))).filter(Boolean);
  host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
 }
 async function loadRequests(){
@@ -96,6 +94,7 @@ $("createForm").addEventListener("submit",async e=>{
   $("createForm").reset();showStatus("createStatus","Kelas berhasil dibuat. Bagikan kode "+id+" kepada siswa.");await loadMine();
  }catch(err){showStatus("createStatus","Gagal membuat kelas: "+(err.code||err.message));}finally{button.disabled=false;}
 });
+$("joinCode").addEventListener("input",()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,8);});
 $("joinForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memeriksa kode kelas…");
  try{
@@ -111,7 +110,7 @@ $("joinForm").addEventListener("submit",async e=>{
 onAuthStateChanged(auth,async u=>{
  if(!u){location.href="./login.html";return;}user=u;
  try{
-  profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:[]).map(x=>String(x).trim().toLowerCase());
+  profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:(typeof profile.peran==="string"?[profile.peran]:[])).map(x=>String(x).trim().toLowerCase());
   if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
   $("accountInfo").textContent=profile.namaLengkap||u.email||"Akun aktif";
   if(isTeacher()){$("createPanel").hidden=false;$("requestsPanel").hidden=false;}
