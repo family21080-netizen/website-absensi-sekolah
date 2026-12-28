@@ -498,6 +498,16 @@ prepareDriveConnection().catch(error => console.warn("Google Identity belum siap
 
 const $ = id => document.getElementById(id);
 
+// Escape teks sebelum dimasukkan ke template HTML.
+// Dipakai pada nama kelas, ID, atribut tombol, dan pesan diagnostik.
+const safeText = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+}[char]));
+
 let currentUser = null;
 let currentRole = [];
 let kelasData = [];
