@@ -2582,6 +2582,7 @@ service cloud.firestore {
         && request.resource.data.pemilikUid == request.auth.uid
         && request.resource.data.kodeGabung == idKelasPembelajaran
         && idKelasPembelajaran.size() == 8
+        && idKelasPembelajaran.matches('^[A-HJ-NP-Z2-9]{8}$')
         && request.resource.data.namaKelas is string
         && request.resource.data.namaKelas.size() >= 2
         && request.resource.data.namaKelas.size() <= 80
