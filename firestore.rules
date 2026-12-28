@@ -2806,6 +2806,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['statusKeanggotaan', 'diprosesPada', 'diprosesOleh'])
             && request.resource.data.statusKeanggotaan in ['aktif', 'ditolak']
+            && (
+              request.resource.data.statusKeanggotaan == 'ditolak'
+              || (
+                exists(/databases/$(database)/documents/kelasPembelajaran/$(resource.data.idKelas))
+                && get(/databases/$(database)/documents/kelasPembelajaran/$(resource.data.idKelas)).data.statusKelas == 'aktif'
+              )
+            )
             && request.resource.data.diprosesOleh == request.auth.uid
             && request.resource.data.diprosesPada == request.time
           )
