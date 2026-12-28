@@ -125,6 +125,7 @@ onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}us
  if(!classId)throw new Error("ID kelas tidak tersedia.");
  const snap=await getDoc(classRef);if(!snap.exists())throw new Error("Kelas tidak ditemukan.");klass=snap.data();
  owner=klass.pemilikUid===u.uid||roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
+ if(!owner&&klass.statusKelas!=="aktif")throw new Error("Kelas sedang nonaktif. Hubungi Guru/pengelola kelas.");
  if(!owner){const m=await getDoc(doc(db,"anggotaKelasPembelajaran",classId+"_"+u.uid));member=m.exists()&&m.data().statusKeanggotaan==="aktif"&&m.data().siswaUid===u.uid;}
  if(!owner&&!member)throw new Error("Akun belum menjadi anggota aktif kelas ini.");
  $("className").textContent=klass.namaKelas||"Ruang Pembelajaran";$("classMeta").textContent=owner?"Kelas yang Anda kelola":"Keanggotaan aktif";
