@@ -993,6 +993,7 @@
     const requestedSubjectId = new URLSearchParams(window.location.search).get("subject") || "";
     let subjectDataAktif = null;
     let visibleSubjectIdsForStudent = [];
+    let latestMateriSnapshotRecords = [];
 
     const cacheData = {
       materi:null,
@@ -2239,13 +2240,15 @@
         hentikanPantauanMateri = onSnapshot(
           materiKelasQuery,
           snapshot => {
-            const materiRecords = snapshot.docs.map(item => ({
+            latestMateriSnapshotRecords = snapshot.docs.map(item => ({
               id: item.id,
               ...item.data()
             }));
             cacheData.materi = requestedSubjectId
-              ? materiRecords.filter(item => item.idMataPelajaran === requestedSubjectId)
-              : materiRecords;
+              ? latestMateriSnapshotRecords.filter(item => item.idMataPelajaran === requestedSubjectId)
+              : (visibleSubjectIdsForStudent.length
+                ? latestMateriSnapshotRecords.filter(item=>!item.idMataPelajaran||visibleSubjectIdsForStudent.includes(item.idMataPelajaran))
+                : latestMateriSnapshotRecords.filter(item=>!item.idMataPelajaran));
             const tabMateriAktif = document.querySelector('[data-tab="materi"]');
             if (tabMateriAktif && tabMateriAktif.classList.contains("active")) {
               tampilkanMateri();
@@ -2291,6 +2294,12 @@
           const visibleSubjectDocs=visibleSubjects.filter(s=>s&&s.exists()&&s.data().statusMataPelajaran==="aktif"&&s.data().tampilUntukSiswa!==false);
           visibleSubjectIdsForStudent=visibleSubjectDocs.map(s=>s.id);
           namaMataPelajaran=visibleSubjectDocs.map(s=>s.data().namaMataPelajaran||"");
+          cacheData.materi=requestedSubjectId
+            ?latestMateriSnapshotRecords.filter(item=>item.idMataPelajaran===requestedSubjectId)
+            :(visibleSubjectIdsForStudent.length
+              ?latestMateriSnapshotRecords.filter(item=>!item.idMataPelajaran||visibleSubjectIdsForStudent.includes(item.idMataPelajaran))
+              :latestMateriSnapshotRecords.filter(item=>!item.idMataPelajaran));
+          if(document.querySelector('[data-tab="materi"]')?.classList.contains("active"))tampilkanMateri();
         }
         const subtitle=document.getElementById("classMataPelajaranSubtitle");
         if(subtitle){
