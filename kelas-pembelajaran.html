@@ -97,7 +97,7 @@ $("createForm").addEventListener("submit",async e=>{
   $("createForm").reset();showStatus("createStatus","Kelas berhasil dibuat. Bagikan kode "+id+" kepada siswa.");await loadMine();
  }catch(err){showStatus("createStatus","Gagal membuat kelas: "+(err.code||err.message));}finally{button.disabled=false;}
 });
-$("joinCode").addEventListener("input",()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,8);});
+$("joinCode").addEventListener("input",()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,"").slice(0,8);});
 $("joinForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memeriksa kode kelas…");
  try{
