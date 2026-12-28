@@ -718,11 +718,7 @@
           <span>Ruang Kelas</span>
         </a>
 
-        <a href="#jurusanPanel" class="nav-link" id="jurusanNavLink">
-          <i class="fa-solid fa-layer-group"></i>
-          <span>Kelas Pembelajaran</span>
-          <span class="jurusan-nav-dot hidden" id="jurusanNavDot" aria-label="Ada informasi baru"></span>
-        </a>
+        
 
         <a href="./absensi-saya.html" class="nav-link">
           <i class="fa-solid fa-calendar-check"></i>
@@ -948,14 +944,10 @@
 
       <section class="panel" id="jurusanPanel" style="margin-bottom:20px">
         <div class="panel-header">
-          <h3>Kelas Pembelajaran</h3>
-          <span id="jurusanPanelStatus">Memuat kelas pembelajaran...</span>
+          <h3>Aktivitas Akademik</h3>
+          <span>Ringkasan kegiatan kelas utama</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:13px">
-          <div>
-            <div id="studentSubjectList" class="student-subject-list" aria-live="polite"><div class="student-subject-empty">Memuat kelas yang diikuti...</div></div>
-            <p id="studentJurusanDescription" style="font-size:10px;color:var(--muted);line-height:1.6;margin:8px 0 0">Daftar kelas pembelajaran terpisah dari kelas utama sekolah dan tidak mengubah nomor absen.</p>
-          </div>
           <section class="jurusan-activity-section" aria-labelledby="jurusanActivityHeading">
             <div class="section-heading" style="margin:4px 0 11px">
               <div>
@@ -1096,12 +1088,7 @@
               <span>Lihat anggota kelas</span>
             </a>
 
-            <a href="#jurusanPanel" class="quick-link" id="jurusanQuickLink">
-              <i class="fa-solid fa-layer-group"></i>
-              <strong>Kelas Pembelajaran</strong>
-              <span>Ringkasan pengumuman, materi, dan tugas kelas</span>
-              <span class="jurusan-new-dot hidden" id="jurusanQuickDot" aria-label="Ada informasi baru"></span>
-            </a>
+            
 
             <a href="./riwayat-kehadiran.html" class="quick-link">
               <i class="fa-solid fa-clock-rotate-left"></i>
@@ -1786,42 +1773,18 @@
     }
 
     async function muatRingkasanJurusan(idKelas, kelasData) {
-      const host=document.getElementById("studentSubjectList");
-      const status=document.getElementById("jurusanPanelStatus");
-      const desc=document.getElementById("studentJurusanDescription");
       const activityName=document.getElementById("jurusanActivityName");
       const activityDescription=document.getElementById("jurusanActivityDescription");
       const activityDot=document.getElementById("jurusanActivityDot");
       const activityCard=document.getElementById("jurusanActivityCard");
-      const navDot=document.getElementById("jurusanNavDot");
-      const quickDot=document.getElementById("jurusanQuickDot");
-      if(!host||!status)return;
-      const activity=(name,msg,hasNew=false)=>{
+     const activity=(name,msg,hasNew=false)=>{
         if(activityName)activityName.textContent=name;
         if(activityDescription)activityDescription.textContent=msg;
         activityDot?.classList.toggle("hidden",!hasNew);
         activityCard?.classList.toggle("disabled",!idKelas);
         if(activityCard)activityCard.setAttribute("aria-disabled",String(!idKelas));
       };
-      host.innerHTML='<div class="student-subject-empty">Memuat kelas pembelajaran...</div>';
-      if(!idKelas){host.innerHTML='<div class="student-subject-empty">Kelas utama belum tersedia.</div>';status.textContent="Kelas utama belum dipilih";desc.textContent="Kelas pembelajaran dapat diikuti secara terpisah.";activity("Aktivitas Kelas","Pilih kelas utama untuk melihat kegiatan.");[navDot,quickDot].forEach(x=>x?.classList.add("hidden"));return;}
-      try{
-        const uid=auth.currentUser?.uid;
-        if(!uid)throw new Error("Sesi pengguna tidak tersedia.");
-        const memberSnap=await getDocs(query(collection(db,"anggotaKelasPembelajaran"),where("siswaUid","==",uid)));
-        const activeMembers=memberSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.statusKeanggotaan==="aktif");
-        const classSnaps=await Promise.all(activeMembers.map(x=>getDoc(doc(db,"kelasPembelajaran",x.idKelas)).catch(()=>null)));
-        const classes=classSnaps.filter(x=>x?.exists()).map(x=>({id:x.id,...x.data()})).filter(x=>x.statusKelas==="aktif");
-        host.innerHTML=classes.length?classes.map((x,i)=>'<a class="student-subject-item" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'" aria-label="Buka kelas '+amanHTML(x.namaKelas||"Pembelajaran")+'"><span class="subject-number">'+(i+1)+'</span><div style="min-width:0"><strong>'+amanHTML(x.namaKelas||"Kelas Pembelajaran")+'</strong><small>'+amanHTML(x.deskripsi||"Buka ruang kelas pembelajaran")+'</small></div><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>').join(""):'<div class="student-subject-empty">Belum mengikuti kelas pembelajaran. Gunakan menu Kelas Pembelajaran untuk memasukkan kode kelas dari Guru.</div>';
-        status.textContent=classes.length+" kelas pembelajaran aktif";
-        desc.textContent="Kelas utama: "+(kelasData.namaKelas||"—")+". Kelas pembelajaran dapat lebih dari satu.";
-        activity("Aktivitas Kelas","Aktivitas kelas utama ditampilkan di sini. Buka kelas pembelajaran untuk melihat kontennya.");
-      }catch(error){
-        console.error("Gagal memuat kelas pembelajaran siswa:",error);
-        host.innerHTML='<div class="student-subject-empty">Kelas pembelajaran belum dapat dimuat. Periksa koneksi dan izin Firestore.</div>';
-        status.textContent="Gagal memuat";desc.textContent="Muat ulang halaman atau periksa Firestore Rules.";
-        activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
-      }
+      if(!idKelas){activity("Aktivitas Kelas","Pilih kelas utama untuk melihat kegiatan.");return;}
       try{
         const rawSubjectIds=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:[];
         const subjectIds=rawSubjectIds.length?rawSubjectIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
