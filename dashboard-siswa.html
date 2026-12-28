@@ -1794,7 +1794,8 @@
       const navDot=document.getElementById("jurusanNavDot");
       const quickDot=document.getElementById("jurusanQuickDot");
       if(!host||!status)return;
-      const raw=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
+      const rawIds=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:[];
+      const raw=rawIds.length?rawIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
       const ids=[...new Set(raw.filter(id=>typeof id==="string"&&id.trim()))];
       const activity=(name,msg,hasNew=false,latestAt=0)=>{
         if(activityName)activityName.textContent=name;
