@@ -708,7 +708,7 @@ service cloud.firestore {
           && request.resource.data.driveFolderName.size() >= 1
           && request.resource.data.driveFolderName.size() <= 160
           && request.resource.data.driveFolderUrl is string
-          && request.resource.data.driveFolderUrl.matches('https://drive\\.google\\.com/drive/folders/[A-Za-z0-9_-]+')
+          && request.resource.data.driveFolderUrl.matches('https://drive\\.google\\.com/drive/folders/[A-Za-z0-9_-]+.*')
           && request.resource.data.driveOwnerEmail is string
           && request.resource.data.driveOwnerEmail.size() <= 254
           && request.resource.data.driveAccessMode in ['reader', 'writer']
