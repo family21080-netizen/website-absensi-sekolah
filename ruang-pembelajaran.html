@@ -88,7 +88,13 @@ onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}us
  if(!owner){const m=await getDoc(doc(db,"anggotaKelasPembelajaran",classId+"_"+u.uid));member=m.exists()&&m.data().statusKeanggotaan==="aktif"&&m.data().siswaUid===u.uid;}
  if(!owner&&!member)throw new Error("Akun belum menjadi anggota aktif kelas ini.");
  $("className").textContent=klass.namaKelas||"Ruang Pembelajaran";$("classMeta").textContent=owner?"Kelas yang Anda kelola":"Keanggotaan aktif";
- const dashboard=roles.includes("developer_admin")||roles.includes("super_admin")?"dashboard-pengelola.html":roles.includes("admin")?"dashboard-admin.html":roles.includes("guru")?"dashboard-guru.html":"dashboard-siswa.html";
+ let activeRole="";
+ try{activeRole=sessionStorage.getItem("absensi.activeRole.v1")||"";}catch(_){}
+ const managerRole=roles.includes("developer_admin")||roles.includes("super_admin");
+ const effectiveRole=roles.includes(activeRole)||(managerRole&&["admin","guru","siswa"].includes(activeRole))
+  ?activeRole
+  :(roles.includes("developer_admin")?"developer_admin":roles.includes("super_admin")?"super_admin":roles.includes("admin")?"admin":roles.includes("guru")?"guru":"siswa");
+ const dashboard=["developer_admin","super_admin"].includes(effectiveRole)?"dashboard-pengelola.html":effectiveRole==="admin"?"dashboard-admin.html":effectiveRole==="guru"?"dashboard-guru.html":"dashboard-siswa.html";
  $("dashboardShortcut").href="./"+dashboard;
  if(!owner)$("tabs").querySelector('[data-tab="anggota"]').remove();
  await render();
