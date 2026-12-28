@@ -1823,6 +1823,9 @@
         activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
       }
       try{
+        const subjectIds=Array.isArray(kelasData?.mataPelajaranIds)?kelasData.mataPelajaranIds:(kelasData?.idMataPelajaran?[kelasData.idMataPelajaran]:[]);
+        const subjectSnaps=subjectIds.length?await Promise.all(subjectIds.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id)).catch(()=>null))):[];
+        const visibleSubjectIds=subjectSnaps.filter(s=>s?.exists()&&s.data().statusMataPelajaran==="aktif"&&s.data().tampilUntukSiswa!==false).map(s=>s.id);
         const [a,m,t]=await Promise.all([
           getDocs(query(collection(db,"pengumuman"),where("idKelas","==",idKelas))),
           getDocs(query(collection(db,"materi"),where("idKelas","==",idKelas))),
@@ -1833,8 +1836,9 @@
           ...m.docs.map(d=>({jenis:"materi",...d.data()})),
           ...t.docs.map(d=>({jenis:"tugas",...d.data()}))
         ];
-        records.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
-        activity("Aktivitas Kelas",records.length?records.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",records.length>0);
+        const visibleRecords=records.filter(item=>!item.idMataPelajaran||visibleSubjectIds.includes(item.idMataPelajaran));
+        visibleRecords.sort((x,y)=>waktuTerbaru(y,y.jenis)-waktuTerbaru(x,x.jenis));
+        activity("Aktivitas Kelas",visibleRecords.length?visibleRecords.length+" aktivitas pembelajaran tersedia.":"Belum ada aktivitas pembelajaran terbaru.",visibleRecords.length>0);
       }catch(error){console.error("Aktivitas kelas gagal dimuat:",error);activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");}
     }
 
