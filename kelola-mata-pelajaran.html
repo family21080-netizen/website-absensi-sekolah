@@ -438,7 +438,11 @@ function message(value,type="error"){$("message").textContent=value;$("message")
 function clearMessage(){$("message").textContent="";$("message").className="message"}
 function canManage(item){return isManager()||item.guruUid===user.uid}
 function classSubjectIds(c){return Array.isArray(c.mataPelajaranIds)?c.mataPelajaranIds:(c.idMataPelajaran?[c.idMataPelajaran]:[])}
-function classSubjectNames(c){return Array.isArray(c.namaMataPelajaranList)?c.namaMataPelajaranList:(c.namaMataPelajaran?[c.namaMataPelajaran]:[])}
+function classSubjectNames(c){
+ const ids=classSubjectIds(c);
+ if(Array.isArray(c.namaMataPelajaranList)&&c.namaMataPelajaranList.length===ids.length)return [...c.namaMataPelajaranList];
+ return ids.map((id,index)=>records.find(subject=>subject.id===id)?.namaMataPelajaran||(index===0?c.namaMataPelajaran||"": ""));
+}
 async function loadData(){
  const [subjectSnap,classDocs]=await Promise.all([
   isManager()?getDocs(subjectsRef):getDocs(query(subjectsRef,where("guruUid","==",user.uid))),
