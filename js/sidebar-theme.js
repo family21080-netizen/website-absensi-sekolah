@@ -251,7 +251,7 @@ if (sidebar) {
     const menuAdmin = [
       ["Dashboard","dashboard-admin.html","fa-house"],["Persetujuan Siswa","persetujuan-siswa.html","fa-user-check"],
       ["Kelola Pengguna","admin-pengguna.html","fa-users-gear"],["Kelola Kelas","kelola-kelas.html","fa-door-open"],
-      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],
+      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],
       ["Data Seluruh Kelas","data-kelas-admin.html","fa-school"],["Data Guru","data-guru-admin.html","fa-chalkboard-user"],
       ["Data Siswa","data-siswa-admin.html","fa-user-graduate"],["Data Absensi","data-absensi-admin.html","fa-calendar-check"],
       ["Konten & Unggahan","kelola-materi.html","fa-cloud-arrow-up"],
@@ -261,7 +261,7 @@ if (sidebar) {
     const menuPengelola = [
       ["Dashboard Pengelola","dashboard-pengelola.html","fa-gauge-high"],
       ["Kelola Admin","admin-pengguna.html","fa-users-gear"],
-      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],
+      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],
       ["Kelola Jabatan","kelola-jabatan.html","fa-user-shield"],
       ["Tukar Peran","tukar-peran.html","fa-repeat"],
       ["Persetujuan Guru","persetujuan-guru.html","fa-user-check"],
@@ -273,7 +273,7 @@ if (sidebar) {
     const menuGuru = [
       ["Dashboard","dashboard-guru.html","fa-house"],["Ruang Kelas","ruang-kelas-guru.html","fa-door-open"],
       ["Manajemen Kelas","kelola-kelas.html","fa-users"],
-      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],["Kelola Materi","kelola-materi.html","fa-book-open"],
+      ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],["Kelola Materi","kelola-materi.html","fa-book-open"],
       ["Tugas","tugas-guru.html","fa-file-pen"],
       ["Pengumpulan Tugas","pengumpulan-guru.html","fa-folder-open"],["Pengumuman","pengumuman-guru.html","fa-bullhorn"],
       ["Anggota Kelas","anggota-guru.html","fa-users"],["Absensi","absensi-guru.html","fa-calendar-check"],["Data Absensi","data-absensi-guru.html","fa-table-list"],
@@ -281,7 +281,7 @@ if (sidebar) {
     ];
     const menuSiswa = [
       ["Dashboard","dashboard-siswa.html","fa-house"],["Ruang Kelas","ruang-kelas.html","fa-door-open"],
-      ["Kelas Pembelajaran","kelas-pembelajaran.html","fa-layer-group"],
+      
       ["Absensi Saya","absensi-saya.html","fa-calendar-check"],["Jadwal Pelajaran","jadwal-pelajaran.html","fa-calendar-days"],
       ["Materi Pelajaran","materi-pelajaran.html","fa-book-open"],["Tugas Saya","tugas-saya.html","fa-file-pen"],
       ["Pengumpulan Tugas","pengumpulan-tugas.html","fa-folder-open"],["Pengumuman Kelas","pengumuman-siswa.html","fa-bullhorn"],
