@@ -766,7 +766,8 @@ async function loadClassSubjects(classId){
  const select=$("subjectSelect");
  const hint=$("subjectHint");
  const previous=state.subjectId;
- const ids=Array.isArray(c?.mataPelajaranIds)?[...new Set(c.mataPelajaranIds.map(String).filter(Boolean))]:[];
+ const rawIds=Array.isArray(c?.mataPelajaranIds)?c.mataPelajaranIds:[];
+ const ids=[...new Set((rawIds.length?rawIds:(c?.idMataPelajaran?[c.idMataPelajaran]:[])).map(String).filter(Boolean))];
  const reads=await Promise.allSettled(ids.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
  state.subjects=reads.flatMap((result,index)=>{
   if(result.status!=="fulfilled"||!result.value.exists())return [];
