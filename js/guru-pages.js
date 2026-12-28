@@ -512,7 +512,7 @@ async function renderProfile(){
     ["Jumlah ruang kelas",String(ownedClasses.length)]
   ];
   const displayName=p.namaLengkap||p["Nama lengkap "]||u.displayName||"Guru";
-  const initials=displayName.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"G";
+  const initials=displayName.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"G";
   const avatar=u.photoURL||p.fotoProfil||"";
   $("content").innerHTML=
     '<section class="teacher-profile-hero"><div class="teacher-profile-avatar">'+(avatar?'<img src="'+esc(avatar)+'" alt="Foto profil Guru">':'<span>'+esc(initials)+'</span>')+'</div><div class="teacher-profile-identity"><span class="teacher-profile-eyebrow">AKUN GURU</span><h2>'+esc(displayName)+'</h2><p>'+esc(u.email||"Email tidak tersedia")+'</p><div class="teacher-profile-tags"><span><i class="fa-solid fa-user-check"></i> Guru</span><span><i class="fa-solid fa-shield-halved"></i> '+esc(p.statusAkun||p["Status akun "]||"Status tidak tersedia")+'</span></div></div></section>'+
