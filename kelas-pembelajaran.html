@@ -72,7 +72,7 @@ async function loadMine(){
     const membership=d.data(),classSnap=await getDoc(classRef(membership.idKelas));
     return classSnap.exists()?{id:classSnap.id,...classSnap.data(),membershipStatus:membership.statusKeanggotaan}:null;
    }))).filter(Boolean);
- host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
+ host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.namaKelas||"Kelas tanpa nama")+'</strong><div class="meta">'+esc(x.deskripsi||"Tanpa deskripsi")+'</div><span class="tag">'+esc(x.membershipStatus==="aktif"?"Aktif":x.membershipStatus==="menunggu"?"Menunggu persetujuan":x.membershipStatus==="pemilik"?"Guru/pengelola":"Status: "+x.membershipStatus)+'</span>'+(isTeacher()?'<div class="meta">Kode gabung: <span class="code">'+esc(x.kodeGabung||x.id)+'</span></div><div class="actions"><button type="button" class="btn-light" data-copy-code="'+esc(x.kodeGabung||x.id)+'">Salin kode</button></div>':"")+(x.membershipStatus==="aktif"||x.membershipStatus==="pemilik"||x.membershipStatus==="pengelola"?'<div class="actions"><a class="btn-light" href="./ruang-pembelajaran.html?id='+encodeURIComponent(x.id)+'">Buka ruang kelas</a></div>':"")+'</div></article>').join("");
 }
 async function loadRequests(){
  if(!isTeacher())return;
@@ -97,6 +97,7 @@ $("createForm").addEventListener("submit",async e=>{
   $("createForm").reset();showStatus("createStatus","Kelas berhasil dibuat. Bagikan kode "+id+" kepada siswa.");await loadMine();
  }catch(err){showStatus("createStatus","Gagal membuat kelas: "+(err.code||err.message));}finally{button.disabled=false;}
 });
+$("myClasses").addEventListener("click",async e=>{const button=e.target.closest("[data-copy-code]");if(!button)return;const code=button.dataset.copyCode||"";try{await navigator.clipboard.writeText(code);button.textContent="Kode tersalin";}catch(error){button.textContent="Salin manual: "+code;}});
 $("joinCode").addEventListener("input",()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,"").slice(0,8);});
 $("joinForm").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("joinButton");button.disabled=true;showStatus("joinStatus","Memeriksa kode kelas…");
