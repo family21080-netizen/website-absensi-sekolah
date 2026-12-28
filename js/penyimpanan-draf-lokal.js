@@ -1,8 +1,9 @@
-// Penyimpanan draf formulir secara lokal agar ketikan pulih setelah refresh.
+// Penyimpanan draf formulir lokal per akun/halaman, dengan kedaluwarsa dan pemulihan non-destruktif.
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
-const PREFIX = "absensi:draf-lokal:v1:";
+const PREFIX = "absensi:draf-lokal:v2:";
+const MASA_BERLAKU = 7 * 24 * 60 * 60 * 1000;
 let activeUser = auth.currentUser?.uid || "guest";
 let ready = false;
 let started = false;
@@ -50,14 +51,30 @@ function nilai(el) {
   return {kind:"value",value:el.value};
 }
 function baca() {
-  try { return JSON.parse(localStorage.getItem(storageKey()) || "{}"); }
-  catch { return {}; }
+  try {
+    const data = JSON.parse(localStorage.getItem(storageKey()) || "{}");
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    const now = Date.now();
+    let berubah = false;
+    Object.keys(data).forEach(key => {
+      const item = data[key];
+      if (!item || typeof item !== "object" || !Number.isFinite(item.savedAt)
+        || now - item.savedAt > MASA_BERLAKU || item.savedAt > now + 60_000) {
+        delete data[key];
+        berubah = true;
+      }
+    });
+    if (berubah) localStorage.setItem(storageKey(), JSON.stringify(data));
+    return data;
+  } catch {
+    return {};
+  }
 }
 function simpan(el) {
   if (!ready || !layakDisimpan(el)) return;
   try {
     const data = baca();
-    data[identitas(el)] = nilai(el);
+    data[identitas(el)] = { ...nilai(el), savedAt: Date.now() };
     localStorage.setItem(storageKey(), JSON.stringify(data));
   } catch (error) {
     console.warn("Draf lokal tidak dapat disimpan:", error);
@@ -73,12 +90,25 @@ function pulihkan(root = document) {
     const key = identitas(el);
     const item = data[key];
     if (!item) { restored.add(el); return; }
-    if (item.kind === "checked" && el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(item.value);
-    else if (item.kind === "radio" && el instanceof HTMLInputElement && el.type === "radio") el.checked = item.value !== null && el.value === item.value;
-    else if (item.kind === "text" && el.isContentEditable) el.textContent = item.value;
-    else if (item.kind === "value" && "value" in el) {
-      if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === item.value)) return;
-      el.value = item.value;
+    // Jangan menimpa nilai yang sudah diisi oleh server atau mekanisme halaman.
+    // Draf hanya mengisi kontrol yang masih kosong/default.
+    if (item.kind === "checked" && el instanceof HTMLInputElement && el.type === "checkbox") {
+      if (item.value === true && !el.checked) el.checked = true;
+    } else if (item.kind === "radio" && el instanceof HTMLInputElement && el.type === "radio") {
+      const form = el.closest("form");
+      const group = [...(form || document).querySelectorAll('input[type="radio"]')].filter(x => x.name === el.name);
+      if (!group.some(x => x.checked) && item.value !== null) el.checked = el.value === item.value;
+    } else if (item.kind === "text" && el.isContentEditable) {
+      if (!String(el.textContent || "").trim()) el.textContent = String(item.value || "");
+    } else if (item.kind === "value" && "value" in el) {
+      const current = String(el.value ?? "");
+      if (current === "" && item.value !== "") {
+        if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === item.value)) {
+          restored.add(el);
+          return;
+        }
+        el.value = item.value;
+      }
     }
     restored.add(el);
   });
