@@ -122,7 +122,7 @@ import { collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, where, serv
 const $=id=>document.getElementById(id);
 const kelasRef=collection(db,"sekolah","utama","kelas");
 const materiRef=collection(db,"materi");
-let userAktif=null, profil=null, roles=[], kelasList=[], mataPelajaranList=[], selectedMataPelajaranId="";
+let userAktif=null, profil=null, roles=[], kelasList=[], mataPelajaranList=[], selectedMataPelajaranId="", accessibleSubjectIds=new Set();
 const manager=()=>roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
 const pengelolaUtama=()=>roles.some(r=>["developer_admin","super_admin"].includes(r));
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -195,6 +195,13 @@ async function loadClasses(){
  }
  const map=new Map();docs.forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
  kelasList=[...map.values()].filter(k=>(pengelolaUtama()||String(k.statusKelas||"").trim().toLowerCase()==="aktif")&&(manager()||k.guruPengampu===userAktif.uid||k.dibuatOleh===userAktif.uid));
+ const subjectIds=[...new Set(kelasList.flatMap(k=>Array.isArray(k.mataPelajaranIds)?k.mataPelajaranIds:(k.idMataPelajaran?[k.idMataPelajaran]:[])).map(String).filter(Boolean))];
+ const subjectReads=await Promise.allSettled(subjectIds.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
+ accessibleSubjectIds=new Set(subjectReads.flatMap((result,index)=>{
+  if(result.status!=="fulfilled"||!result.value.exists())return [];
+  const data=result.value.data();
+  return data.statusMataPelajaran==="aktif"&&data.guruUid===userAktif.uid?[subjectIds[index]]:[];
+ }));
  $("kelas").innerHTML='<option value="">Pilih kelas</option>'+kelasList.map(k=>'<option value="'+safe(k.id)+'">'+safe(k.namaKelas||k.id)+'</option>').join("");
  if(!kelasList.length)$("kelas").innerHTML='<option value="">Belum ada kelas aktif</option>';
  const requested=new URLSearchParams(location.search).get("kelas");
@@ -217,7 +224,8 @@ async function loadMaterials(){
   all.sort((a,b)=>(b.dibuatPada?.toMillis?.()||0)-(a.dibuatPada?.toMillis?.()||0));
   $("materiList").innerHTML=all.length?all.map(m=>{
    const k=kelasList.find(x=>x.id===m.idKelas);
-   return '<article class="item">'+thumbnailHtml(m.thumbnailMateri,m.jenisFile)+'<div class="item-content"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(m.fileMateri?'<button type="button" data-material-action="open" data-link="'+safe(m.fileMateri)+'">Buka tautan</button><button type="button" data-material-action="copy" data-link="'+safe(m.fileMateri)+'">Salin tautan</button>':"")+'<button type="button" class="danger" data-material-action="delete" data-id="'+safe(m.id)+'">Hapus dari daftar</button></div></details></article>';
+   const canDelete=manager()||(m.diunggahOleh===userAktif.uid&&(!m.idMataPelajaran||accessibleSubjectIds.has(m.idMataPelajaran)));
+   return '<article class="item">'+thumbnailHtml(m.thumbnailMateri,m.jenisFile)+'<div class="item-content"><strong>'+safe(m.judulMateri||m.namaFile||"Materi")+'</strong><p>'+safe(m.deskripsi||"")+'</p><div class="meta">'+safe(k?.namaKelas||"Kelas")+' · '+safe(m.jenisFile||"Berkas")+' · '+safe(dateText(m.dibuatPada))+'</div>'+(m.fileMateri?'<a href="'+safe(m.fileMateri)+'" target="_blank" rel="noopener noreferrer">Buka berkas <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':"")+'</div><details class="record-menu"><summary aria-label="Menu tindakan"><i class="fa-solid fa-ellipsis-vertical"></i></summary><div>'+(m.fileMateri?'<button type="button" data-material-action="open" data-link="'+safe(m.fileMateri)+'">Buka tautan</button><button type="button" data-material-action="copy" data-link="'+safe(m.fileMateri)+'">Salin tautan</button>':"")+(canDelete?'<button type="button" class="danger" data-material-action="delete" data-id="'+safe(m.id)+'">Hapus dari daftar</button>':"")+'</div></details></article>';
   }).join(""):'<div class="empty"><i class="fa-solid fa-folder-open"></i>Belum ada materi di kelas ini.</div>';
  }catch(e){console.error(e);$("materiList").innerHTML='<div class="empty">Gagal memuat materi: '+safe(e.code||e.message)+'</div>';}
 }
@@ -234,7 +242,12 @@ $("materiList").addEventListener("click",async e=>{
  if(b.dataset.materialAction==="delete"){
   if(!b.dataset.id||!confirm("Hapus catatan materi dan tautannya dari Firestore? File asli di Google Drive tidak akan dihapus."))return;
   b.disabled=true;
-  try{const ref=doc(db,"materi",b.dataset.id),snap=await getDoc(ref);if(!snap.exists()||!kelasList.some(k=>k.id===snap.data().idKelas))throw new Error("Materi tidak ditemukan pada kelas yang dikelola.");await deleteDoc(ref);const audit=await auditActivity("materi_dihapus","Menghapus materi",snap.data().judulMateri||snap.data().namaFile||"Materi",snap.data().idKelas,"Catatan materi dihapus dari Firestore; file Drive tidak dihapus.");message(audit.ok?"Catatan materi dihapus dan dicatat di riwayat. File Google Drive tetap ada.":"Materi terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");await loadMaterials();}
+  try{
+   const ref=doc(db,"materi",b.dataset.id),snap=await getDoc(ref);
+   if(!snap.exists()||!kelasList.some(k=>k.id===snap.data().idKelas))throw new Error("Materi tidak ditemukan pada kelas yang dikelola.");
+   const material=snap.data();
+   if(!manager()&&(material.diunggahOleh!==userAktif.uid||(material.idMataPelajaran&&!accessibleSubjectIds.has(material.idMataPelajaran))))throw new Error("Hanya materi pada mata pelajaran milik Anda yang dapat dihapus.");
+   await deleteDoc(ref);const audit=await auditActivity("materi_dihapus","Menghapus materi",material.judulMateri||material.namaFile||"Materi",material.idKelas,"Catatan materi dihapus dari Firestore; file Drive tidak dihapus.");message(audit.ok?"Catatan materi dihapus dan dicatat di riwayat. File Google Drive tetap ada.":"Materi terhapus, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");await loadMaterials();}
   catch(err){message("Gagal menghapus materi: "+(err.code||err.message));b.disabled=false;}
  }
 });
