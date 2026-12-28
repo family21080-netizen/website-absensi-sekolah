@@ -915,6 +915,16 @@ async function tampilkanLinkDrive(id) {
       html += '<div class="empty">Folder Drive kelas belum ditautkan. Tautan file materi tetap dapat ditampilkan jika tersimpan di data materi.</div>';
     }
 
+    const guruPengelolaDrive = currentRole.includes("guru") &&
+      (isManager() || item.guruPengampu === currentUser.uid || item.dibuatOleh === currentUser.uid);
+    if (guruPengelolaDrive && !item.driveFolderId) {
+      html += '<section class="drive-link-section"><div class="info-actions"><button type="button" id="createDriveFolder"><i class="fa-solid fa-folder-plus"></i> Buat Folder Drive Kelas</button></div><p class="subtitle">Folder akan dibuat pada akun Drive Guru yang sedang digunakan. Siswa akan diberi akses pembaca secara default.</p></section>';
+    } else if (guruPengelolaDrive && item.driveOwnerUid === currentUser.uid) {
+      html += '<section class="drive-link-section"><div class="info-actions"><button type="button" id="changeDriveAccess" class="btn-secondary"><i class="fa-solid fa-user-shield"></i> Ubah akses siswa</button></div><p class="subtitle">Pemilik folder: akun Guru ini. Akses siswa dapat diubah antara pembaca dan editor.</p></section>';
+    } else if (item.driveFolderId && item.driveOwnerUid !== currentUser.uid) {
+      html += '<p class="subtitle">Folder Drive dikelola oleh akun pemiliknya. Hanya pemilik folder yang dapat mengubah akses siswa.</p>';
+    }
+
     html += '<section class="drive-material-section"><h3>File materi tersimpan</h3>';
 
     if (!materials.length) {
@@ -948,6 +958,32 @@ async function tampilkanLinkDrive(id) {
         window.open(folderUrl, "_blank", "noopener,noreferrer")
       );
     }
+    const createDriveButton = $("createDriveFolder");
+    if (createDriveButton) createDriveButton.addEventListener("click", async () => {
+      createDriveButton.disabled = true;
+      try {
+        await buatFolderDrive(id);
+        await tampilkanLinkDrive(id);
+      } catch (error) {
+        console.error("Gagal membuat folder Drive kelas:", error);
+        showMessage("Gagal membuat folder Drive: " + (error.code || error.message), "error");
+      } finally {
+        createDriveButton.disabled = false;
+      }
+    });
+    const accessDriveButton = $("changeDriveAccess");
+    if (accessDriveButton) accessDriveButton.addEventListener("click", async () => {
+      accessDriveButton.disabled = true;
+      try {
+        await ubahAksesSiswa(id);
+        await tampilkanLinkDrive(id);
+      } catch (error) {
+        console.error("Gagal mengubah akses Drive:", error);
+        showMessage("Gagal mengubah akses Drive: " + (error.code || error.message), "error");
+      } finally {
+        accessDriveButton.disabled = false;
+      }
+    });
   } catch (error) {
     console.error("Gagal memuat tautan Drive dan materi:", error);
     $("classInfoContent").innerHTML = '<div class="message error">Gagal memuat data Drive: ' + safeText(error.message) + '</div>';
