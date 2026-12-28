@@ -1310,7 +1310,7 @@
       pilihButton.style.opacity = ".5";
       message.textContent = "Mengambil daftar kelas dari Firestore...";
       try {
-        const snapshot = await getDocs(query(collection(db,"sekolah","utama","kelas"),where("statusKelas","==","aktif")));
+        const snapshot = await getDocs(collection(db,"sekolah","utama","kelas"));
         daftarKelas = snapshot.docs
           .map(item => ({id:item.id,...item.data()}))
           .sort((a,b) => String(a.namaKelas || "").localeCompare(String(b.namaKelas || ""),"id"));
