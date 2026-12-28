@@ -162,8 +162,8 @@ async function loadMataPelajaran(classId){
  const kelas=kelasList.find(item=>item.id===classId);
  const select=$("mataPelajaranSelect"),hint=$("mataPelajaranHint");
  const previous=selectedMataPelajaranId;
- const ids=Array.isArray(kelas?.mataPelajaranIds)?kelas.mataPelajaranIds.map(String).filter(Boolean):
-  (kelas?.idMataPelajaran?[String(kelas.idMataPelajaran)]:[]);
+ const rawIds=Array.isArray(kelas?.mataPelajaranIds)?kelas.mataPelajaranIds:[];
+ const ids=(rawIds.length?rawIds:(kelas?.idMataPelajaran?[kelas.idMataPelajaran]:[])).map(String).filter(Boolean);
  const unique=[...new Set(ids)];
  const results=await Promise.allSettled(unique.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
  mataPelajaranList=results.flatMap((result,index)=>{
@@ -195,7 +195,7 @@ async function loadClasses(){
  }
  const map=new Map();docs.forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
  kelasList=[...map.values()].filter(k=>(pengelolaUtama()||String(k.statusKelas||"").trim().toLowerCase()==="aktif")&&(manager()||k.guruPengampu===userAktif.uid||k.dibuatOleh===userAktif.uid));
- const subjectIds=[...new Set(kelasList.flatMap(k=>Array.isArray(k.mataPelajaranIds)?k.mataPelajaranIds:(k.idMataPelajaran?[k.idMataPelajaran]:[])).map(String).filter(Boolean))];
+ const subjectIds=[...new Set(kelasList.flatMap(k=>{const ids=Array.isArray(k.mataPelajaranIds)?k.mataPelajaranIds:[];return ids.length?ids:(k.idMataPelajaran?[k.idMataPelajaran]:[]);}).map(String).filter(Boolean))];
  const subjectReads=await Promise.allSettled(subjectIds.map(id=>getDoc(doc(db,"sekolah","utama","mataPelajaran",id))));
  accessibleSubjectIds=new Set(subjectReads.flatMap((result,index)=>{
   if(result.status!=="fulfilled"||!result.value.exists())return [];
