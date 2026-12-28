@@ -2,16 +2,44 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ruang Pembelajaran | Absensi Sekolah</title><link rel="stylesheet" href="./sidebar-theme.css?v=20261227-accessibility-v1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#24344d;font-family:Inter,system-ui,Arial,sans-serif}.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}.brand{font-weight:800;padding:0 8px 20px;color:#fff}.main{margin-left:260px;padding:26px;max-width:1200px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font-size:24px;margin:0}.muted{color:#718096;font-size:12px}.tabs{display:flex;gap:8px;overflow:auto;padding:16px 0}.tabs button,.btn{border:0;border-radius:9px;padding:10px 13px;background:#eaf1fa;color:#315b91;font-weight:650;white-space:nowrap;cursor:pointer}.tabs button.active,.primary{background:#3978c9;color:white}.panel{background:white;border:1px solid #e3eaf3;border-radius:15px;padding:20px;box-shadow:0 5px 18px #18365a08}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label{display:block;font-size:12px;font-weight:650;margin:12px 0 6px}.field input,.field textarea,.field select{width:100%;border:1px solid #d9e2ee;border-radius:9px;padding:10px;font:inherit;font-size:13px}.field textarea{min-height:80px}.list{display:grid;gap:10px}.item{border:1px solid #e3eaf3;border-radius:12px;padding:13px}.item strong{font-size:14px}.item p{font-size:13px;line-height:1.6;white-space:pre-wrap}.item small{color:#718096}.status{font-size:12px;color:#718096;margin-top:10px;min-height:18px}.empty{border:1px dashed #d4dfeb;border-radius:12px;text-align:center;padding:22px;color:#718096;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#eef5ff;color:#315b91;padding:12px;border-radius:10px;font-size:12px;line-height:1.6;margin:15px 0}
-@media(max-width:850px){.sidebar{width:min(290px,86vw)}.main{margin:0;padding:17px 13px}.grid{grid-template-columns:1fr}.top h1{font-size:20px}}
-/* Aksesibilitas responsif lintas perangkat */
-@media(max-width:850px){.sidebar{width:min(300px,88vw)}.main{width:100%;min-width:0;padding:17px 13px}.top{align-items:flex-start;flex-wrap:wrap}.grid{grid-template-columns:minmax(0,1fr)}.panel{min-width:0;padding:15px}.tabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}.tabs button{min-height:42px}}
-@media(max-width:520px){.main{padding:15px 11px}.top h1{font-size:19px}.panel{padding:13px}.item{overflow-wrap:anywhere}}
+:root{--blue:#3978c9;--navy:#172b49;--bg:#f4f7fb;--line:#e3eaf3;--muted:#718096;--ink:#24344d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif}
+.sidebar{position:fixed;inset:0 auto 0 0;width:260px;padding:20px 14px;display:flex;flex-direction:column;overflow-y:auto;z-index:30}
+.brand{font-weight:800;padding:0 8px 20px;color:#fff}
+.main{margin-left:260px;padding:30px;max-width:1280px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:18px}
+.page-heading{min-width:0}.eyebrow{font-size:10px;letter-spacing:1.2px;font-weight:800;color:#6688b5;margin-bottom:7px}
+.top h1{font-size:26px;line-height:1.2;margin:0;color:#203550}.muted{color:var(--muted);font-size:12px;margin-top:7px}
+.top-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:10px 14px;background:#eaf1fa;color:#315b91;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;cursor:pointer;min-height:40px}
+.btn-primary,.primary{background:var(--blue);color:#fff}.btn-soft{background:#fff;border-color:#dce6f2;color:#365d8c}
+.notice{display:flex;align-items:flex-start;gap:11px;background:#edf5ff;border:1px solid #dce9f8;color:#315b91;padding:13px 15px;border-radius:13px;font-size:12px;line-height:1.65;margin:14px 0 17px}
+.notice>i{margin-top:2px}.notice strong,.notice span{display:block}.notice strong{font-size:12px;margin-bottom:2px}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 1px 13px;overscroll-behavior-x:contain;scrollbar-width:thin}
+.tabs button{display:inline-flex;align-items:center;gap:7px;min-height:41px;border:1px solid #e0e8f2;border-radius:10px;padding:9px 13px;background:#fff;color:#58708f;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
+.tabs button.active{background:#e8f1ff;border-color:#c8dbf5;color:#2e65a7}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 7px 24px #18365a09;min-width:0}
+.panel h2{font-size:18px;margin:0 0 15px;color:#263c59}.panel h3{font-size:15px;color:#2b4260}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px;color:#435875}
+.field input,.field textarea,.field select{width:100%;min-width:0;border:1px solid #d9e2ee;border-radius:10px;padding:11px 12px;font:inherit;font-size:13px;color:var(--ink);background:#fff}
+.field textarea{min-height:84px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{outline:0;border-color:#80a9dc;box-shadow:0 0 0 3px #3978c91a}
+.list{display:grid;gap:11px}.item{border:1px solid #e5ebf3;border-radius:13px;padding:15px;min-width:0;background:#fff}
+.item strong{font-size:14px;color:#2a405e}.item p{font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:#52657e}
+.item small{display:block;color:#7b8ba0;font-size:11px;overflow-wrap:anywhere}
+.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+.empty{border:1px dashed #d4dfeb;border-radius:13px;text-align:center;padding:25px 16px;color:#718096;font-size:13px;background:#fbfdff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.actions button{border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:850px){.sidebar{width:min(300px,88vw)}.main{margin:0;width:100%;padding:19px 15px}.top{align-items:flex-start;flex-wrap:wrap}.top h1{font-size:22px}.top-actions{justify-content:flex-start}.grid{grid-template-columns:minmax(0,1fr)}.panel{padding:17px}}
+@media(max-width:520px){.main{padding:16px 12px}.top h1{font-size:20px}.panel{padding:14px}.top-actions{width:100%}.top-actions .btn{flex:1}.tabs{margin-right:-2px}.tabs button{min-height:43px;padding:9px 11px}.item{padding:13px}}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #8fb2e6;outline-offset:2px}
 </style></head><body><aside class="sidebar" id="sidebar"><div class="brand"><i class="fa-solid fa-school"></i> Absensi Sekolah</div></aside>
-<main class="main"><header class="top"><div><h1 id="className">Ruang Pembelajaran</h1><div class="muted" id="classMeta">Memeriksa akses kelas…</div></div><a class="btn" href="./kelas-pembelajaran.html">Kembali</a></header>
-<div class="notice">Ruang pembelajaran ini menggunakan keanggotaan kelas tersendiri. Tidak mengubah kelas utama, nomor absen, maupun absensi sekolah.</div>
-<nav class="tabs" id="tabs"><button class="active" data-tab="ringkasan">Ringkasan</button><button data-tab="materi">Materi</button><button data-tab="tugas">Tugas</button><button data-tab="pengumuman">Pengumuman</button><button data-tab="jadwal">Jadwal</button><button data-tab="anggota">Anggota</button></nav>
+<main class="main"><header class="top"><div class="page-heading"><div class="eyebrow"><i class="fa-solid fa-layer-group"></i> PEMBELAJARAN</div><h1 id="className">Ruang Pembelajaran</h1><div class="muted" id="classMeta">Memeriksa akses kelas…</div></div><div class="top-actions"><a class="btn btn-soft" href="./kelas-pembelajaran.html"><i class="fa-solid fa-arrow-left"></i> Daftar kelas</a><a class="btn btn-primary" id="dashboardShortcut" href="./dashboard-siswa.html"><i class="fa-solid fa-house"></i> Dashboard</a></div></header>
+<div class="notice"><i class="fa-solid fa-circle-info"></i><div><strong>Ruang belajar terpisah</strong><span>Materi, tugas, pengumuman, dan jadwal di sini hanya berlaku untuk kelas pembelajaran ini. Data kelas utama dan absensi sekolah tidak berubah.</span></div></div>
+<nav class="tabs" id="tabs" aria-label="Menu ruang pembelajaran"><button class="active" data-tab="ringkasan">Ringkasan</button><button data-tab="materi">Materi</button><button data-tab="tugas">Tugas</button><button data-tab="pengumuman">Pengumuman</button><button data-tab="jadwal">Jadwal</button><button data-tab="anggota">Anggota</button></nav>
 <section class="panel"><div id="content"><div class="empty">Memuat ruang kelas…</div></div><div class="status" id="status" aria-live="polite"></div></section></main>
 <script type="module">
 import {auth,db} from "./js/firebase.js";
@@ -21,7 +49,7 @@ import {doc,getDoc,getDocs,collection,query,where,addDoc,serverTimestamp} from "
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),classId=params.get("id")||"";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user,profile,roles=[],klass,owner=false,member=false,tab="ringkasan";
-const classRef=doc(db,"kelasPembelajaran",classId),sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
+const classRef=()=>doc(db,"kelasPembelajaran",classId),sub=(name)=>collection(db,"kelasPembelajaran",classId,name);
 function msg(t){$("status").textContent=t}
 function empty(t){$("content").innerHTML='<div class="empty">'+esc(t)+'</div>'}
 async function records(name){const s=await getDocs(query(sub(name),where("status","==","aktif")));return s.docs.map(d=>({id:d.id,...d.data()}));}
@@ -55,12 +83,12 @@ onAuthStateChanged(auth,async u=>{if(!u){location.href="./login.html";return;}us
  profile=await getProfilSesi(u)||{};roles=(Array.isArray(profile.peran)?profile.peran:[]).map(x=>String(x).trim().toLowerCase());
  if(String(profile.statusAkun??profile["Status akun "]??"").trim().toLowerCase()!=="aktif")throw new Error("Akun belum aktif.");
  if(!classId)throw new Error("ID kelas tidak tersedia.");
- const snap=await getDoc(classRef);if(!snap.exists())throw new Error("Kelas tidak ditemukan.");klass=snap.data();
+ const snap=await getDoc(classRef());if(!snap.exists())throw new Error("Kelas tidak ditemukan.");klass=snap.data();
  owner=klass.pemilikUid===u.uid||roles.some(r=>["developer_admin","super_admin","admin"].includes(r));
  if(!owner){const m=await getDoc(doc(db,"anggotaKelasPembelajaran",classId+"_"+u.uid));member=m.exists()&&m.data().statusKeanggotaan==="aktif"&&m.data().siswaUid===u.uid;}
  if(!owner&&!member)throw new Error("Akun belum menjadi anggota aktif kelas ini.");
- $("className").textContent=klass.namaKelas||"Ruang Pembelajaran";$("classMeta").textContent=owner?"Kelas yang Anda kelola":"Keanggotaan aktif";
+ $("className").textContent=klass.namaKelas||"Ruang Pembelajaran";$("classMeta").textContent=owner?"Kelas yang Anda kelola":"Keanggotaan aktif";\n const dashboard=roles.includes("developer_admin")||roles.includes("super_admin")?"dashboard-pengelola.html":roles.includes("admin")?"dashboard-admin.html":roles.includes("guru")?"dashboard-guru.html":"dashboard-siswa.html";\n $("dashboardShortcut").href="./"+dashboard;
  if(!owner)$("tabs").querySelector('[data-tab="anggota"]').remove();
  await render();
  }catch(err){empty(err.message||"Gagal memuat ruang kelas.");msg("Periksa koneksi dan izin akses.");}});
-</script><script type="module" src="./js/sidebar-theme.js?v=20261228-shared-nav-responsive-v4"></script></body></html>
+</script><script type="module" src="./js/sidebar-theme.js?v=20261228-no-jurusan-menu-v5"></script></body></html>
