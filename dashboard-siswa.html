@@ -1842,7 +1842,7 @@
         status.textContent="Gagal memuat";desc.textContent="Muat ulang halaman atau periksa Firestore Rules.";
         activity("Aktivitas Kelas","Aktivitas belum dapat dimuat.");
       }
-      const activityCacheKey="absensi.dashboardStudentActivity.v1."+idKelas;
+      const activityCacheKey="absensi.dashboardStudentActivity.v1."+idKelas+"."+visibleSubjectIds.slice().sort().join(",");
       const activityCacheTtl=2*60*1000;
       let activityCacheAt=0;
       try{
