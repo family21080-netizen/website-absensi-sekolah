@@ -261,6 +261,7 @@ if (sidebar) {
     const menuPengelola = [
       ["Dashboard Pengelola","dashboard-pengelola.html","fa-gauge-high"],
       ["Kelola Admin","admin-pengguna.html","fa-users-gear"],
+      ["Manajemen Kelas","kelola-kelas.html","fa-users"],
       ["Mata Pelajaran","kelola-mata-pelajaran.html","fa-book"],
       ["Kelola Jabatan","kelola-jabatan.html","fa-user-shield"],
       ["Tukar Peran","tukar-peran.html","fa-repeat"],
