@@ -413,6 +413,12 @@ tbody td:last-child{min-width:230px}
         </div>
 
         <div>
+          <label>Mata pelajaran untuk kelas ini</label>
+          <p class="subject-help">Guru dapat menghubungkan maksimal 2 mata pelajaran miliknya ke satu kelas. Pengelola dapat menghubungkan maksimal 20 mata pelajaran aktif.</p>
+          <div id="mataPelajaranSelect" class="subject-checkbox-list" role="group" aria-label="Pilih mata pelajaran"></div>
+          <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Memuat daftar mata pelajaran...</small>
+        </div>
+        <div>
           <button id="submitButton" type="submit">
             <i class="fa-solid fa-plus"></i> Buat Kelas
           </button>
@@ -491,6 +497,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const kelasRef = collection(db, "sekolah", "utama", "kelas");
+const mataPelajaranRef = collection(db, "sekolah", "utama", "mataPelajaran");
 
 // Siapkan Google Identity Services sebelum guru menekan tombol Drive.
 prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
@@ -510,6 +517,7 @@ const safeText = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 let currentUser = null;
 let currentRole = [];
 let kelasData = [];
+let mataPelajaranData = [];
 let editId = null;
 
 const isManager = () =>
@@ -566,6 +574,64 @@ async function auditClass(type,action,item,detail="",status="") {
       keterangan:detail,statusBaru:status
     }
   );
+}
+
+function normalisasiNamaMataPelajaran(value) {
+  return String(value ?? "").normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("id")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+async function loadMataPelajaran() {
+  const select = $("mataPelajaranSelect");
+  try {
+    const snapshot = isManager()
+      ? await getDocs(mataPelajaranRef)
+      : await getDocs(query(mataPelajaranRef, where("guruUid", "==", currentUser.uid)));
+    mataPelajaranData = snapshot.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(item => item.statusMataPelajaran === "aktif")
+      .sort((a, b) => String(a.namaMataPelajaran || "")
+        .localeCompare(String(b.namaMataPelajaran || ""), "id"));
+
+    select.innerHTML = mataPelajaranData.length
+      ? mataPelajaranData.map(item =>
+          '<label class="subject-option"><input type="checkbox" value="' +
+          safeText(item.id) + '"><span>' +
+          safeText(item.namaMataPelajaran || "Tanpa nama") +
+          '<small>' + safeText(item.deskripsi || "Mata pelajaran") +
+          '</small></span></label>'
+        ).join("")
+      : '<div class="empty">Belum ada mata pelajaran aktif yang dapat dihubungkan. Tambahkan melalui menu Mata Pelajaran.</div>';
+
+    select.querySelectorAll('input[type="checkbox"]').forEach(input =>
+      input.addEventListener("change", updateSubjectPicker)
+    );
+    updateSubjectPicker();
+  } catch (error) {
+    console.error("Gagal memuat mata pelajaran:", error);
+    mataPelajaranData = [];
+    select.innerHTML = '<div class="empty">Daftar mata pelajaran tidak dapat dimuat.</div>';
+    $("mataPelajaranHint").textContent =
+      "Gagal membaca mata pelajaran (" + (error.code || "unknown") +
+      "). Periksa izin baca koleksi mataPelajaran di Firestore Rules.";
+  }
+}
+
+function updateSubjectPicker() {
+  const select = $("mataPelajaranSelect");
+  if (!select) return;
+  const selected = Array.from(
+    select.querySelectorAll('input[type="checkbox"]:checked')
+  );
+  const limit = isManager() ? 20 : 2;
+  $("mataPelajaranHint").textContent =
+    selected.length + " dipilih · maksimal " + limit +
+    (isManager() ? " untuk kelas" : " mata pelajaran milik Guru ini per kelas");
+  select.querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.disabled = !input.checked && selected.length >= limit;
+  });
 }
 
 async function loadClasses() {
@@ -663,7 +729,7 @@ function renderClasses() {
 
     return `
       <tr>
-        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
+        <td><strong>${safeText(item.namaKelas || "Tanpa nama")}</strong><br><small>${safeText((Array.isArray(item.namaMataPelajaranList) ? item.namaMataPelajaranList : (item.namaMataPelajaran ? [item.namaMataPelajaran] : [])).join(", ") || "Belum terhubung mata pelajaran")} · ${item.driveFolderId ? "Folder Drive terhubung" : "Folder Drive belum dibuat"}</small></td>
         <td>${Number(item.kapasitasSiswa) || 0}</td>
         <td>${Number(item.jumlahTerisi) || 0}</td>
         <td>
@@ -718,6 +784,13 @@ function startEdit(id) {
   editId = id;
   $("namaKelas").value = item.namaKelas || "";
   $("kapasitas").value = item.kapasitasSiswa || 50;
+  const selectedIds = Array.isArray(item.mataPelajaranIds)
+    ? item.mataPelajaranIds
+    : (item.idMataPelajaran ? [item.idMataPelajaran] : []);
+  $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.checked = selectedIds.includes(input.value);
+  });
+  updateSubjectPicker();
   $("formTitle").textContent = "Edit Ruang Kelas";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-save"></i> Simpan Perubahan';
@@ -730,6 +803,11 @@ function cancelEdit() {
   editId = null;
   $("classForm").reset();
   $("kapasitas").value = 50;
+  $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.checked = false;
+    input.disabled = false;
+  });
+  updateSubjectPicker();
   $("formTitle").textContent = "Buat Ruang Kelas Baru";
   $("submitButton").innerHTML =
     '<i class="fa-solid fa-plus"></i> Buat Kelas';
@@ -744,6 +822,15 @@ $("classForm").addEventListener("submit", async event => {
 
   const namaKelas = $("namaKelas").value.trim();
   const kapasitasSiswa = Number($("kapasitas").value);
+  const mataPelajaranIds = Array.from(
+    $("mataPelajaranSelect").querySelectorAll('input[type="checkbox"]:checked')
+  ).map(input => input.value);
+  const mataPelajaranTerpilih = mataPelajaranData.filter(item =>
+    mataPelajaranIds.includes(item.id)
+  );
+  const namaMataPelajaranList = mataPelajaranTerpilih.map(item =>
+    item.namaMataPelajaran
+  );
   if (namaKelas.length < 2 || namaKelas.length > 60) {
     showMessage("Nama kelas harus terdiri dari 2–60 karakter.");
     return;
@@ -752,6 +839,21 @@ $("classForm").addEventListener("submit", async event => {
     showMessage("Kapasitas harus berupa bilangan bulat antara 1–50 siswa.");
     return;
   }
+  const batasMataPelajaran = isManager() ? 20 : 2;
+  if (mataPelajaranIds.length > batasMataPelajaran) {
+    showMessage("Maksimal " + batasMataPelajaran + " mata pelajaran dapat dihubungkan ke kelas ini.");
+    return;
+  }
+  if (mataPelajaranIds.length !== mataPelajaranTerpilih.length) {
+    showMessage("Ada mata pelajaran yang tidak dapat diakses. Muat ulang daftar lalu pilih kembali.");
+    return;
+  }
+  const namaKunci = namaMataPelajaranList.map(normalisasiNamaMataPelajaran);
+  if (namaKunci.some(name => !name) || new Set(namaKunci).size !== namaKunci.length) {
+    showMessage("Nama mata pelajaran harus valid dan tidak boleh ganda, termasuk yang hanya berbeda tanda baca atau spasi.");
+    return;
+  }
+
   $("submitButton").disabled = true;
 
   try {
@@ -769,6 +871,10 @@ $("classForm").addEventListener("submit", async event => {
       await updateDoc(doc(kelasRef, editId), {
         namaKelas,
         kapasitasSiswa,
+        mataPelajaranIds,
+        namaMataPelajaranList,
+        idMataPelajaran: mataPelajaranTerpilih[0]?.id || null,
+        namaMataPelajaran: mataPelajaranTerpilih[0]?.namaMataPelajaran || null,
         diperbaruiPada: serverTimestamp()
       });
       const audit=await auditClass("kelas_diubah","Mengubah data kelas",{...item,id:editId,namaKelas},"Nama atau kapasitas kelas diperbarui.");
@@ -789,8 +895,10 @@ $("classForm").addEventListener("submit", async event => {
         statusKelas: "aktif",
         kapasitasSiswa,
         jumlahTerisi: 0,
-        mataPelajaranIds: [],
-        namaMataPelajaranList: [],
+        mataPelajaranIds,
+        namaMataPelajaranList,
+        idMataPelajaran: mataPelajaranTerpilih[0]?.id || null,
+        namaMataPelajaran: mataPelajaranTerpilih[0]?.namaMataPelajaran || null,
         dibuatOleh: currentUser.uid,
         guruPengampu: currentRole.includes("guru") && !isManager()
           ? currentUser.uid
@@ -828,6 +936,7 @@ $("classForm").addEventListener("submit", async event => {
       }
       $("classForm").reset();
       $("kapasitas").value = 50;
+      updateSubjectPicker();
     }
 
     await loadClasses();
@@ -1370,6 +1479,7 @@ onAuthStateChanged(auth, async user => {
       user.email ||
       "Pengguna";
 
+    await loadMataPelajaran();
     await loadClasses();
 
   } catch (error) {
