@@ -3,7 +3,7 @@ import { initRecordMenus } from "./record-menu.js";
 import { catatAktivitasGuru } from "./guru-activity-log.js?v=20261230-class-or-subject-audit";
 import { getProfilSesi, hapusSesiAkun } from "./session-akun.js?v=20261225-session-shared-v3";
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, updateDoc, serverTimestamp, Timestamp, writeBatch } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, addDoc, deleteDoc, updateDoc, serverTimestamp, Timestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 initRecordMenus();
@@ -190,15 +190,37 @@ async function saveAttendance(member,status,reason=""){
  await render();
 }
 async function changeMemberStatus(member,status){
- if(!member.uid||!member.memberId)throw new Error("Pemetaan anggota kelas tidak lengkap.");
+ if(!member.uid||!member.memberId||!member.profileId||!state.classId)throw new Error("Pemetaan anggota, profil publik, atau kelas tidak lengkap.");
  if(!["nonaktif_sementara","nonaktif_permanen","aktif"].includes(status))throw new Error("Status anggota tidak valid.");
- if(status==="aktif"&&member.statusKeanggotaan==="nonaktif_permanen")throw new Error("Nonaktif permanen hanya dapat dipulihkan Pengelola.");
- const batch=writeBatch(db);
- batch.update(doc(db,"anggotaKelas",member.memberId),{statusKeanggotaan:status});
- if(member.profileId)batch.update(doc(db,"profilAnggotaKelas",member.profileId),{statusKeanggotaan:status});
- await batch.commit();
- await logGuruActivity("status_anggota_diubah","Mengubah status keanggotaan siswa",member.namaLengkap||member.namaSiswa||"Siswa", "Status anggota kelas diperbarui.",status,member.uid);
- message("Status keanggotaan siswa berhasil diperbarui.");
+ const memberRef=doc(db,"anggotaKelas",member.memberId);
+ const publicRef=doc(db,"profilAnggotaKelas",member.profileId);
+ const auditRef=doc(collection(db,"riwayatAktivitasGuru"));
+ const name=String(member.namaLengkap||member.namaSiswa||"Siswa");
+ await runTransaction(db,async tx=>{
+  const [memberSnap,publicSnap]=await Promise.all([tx.get(memberRef),tx.get(publicRef)]);
+  if(!memberSnap.exists()||!publicSnap.exists())throw new Error("Data anggota kelas tidak lengkap. Tidak ada perubahan disimpan.");
+  const current=String(memberSnap.data().statusKeanggotaan||"aktif").toLowerCase();
+  const publicCurrent=String(publicSnap.data().statusKeanggotaan||"aktif").toLowerCase();
+  if(memberSnap.data().idKelas!==state.classId||publicSnap.data().idKelas!==state.classId)throw new Error("Siswa bukan anggota kelas yang sedang dibuka.");
+  if(current!==publicCurrent)throw new Error("Status anggota dan profil publik tidak sinkron. Hubungi Pengelola.");
+  if(current===status)throw new Error(status==="nonaktif_permanen"?"Siswa sudah dinonaktifkan permanen di kelas ini.":"Status siswa sudah sesuai.");
+  if(current==="nonaktif_permanen")throw new Error("Siswa sudah dinonaktifkan permanen di kelas ini. Tindakan kedua diblokir.");
+  if(status==="aktif"&&current!=="nonaktif_sementara")throw new Error("Hanya status nonaktif sementara yang dapat diaktifkan kembali oleh Guru.");
+  if(status!=="aktif"&&current!=="aktif")throw new Error("Siswa sudah nonaktif. Muat ulang data sebelum mencoba lagi.");
+  const metadata=status==="aktif"?null:{jenis:status,alasan:"Status keanggotaan diubah oleh Guru pada kelas ini.",oleh:state.user.uid,dibuatPada:serverTimestamp(),berlakuSampai:null};
+  tx.update(memberRef,{statusKeanggotaan:status,statusNonaktif:metadata,auditStatusTerakhir:auditRef.id});
+  tx.update(publicRef,{statusKeanggotaan:status,statusNonaktif:metadata,auditStatusTerakhir:auditRef.id});
+  tx.set(auditRef,{
+   idAudit:auditRef.id,jenisAktivitas:status==="nonaktif_permanen"?"siswa_dinonaktifkan_permanen_di_kelas":"status_keanggotaan_siswa_diubah",
+   aktivitas:status==="nonaktif_permanen"?"Menonaktifkan siswa secara permanen dari kelas":"Mengubah status keanggotaan siswa",
+   pelakuUid:state.user.uid,namaPelaku:String(state.profile?.namaLengkap||state.user.displayName||state.user.email||"Guru"),
+   targetNama:name,targetUid:member.uid,idKelas:state.classId,namaKelas:activeClass()?.namaKelas||state.classId,
+   keterangan:"Status keanggotaan kelas diubah menjadi "+status+". Status akun global siswa tidak diubah.",
+   statusBaru:status,dibuatPada:serverTimestamp(),hapusPada:Timestamp.fromMillis(Date.now()+30*24*60*60*1000)
+  });
+ });
+ hapusCacheKelasGuru();
+ message(status==="nonaktif_permanen"?"Siswa dinonaktifkan permanen dari kelas ini. Riwayat tindakan tersimpan untuk audit Pengelola.":"Status keanggotaan siswa berhasil diperbarui.");
  await render();
 }
 
