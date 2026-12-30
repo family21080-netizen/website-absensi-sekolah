@@ -465,8 +465,8 @@ service cloud.firestore {
           ).data.uid == uid
         );
 
-      // Admin hanya dapat mengubah status akun siswa/guru dengan audit
-      // dan sinkronisasi dokumen anggota siswa dalam transaksi yang sama.
+      // Admin mengubah status akun global dengan audit.
+      // Status keanggotaan kelas dikelola terpisah oleh Guru/Pengelola.
       allow update: if (
           developerUtama()
           && susunanPeranValid(request.resource.data.peran)
@@ -505,57 +505,9 @@ service cloud.firestore {
           && metadataStatusAdminValid(request.resource.data.statusAkun)
           && request.resource.data.diperbaruiPada == request.time
           && auditStatusAdminValid(uid, resource.data.statusAkun, request.resource.data.statusAkun)
-          && (
-            !resource.data.peran.hasAny(['siswa'])
-            || (
-              get(anggotaKelasPath(uid)).data.statusKeanggotaan
-                == resource.data.statusAkun
-              && get(
-                profilAnggotaPath(
-                  getAfter(
-                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
-                  ).data.idProfilAnggota
-                )
-              ).data.statusKeanggotaan == resource.data.statusAkun
-            )
-          )
-          && (
-            !resource.data.peran.hasAny(['siswa'])
-            || (
-              existsAfter(anggotaKelasPath(uid))
-              && getAfter(anggotaKelasPath(uid)).data.statusKeanggotaan
-                == request.resource.data.statusAkun
-              && getAfter(anggotaKelasPath(uid)).data.statusNonaktif
-                == request.resource.data.statusNonaktif
-              && getAfter(anggotaKelasPath(uid)).data.auditStatusTerakhir
-                == request.resource.data.auditStatusTerakhir
-              && getAfter(anggotaKelasPath(uid)).data.idKelas
-                == resource.data.idKelas
-              && getAfter(anggotaKelasPath(uid)).data.nomorAbsen
-                == resource.data.nomorAbsen
-              && getAfter(
-                profilAnggotaPath(
-                  getAfter(
-                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
-                  ).data.idProfilAnggota
-                )
-              ).data.statusKeanggotaan == request.resource.data.statusAkun
-              && getAfter(
-                profilAnggotaPath(
-                  getAfter(
-                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
-                  ).data.idProfilAnggota
-                )
-              ).data.statusNonaktif == request.resource.data.statusNonaktif
-              && getAfter(
-                profilAnggotaPath(
-                  getAfter(
-                    /databases/$(database)/documents/riwayatAktivitas/$(request.resource.data.auditStatusTerakhir)
-                  ).data.idProfilAnggota
-                )
-              ).data.auditStatusTerakhir == request.resource.data.auditStatusTerakhir
-            )
-          )
+          // Status akun global tidak mengubah status keanggotaan kelas.
+          // Siswa yang nonaktif pada satu kelas tetap dapat memiliki status
+          // keanggotaan terpisah pada kelas lain.
         )
         || (
           sudahLogin()
