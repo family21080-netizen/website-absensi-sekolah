@@ -2183,7 +2183,9 @@ service cloud.firestore {
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.pelakuUid == request.auth.uid
-          && ((request.resource.data.idKelas == '' && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid)) && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid)).data.guruUid == request.auth.uid) || (request.resource.data.idKelas is string && request.resource.data.idKelas != '' && guruUntukKelas(request.resource.data.idKelas)))
+          && request.resource.data.idKelas is string
+          && request.resource.data.idKelas != ''
+          && guruUntukKelas(request.resource.data.idKelas)
           && request.resource.data.dibuatPada == request.time
           && request.resource.data.hapusPada is timestamp
         );
