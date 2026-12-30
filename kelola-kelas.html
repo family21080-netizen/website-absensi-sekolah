@@ -415,7 +415,7 @@ tbody td:last-child{min-width:230px}
 
         <div>
           <label>Mata pelajaran untuk kelas ini</label>
-          <p class="subject-help">Guru dapat menghubungkan maksimal 2 mata pelajaran miliknya ke satu kelas. Pengelola dapat menghubungkan maksimal 20 mata pelajaran aktif.</p>
+          <p class="subject-help">Guru dapat menghubungkan maksimal 2 mata pelajaran miliknya ke satu kelas. Admin dan Pengelola dapat menghubungkan maksimal 20 mata pelajaran aktif.</p>
           <div id="mataPelajaranSelect" class="subject-checkbox-list" role="group" aria-label="Pilih mata pelajaran"></div>
           <small id="mataPelajaranHint" style="display:block;margin-top:6px;color:#7b899b;font-size:11px">Memuat daftar mata pelajaran...</small>
         </div>
@@ -521,10 +521,14 @@ let kelasData = [];
 let mataPelajaranData = [];
 let editId = null;
 
-const isManager = () =>
-  currentRole.some(role =>
-    ["developer_admin", "super_admin", "admin"].includes(role)
-  );
+const isManager = () => {
+  const active = activeWorkspaceRole();
+  return active
+    ? ["developer_admin", "super_admin", "admin"].includes(active)
+    : currentRole.some(role =>
+        ["developer_admin", "super_admin", "admin"].includes(role)
+      );
+};
 
 // Otorisasi tampilan dan aksi kelas harus konsisten:
 // Pengelola dapat mengelola semua kelas, sedangkan Guru hanya kelas
@@ -548,7 +552,11 @@ function activeWorkspaceRole() {
   } catch (error) {
     console.warn("Peran aktif tidak dapat dibaca:", error);
   }
-  return currentRole.includes("guru") && !isManager() ? "guru" : "";
+  const rolesPengelola = ["developer_admin", "super_admin", "admin"];
+  return currentRole.includes("guru") &&
+    !currentRole.some(role => rolesPengelola.includes(role))
+    ? "guru"
+    : "";
 }
 
 function isGuruWorkspace() {
