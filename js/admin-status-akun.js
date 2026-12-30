@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDocs, query, where, runTransaction,
+  collection, doc, runTransaction,
   serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
@@ -53,27 +53,7 @@ export async function ubahStatusAkunAdmin({
   }
 
   const profileRef = doc(db, "sekolah", "utama", "pengguna", target.id);
-  const memberRef = targetRole === "siswa" ? doc(db, "anggotaKelas", target.id) : null;
   const auditRef = doc(collection(db, "riwayatAktivitas"));
-  let publicRef = null;
-
-  if (targetRole === "siswa") {
-    const classId = String(target.idKelas || "");
-    const number = Number(target.nomorAbsen);
-    if (!classId || !Number.isInteger(number) || number < 1) {
-      throw new Error("Identitas kelas atau nomor absen siswa tidak valid.");
-    }
-    const publicQuery = query(
-      collection(db, "profilAnggotaKelas"),
-      where("idKelas", "==", classId)
-    );
-    const publicSnap = await getDocs(publicQuery);
-    const matches = publicSnap.docs.filter(s => Number(s.data().nomorAbsen) === number);
-    if (matches.length !== 1) {
-      throw new Error("Profil anggota publik tidak ditemukan atau tidak unik. Status tidak diubah.");
-    }
-    publicRef = matches[0].ref;
-  }
 
   const nextStatus = tindakan === "aktifkan" ? "aktif" : tindakan;
   const until = tindakan === "nonaktif_sementara"
@@ -99,27 +79,6 @@ export async function ubahStatusAkunAdmin({
       throw new Error("Akun sudah nonaktif. Pulihkan terlebih dahulu jika diperlukan.");
     }
 
-    let memberSnap = null;
-    let publicSnap = null;
-    if (targetRole === "siswa") {
-      memberSnap = await tx.get(memberRef);
-      publicSnap = await tx.get(publicRef);
-      if (!memberSnap.exists() || !publicSnap.exists()) {
-        throw new Error("Data keanggotaan siswa tidak lengkap. Tidak ada perubahan yang disimpan.");
-      }
-      if (memberSnap.data().idKelas !== current.idKelas ||
-          Number(memberSnap.data().nomorAbsen) !== Number(current.nomorAbsen) ||
-          publicSnap.data().idKelas !== current.idKelas ||
-          Number(publicSnap.data().nomorAbsen) !== Number(current.nomorAbsen)) {
-        throw new Error("Data profil dan keanggotaan tidak cocok.");
-      }
-      const memberStatus = String(memberSnap.data().statusKeanggotaan || "aktif");
-      const publicStatus = String(publicSnap.data().statusKeanggotaan || "aktif");
-      if (memberStatus !== currentStatus || publicStatus !== currentStatus) {
-        throw new Error("Status profil dan keanggotaan tidak sinkron. Hubungi Pengelola.");
-      }
-    }
-
     const metadata = tindakan === "aktifkan" ? null : {
       jenis: tindakan,
       alasan,
@@ -137,19 +96,6 @@ export async function ubahStatusAkunAdmin({
     };
     tx.update(profileRef, profileUpdate);
 
-    if (targetRole === "siswa") {
-      tx.update(memberRef, {
-        statusKeanggotaan: nextStatus,
-        statusNonaktif: metadata,
-        auditStatusTerakhir: auditRef.id
-      });
-      tx.update(publicRef, {
-        statusKeanggotaan: nextStatus,
-        statusNonaktif: metadata,
-        auditStatusTerakhir: auditRef.id
-      });
-    }
-
     tx.set(auditRef, {
       idAudit: auditRef.id,
       jenisAktivitas: tindakan === "aktifkan" ? "pengaktifan_akun" : "penonaktifan_akun",
@@ -159,7 +105,7 @@ export async function ubahStatusAkunAdmin({
       targetNama: String(current.namaLengkap || target.namaLengkap || "Pengguna").slice(0, 120),
       targetPeran: targetRole,
       idKelas: targetRole === "siswa" ? String(current.idKelas || "") : "",
-      idProfilAnggota: publicRef?.id || null,
+      idProfilAnggota: null,
       statusSebelumnya: currentStatus,
       statusBaru: nextStatus,
       alasan,
