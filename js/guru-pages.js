@@ -207,9 +207,10 @@ async function changeMemberStatus(member,status){
   if(current==="nonaktif_permanen")throw new Error("Siswa sudah dinonaktifkan permanen di kelas ini. Tindakan kedua diblokir.");
   if(status==="aktif"&&current!=="nonaktif_sementara")throw new Error("Hanya status nonaktif sementara yang dapat diaktifkan kembali oleh Guru.");
   if(status!=="aktif"&&current!=="aktif")throw new Error("Siswa sudah nonaktif. Muat ulang data sebelum mencoba lagi.");
-  const metadata=status==="aktif"?null:{jenis:status,alasan:"Status keanggotaan diubah oleh Guru pada kelas ini.",oleh:state.user.uid,dibuatPada:serverTimestamp(),berlakuSampai:null};
-  tx.update(memberRef,{statusKeanggotaan:status,statusNonaktif:metadata,auditStatusTerakhir:auditRef.id});
-  tx.update(publicRef,{statusKeanggotaan:status,statusNonaktif:metadata,auditStatusTerakhir:auditRef.id});
+  // Guru hanya diizinkan mengubah statusKeanggotaan pada dua dokumen kelas.
+  // Detail audit disimpan atomik pada riwayatAktivitasGuru.
+  tx.update(memberRef,{statusKeanggotaan:status});
+  tx.update(publicRef,{statusKeanggotaan:status});
   tx.set(auditRef,{
    idAudit:auditRef.id,jenisAktivitas:status==="nonaktif_permanen"?"siswa_dinonaktifkan_permanen_di_kelas":"status_keanggotaan_siswa_diubah",
    aktivitas:status==="nonaktif_permanen"?"Menonaktifkan siswa secara permanen dari kelas":"Mengubah status keanggotaan siswa",
