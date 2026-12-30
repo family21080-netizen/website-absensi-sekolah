@@ -587,9 +587,9 @@ function normalisasiNamaMataPelajaran(value) {
 async function loadMataPelajaran() {
   const select = $("mataPelajaranSelect");
   try {
-    const snapshot = isManager()
-      ? await getDocs(mataPelajaranRef)
-      : await getDocs(query(mataPelajaranRef, where("guruUid", "==", currentUser.uid)));
+    const snapshot = isGuruWorkspace()
+      ? await getDocs(query(mataPelajaranRef, where("guruUid", "==", currentUser.uid)))
+      : await getDocs(mataPelajaranRef);
     mataPelajaranData = snapshot.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(item => item.statusMataPelajaran === "aktif")
@@ -626,10 +626,10 @@ function updateSubjectPicker() {
   const selected = Array.from(
     select.querySelectorAll('input[type="checkbox"]:checked')
   );
-  const limit = isManager() ? 20 : 2;
+  const limit = isGuruWorkspace() ? 2 : 20;
   $("mataPelajaranHint").textContent =
     selected.length + " dipilih · maksimal " + limit +
-    (isManager() ? " untuk kelas" : " mata pelajaran milik Guru ini per kelas");
+    (isGuruWorkspace() ? " mata pelajaran milik Guru ini per kelas" : " untuk kelas");
   select.querySelectorAll('input[type="checkbox"]').forEach(input => {
     input.disabled = !input.checked && selected.length >= limit;
   });
@@ -840,7 +840,7 @@ $("classForm").addEventListener("submit", async event => {
     showMessage("Kapasitas harus berupa bilangan bulat antara 1–50 siswa.");
     return;
   }
-  const batasMataPelajaran = isManager() ? 20 : 2;
+  const batasMataPelajaran = isGuruWorkspace() ? 2 : 20;
   if (mataPelajaranIds.length > batasMataPelajaran) {
     showMessage("Maksimal " + batasMataPelajaran + " mata pelajaran dapat dihubungkan ke kelas ini.");
     return;
