@@ -1177,13 +1177,55 @@ async function buatFolderDrive(id) {
   const folderName = "Folder Drive - " + (item.namaKelas || id);
   const isUpdate = Boolean(item.driveFolderId);
 
+  // Cari Mata Pelajaran aktif yang memang sudah terhubung ke kelas.
+  // Koleksi pengumpulanTugas mewajibkan relasi ini pada Firestore Rules.
+  const subjectIds = Array.isArray(item.mataPelajaranIds)
+    ? item.mataPelajaranIds.map(String).filter(Boolean)
+    : (item.idMataPelajaran ? [String(item.idMataPelajaran)] : []);
+  let subjectId = "";
+  for (const candidateId of subjectIds) {
+    const subjectSnap = await getDoc(doc(db, "sekolah", "utama", "mataPelajaran", candidateId));
+    if (!subjectSnap.exists()) continue;
+    const subject = subjectSnap.data();
+    if (String(subject.statusMataPelajaran || "").toLowerCase() !== "aktif") continue;
+    if (subject.guruUid !== currentUser.uid && !isManager()) continue;
+    subjectId = candidateId;
+    break;
+  }
+  if (!subjectId) {
+    throw new Error("Kelas ini belum memiliki Mata Pelajaran aktif yang terhubung. Hubungkan Mata Pelajaran terlebih dahulu agar folder juga dapat dicatat pada menu Pengumpulan Tugas.");
+  }
+
+  const folderDocId = "kelas_drive_" + id;
+  const folderData = {
+    idKelas: id,
+    idMataPelajaran: subjectId,
+    namaKelas: item.namaKelas || "",
+    judulFolder: "Folder Pengumpulan — " + (item.namaKelas || id),
+    deskripsiFolder: "Folder Google Drive kelas. Guru membagikan akses folder melalui menu Bagikan di Google Drive.",
+    linkFolder: folderUrl,
+    sumberFolderDriveKelasId: id,
+    dibuatOleh: currentUser.uid,
+    namaGuru: currentProfile?.namaLengkap || currentUser.displayName || currentUser.email || "Guru",
+    diperbaruiPada: serverTimestamp()
+  };
+
+  // Simpan dulu ke Pengumpulan Tugas dengan ID tetap agar penyimpanan ulang
+  // memperbarui dokumen yang sama, bukan membuat folder ganda.
+  await setDoc(doc(db, "pengumpulanTugas", folderDocId), {
+    ...folderData,
+    dibuatPada: item.driveDibuatPada || serverTimestamp()
+  }, { merge: true });
+
+  // Firestore Rules mensyaratkan driveAccessMode == "reader".
+  // Artinya akses siswa diatur sebagai Pembaca secara manual melalui Google Drive.
   await updateDoc(doc(kelasRef, id), {
     driveFolderId: folderId,
     driveFolderName: folderName,
     driveFolderUrl: folderUrl,
     driveOwnerUid: currentUser.uid,
     driveOwnerEmail: String(currentUser.email || "").trim().toLowerCase(),
-    driveAccessMode: "manual",
+    driveAccessMode: "reader",
     driveDibuatPada: item.driveDibuatPada || serverTimestamp(),
     diperbaruiPada: serverTimestamp()
   });
@@ -1191,7 +1233,7 @@ async function buatFolderDrive(id) {
     isUpdate ? "drive_kelas_diperbarui" : "drive_kelas_dihubungkan",
     isUpdate ? "Memperbarui tautan Google Drive kelas" : "Menghubungkan folder Google Drive kelas",
     item,
-    "Folder Drive: " + folderName + "; tautan disimpan oleh pengguna."
+    "Folder Drive: " + folderName + "; tautan tersimpan pada Manajemen Kelas dan Pengumpulan Tugas."
   );
   if (!audit.ok) {
     showMessage("Tautan folder tersimpan, tetapi riwayat gagal dicatat: " + (audit.error?.code || audit.error?.message), "error");
