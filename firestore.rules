@@ -2167,7 +2167,7 @@ service cloud.firestore {
           && resource.data.pelakuUid == request.auth.uid);
 
       // Catatan Guru hanya dapat dibuat oleh pelaku sendiri dan
-      // hanya untuk kelas yang benar-benar ditugaskan/dibuat olehnya.
+      // untuk kelas yang ditugaskan atau Mata Pelajaran milik Guru sendiri.
       allow create: if pengelolaMateri()
         || (
           punyaPeran(['guru'])
@@ -2183,9 +2183,13 @@ service cloud.firestore {
           ])
           && request.resource.data.idAudit == id
           && request.resource.data.pelakuUid == request.auth.uid
-          && request.resource.data.idKelas is string
-          && request.resource.data.idKelas != ''
-          && guruUntukKelas(request.resource.data.idKelas)
+          && ((request.resource.data.idKelas == ''
+            && request.resource.data.targetUid is string
+            && exists(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid))
+            && get(/databases/$(database)/documents/sekolah/utama/mataPelajaran/$(request.resource.data.targetUid)).data.guruUid == request.auth.uid)
+            || (request.resource.data.idKelas is string
+              && request.resource.data.idKelas != ''
+              && guruUntukKelas(request.resource.data.idKelas)))
           && request.resource.data.dibuatPada == request.time
           && request.resource.data.hapusPada is timestamp
         );
