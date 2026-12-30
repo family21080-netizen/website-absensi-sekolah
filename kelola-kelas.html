@@ -548,7 +548,7 @@ function canManage(item) {
 function activeWorkspaceRole() {
   try {
     const selected = sessionStorage.getItem("absensi.activeRole.v1") || "";
-    if (selected) return selected;
+    if (selected && currentRole.includes(selected)) return selected;
   } catch (error) {
     console.warn("Peran aktif tidak dapat dibaca:", error);
   }
