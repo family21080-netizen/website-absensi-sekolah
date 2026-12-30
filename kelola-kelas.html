@@ -1090,7 +1090,7 @@ async function tampilkanLinkDrive(id) {
     if (guruPengelolaDrive) {
       html += '<section class="drive-link-section"><h3>' + (folderUrl ? 'Perbarui tautan folder Drive' : 'Hubungkan folder Google Drive') + '</h3>' +
         '<div class="info-actions"><button type="button" id="openGoogleDrive"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</button></div>' +
-        '<p class="subtitle">Buat folder kelas langsung di Google Drive. Setelah itu, salin tautan folder dan tempelkan ke kolom di bawah.</p>' +
+        '<p class="subtitle">Buat folder kelas langsung di Google Drive. Setelah itu, salin tautan folder dan tempelkan ke kolom di bawah. Atur juga akses siswa melalui menu Bagikan di Google Drive.</p>' +
         '<label for="driveFolderUrlInput">Tautan folder Google Drive</label>' +
         '<input id="driveFolderUrlInput" type="url" inputmode="url" placeholder="https://drive.google.com/drive/folders/..." value="' + safeText(folderUrl) + '">' +
         '<div class="info-actions"><button type="button" id="saveDriveFolderLink"><i class="fa-solid fa-link"></i> Simpan tautan folder</button></div></section>';
@@ -1131,8 +1131,9 @@ async function tampilkanLinkDrive(id) {
     }
     const openGoogleDriveButton = $("openGoogleDrive");
     if (openGoogleDriveButton) openGoogleDriveButton.addEventListener("click", () => {
-      const opened = window.open("https://drive.google.com/drive/my-drive", "_blank", "noopener,noreferrer");
-      if (!opened) showMessage("Browser memblokir tab baru. Izinkan pop-up atau buka drive.google.com secara manual.", "error");
+      const opened = window.open("https://drive.google.com/drive/my-drive", "_blank");
+      if (opened) opened.opener = null;
+      else showMessage("Browser memblokir tab baru. Izinkan pop-up atau buka drive.google.com secara manual.", "error");
     });
     const saveDriveLinkButton = $("saveDriveFolderLink");
     if (saveDriveLinkButton) saveDriveLinkButton.addEventListener("click", async () => {
