@@ -1206,7 +1206,7 @@ async function buatFolderDrive(id) {
     linkFolder: folderUrl,
     sumberFolderDriveKelasId: id,
     dibuatOleh: currentUser.uid,
-    namaGuru: currentProfile?.namaLengkap || currentUser.displayName || currentUser.email || "Guru",
+    namaGuru: item.guruPengampuNama || item.namaGuru || currentUser.displayName || currentUser.email || "Guru",
     diperbaruiPada: serverTimestamp()
   };
 
