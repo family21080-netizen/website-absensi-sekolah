@@ -486,7 +486,7 @@ tbody td:last-child{min-width:230px}
 import { auth, db } from "./js/firebase.js";
     import { getProfilSesi } from "./js/session-akun.js?v=20261225-session-shared-v3";
 import { catatAktivitasGuru } from "./js/guru-activity-log.js?v=20261230-class-or-subject-audit";
-import { createClassFolder, getDriveAccountEmail, setFolderMemberAccess, prepareDriveConnection } from "./js/google-drive.js";
+// Folder kelas dibuat langsung oleh Guru di Google Drive; website hanya menyimpan tautannya.
 
 import {
   onAuthStateChanged
@@ -501,7 +501,7 @@ const kelasRef = collection(db, "sekolah", "utama", "kelas");
 const mataPelajaranRef = collection(db, "sekolah", "utama", "mataPelajaran");
 
 // Siapkan Google Identity Services sebelum guru menekan tombol Drive.
-prepareDriveConnection().catch(error => console.warn("Google Identity belum siap:", error));
+
 
 const $ = id => document.getElementById(id);
 
@@ -1087,12 +1087,13 @@ async function tampilkanLinkDrive(id) {
 
     const guruPengelolaDrive = currentRole.includes("guru") &&
       (isManager() || item.guruPengampu === currentUser.uid || item.dibuatOleh === currentUser.uid);
-    if (guruPengelolaDrive && !item.driveFolderId) {
-      html += '<section class="drive-link-section"><div class="info-actions"><button type="button" id="createDriveFolder"><i class="fa-solid fa-folder-plus"></i> Buat Folder Drive Kelas</button></div><p class="subtitle">Folder akan dibuat pada akun Drive Guru yang sedang digunakan. Siswa akan diberi akses pembaca secara default.</p></section>';
-    } else if (guruPengelolaDrive && item.driveOwnerUid === currentUser.uid) {
-      html += '<section class="drive-link-section"><div class="info-actions"><button type="button" id="changeDriveAccess" class="btn-secondary"><i class="fa-solid fa-user-shield"></i> Sinkronkan akses Pembaca</button></div><p class="subtitle">Siswa hanya dapat melihat, menyalin, dan mengunduh materi. Akses Editor tidak digunakan pada folder materi kelas.</p></section>';
-    } else if (item.driveFolderId && item.driveOwnerUid !== currentUser.uid) {
-      html += '<p class="subtitle">Folder Drive dikelola oleh akun pemiliknya. Hanya pemilik folder yang dapat mengubah akses siswa.</p>';
+    if (guruPengelolaDrive) {
+      html += '<section class="drive-link-section"><h3>' + (folderUrl ? 'Perbarui tautan folder Drive' : 'Hubungkan folder Google Drive') + '</h3>' +
+        '<div class="info-actions"><button type="button" id="openGoogleDrive"><i class="fa-brands fa-google-drive"></i> Buka Google Drive</button></div>' +
+        '<p class="subtitle">Buat folder kelas langsung di Google Drive. Setelah itu, salin tautan folder dan tempelkan ke kolom di bawah.</p>' +
+        '<label for="driveFolderUrlInput">Tautan folder Google Drive</label>' +
+        '<input id="driveFolderUrlInput" type="url" inputmode="url" placeholder="https://drive.google.com/drive/folders/..." value="' + safeText(folderUrl) + '">' +
+        '<div class="info-actions"><button type="button" id="saveDriveFolderLink"><i class="fa-solid fa-link"></i> Simpan tautan folder</button></div></section>';
     }
 
     html += '<section class="drive-material-section"><h3>File materi tersimpan</h3>';
@@ -1128,30 +1129,22 @@ async function tampilkanLinkDrive(id) {
         window.open(folderUrl, "_blank", "noopener,noreferrer")
       );
     }
-    const createDriveButton = $("createDriveFolder");
-    if (createDriveButton) createDriveButton.addEventListener("click", async () => {
-      createDriveButton.disabled = true;
+    const openGoogleDriveButton = $("openGoogleDrive");
+    if (openGoogleDriveButton) openGoogleDriveButton.addEventListener("click", () => {
+      const opened = window.open("https://drive.google.com/drive/my-drive", "_blank", "noopener,noreferrer");
+      if (!opened) showMessage("Browser memblokir tab baru. Izinkan pop-up atau buka drive.google.com secara manual.", "error");
+    });
+    const saveDriveLinkButton = $("saveDriveFolderLink");
+    if (saveDriveLinkButton) saveDriveLinkButton.addEventListener("click", async () => {
+      saveDriveLinkButton.disabled = true;
       try {
         await buatFolderDrive(id);
         await tampilkanLinkDrive(id);
       } catch (error) {
-        console.error("Gagal membuat folder Drive kelas:", error);
-        showMessage("Gagal membuat folder Drive: " + (error.code || error.message), "error");
+        console.error("Gagal menyimpan tautan folder Drive:", error);
+        showMessage("Gagal menyimpan tautan folder Drive: " + error.message, "error");
       } finally {
-        createDriveButton.disabled = false;
-      }
-    });
-    const accessDriveButton = $("changeDriveAccess");
-    if (accessDriveButton) accessDriveButton.addEventListener("click", async () => {
-      accessDriveButton.disabled = true;
-      try {
-        await ubahAksesSiswa(id);
-        await tampilkanLinkDrive(id);
-      } catch (error) {
-        console.error("Gagal mengubah akses Drive:", error);
-        showMessage("Gagal mengubah akses Drive: " + (error.code || error.message), "error");
-      } finally {
-        accessDriveButton.disabled = false;
+        saveDriveLinkButton.disabled = false;
       }
     });
   } catch (error) {
@@ -1160,87 +1153,52 @@ async function tampilkanLinkDrive(id) {
   }
 }
 
-async function ubahAksesSiswa(id) {
+async function buatFolderDrive(id) {
   const item = kelasData.find(x => x.id === id);
   if (!item || !canManage(item)) throw new Error("Tidak memiliki akses ke kelas ini.");
-  if (item.driveOwnerUid !== currentUser.uid) throw new Error("Hanya guru pemilik folder Drive yang dapat mengubah izin berbagi. Minta guru pemilik folder melakukan perubahan.");
-  if (!item.driveFolderId) {
-    showMessage("Buat folder Drive kelas terlebih dahulu.", "error");
-    return;
-  }
-  const next = "reader";
-  const label = "Pembaca (hanya melihat, menyalin, dan mengunduh)";
-  if (!confirm("Atur akses semua siswa aktif di kelas " + item.namaKelas + " menjadi " + label + "?")) return;
-  try {
-    const members = await getDocs(query(
-      collection(db, "anggotaKelas"),
-      where("idKelas", "==", id),
-      where("statusKeanggotaan", "==", "aktif")
-    ));
-    const emails = [...new Set(members.docs
-      .map(d => String(d.data().email || "").trim().toLowerCase())
-      .filter(Boolean))];
-    const result = await setFolderMemberAccess(item.driveFolderId, emails, next);
-    await updateDoc(doc(kelasRef, id), {
-      driveAccessMode: next,
-      driveAccessUpdatedAt: serverTimestamp(),
-      diperbaruiPada: serverTimestamp()
-    });
-    const audit=await auditClass("akses_drive_diubah","Mengubah akses Google Drive",item,"Akses siswa diatur menjadi Pembaca (lihat, salin, unduh).");
-    showMessage(audit.ok?"Akses siswa diperbarui dan dicatat di riwayat. "+result.updated+" izin diubah, "+result.created+" izin baru dibuat.":"Akses siswa diperbarui, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
-    await loadClasses();
-  } catch (error) {
-    console.error(error);
-    showMessage("Gagal mengubah akses Drive: " + error.message, "error");
-  }
-}
+  const guruPengelolaDrive = currentRole.includes("guru") &&
+    (isManager() || item.guruPengampu === currentUser.uid || item.dibuatOleh === currentUser.uid);
+  if (!guruPengelolaDrive) throw new Error("Hanya Guru yang ditugaskan atau Pengelola yang berwenang menghubungkan folder Drive kelas.");
 
-async function buatFolderDrive(id, fromCreate = false, classNameArg = "") {
-  const item = kelasData.find(x => x.id === id);
-  if (!item && !fromCreate) throw new Error("Data kelas tidak ditemukan.");
-  const className = item?.namaKelas || classNameArg || $("namaKelas").value.trim();
-  if (item?.driveFolderId && item.driveOwnerUid !== currentUser.uid) {
-    throw new Error("Folder kelas ini dimiliki akun guru lain. Setiap guru harus mengelola folder Drive miliknya sendiri.");
+  const input = $("driveFolderUrlInput");
+  const rawUrl = String(input?.value || "").trim();
+  if (!rawUrl) throw new Error("Tempelkan tautan folder Google Drive terlebih dahulu.");
+
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch (_) { throw new Error("Format tautan tidak valid."); }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "drive.google.com") {
+    throw new Error("Gunakan tautan folder dari drive.google.com.");
   }
-  if (!currentRole.includes("guru") || (!isManager() && item && item.guruPengampu !== currentUser.uid && item.dibuatOleh !== currentUser.uid)) {
-    throw new Error("Folder Drive harus dibuat oleh guru yang ditugaskan pada kelas ini.");
+  const match = parsed.pathname.match(/^\\/drive\\/folders\\/([A-Za-z0-9_-]+)/);
+  if (!match) throw new Error("Tautan tidak dikenali sebagai tautan folder Google Drive. Salin tautan melalui Bagikan atau Salin link pada folder.");
+  const folderId = match[1];
+  const folderUrl = "https://drive.google.com/drive/folders/" + folderId;
+  const folderName = "Folder Drive - " + (item.namaKelas || id);
+  const isUpdate = Boolean(item.driveFolderId);
+
+  await updateDoc(doc(kelasRef, id), {
+    driveFolderId: folderId,
+    driveFolderName: folderName,
+    driveFolderUrl: folderUrl,
+    driveOwnerUid: currentUser.uid,
+    driveOwnerEmail: String(currentUser.email || "").trim().toLowerCase(),
+    driveAccessMode: "manual",
+    driveDibuatPada: item.driveDibuatPada || serverTimestamp(),
+    diperbaruiPada: serverTimestamp()
+  });
+  const audit = await auditClass(
+    isUpdate ? "drive_kelas_diperbarui" : "drive_kelas_dihubungkan",
+    isUpdate ? "Memperbarui tautan Google Drive kelas" : "Menghubungkan folder Google Drive kelas",
+    item,
+    "Folder Drive: " + folderName + "; tautan disimpan oleh pengguna."
+  );
+  if (!audit.ok) {
+    showMessage("Tautan folder tersimpan, tetapi riwayat gagal dicatat: " + (audit.error?.code || audit.error?.message), "error");
+  } else {
+    showMessage("Folder Google Drive berhasil dihubungkan dengan kelas.", "success");
   }
-  const button = document.querySelector('[data-drive="' + CSS.escape(id) + '"]');
-  if (button) button.disabled = true;
-  try {
-    const driveEmail = await getDriveAccountEmail();
-    if (currentUser.email && driveEmail !== currentUser.email.toLowerCase()) {
-      throw new Error("Akun Drive yang dipilih berbeda dari email login guru. Pilih akun Google yang sama dengan akun guru.");
-    }
-    const folder = item?.driveFolderId
-      ? { folderId: item.driveFolderId, folderName: item.driveFolderName || ("Materi Kelas - " + className), folderUrl: item.driveFolderUrl || ("https://drive.google.com/drive/folders/" + item.driveFolderId) }
-      : await createClassFolder(className, id);
-    await updateDoc(doc(kelasRef, id), {
-      driveFolderId: folder.folderId,
-      driveFolderName: folder.folderName,
-      driveFolderUrl: folder.folderUrl,
-      driveOwnerUid: currentUser.uid,
-      driveOwnerEmail: driveEmail,
-      driveAccessMode: "reader",
-      driveDibuatPada: serverTimestamp(),
-      diperbaruiPada: serverTimestamp()
-    });
-    const members = await getDocs(query(
-      collection(db, "anggotaKelas"),
-      where("idKelas", "==", id),
-      where("statusKeanggotaan", "==", "aktif")
-    ));
-    const emails = [...new Set(members.docs
-      .map(d => String(d.data().email || "").trim().toLowerCase())
-      .filter(Boolean))];
-    const access = await setFolderMemberAccess(folder.folderId, emails, "reader");
-    const audit=await auditClass(item?.driveFolderId?"akses_drive_diubah":"drive_kelas_dibuat",item?.driveFolderId?"Menyinkronkan akses folder Google Drive":"Membuat folder Google Drive",item||{id,namaKelas:className},"Folder Drive: "+folder.folderName+"; akses siswa: Pembaca.");
-    showMessage(audit.ok?"Folder Drive kelas siap dan dicatat di riwayat. "+access.created+" izin siswa baru diberikan; akses: Pembaca.":"Folder Drive siap, tetapi riwayat gagal dicatat: "+(audit.error?.code||audit.error?.message),audit.ok?"success":"error");
-    await loadClasses();
-    return folder;
-  } finally {
-    if (button) button.disabled = false;
-  }
+  await loadClasses();
+  return { folderId, folderName, folderUrl };
 }
 
 function tutupPanelKelas() {
