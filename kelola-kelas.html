@@ -1169,7 +1169,7 @@ async function buatFolderDrive(id) {
   if (parsed.protocol !== "https:" || parsed.hostname !== "drive.google.com") {
     throw new Error("Gunakan tautan folder dari drive.google.com.");
   }
-  const match = parsed.pathname.match(/^\\/drive\\/folders\\/([A-Za-z0-9_-]+)/);
+  const match = parsed.pathname.match(/^\/drive\/folders\/([A-Za-z0-9_-]+)/);
   if (!match) throw new Error("Tautan tidak dikenali sebagai tautan folder Google Drive. Salin tautan melalui Bagikan atau Salin link pada folder.");
   const folderId = match[1];
   const folderUrl = "https://drive.google.com/drive/folders/" + folderId;
