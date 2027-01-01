@@ -428,8 +428,8 @@ tbody td:last-child{min-width:230px}
     </form>
 
     <section class="card panel" style="margin-top:16px">
-      <h2>Buat Mata Pelajaran Sekaligus</h2>
-      <p class="subject-help">Tambahkan mata pelajaran tanpa berpindah halaman. Guru otomatis menjadi pengampu mata pelajaran yang dibuatnya. Pengelola dapat memilih Guru pengampu.</p>
+      <h2>Buat Mata Pelajaran</h2>
+      <p class="subject-help">Tambahkan mata pelajaran langsung dari sini. Guru otomatis menjadi pengampu mata pelajaran yang dibuatnya. Pengelola dapat memilih Guru pengampu.</p>
       <form id="quickSubjectForm">
         <div class="form-grid">
           <div>
@@ -444,9 +444,9 @@ tbody td:last-child{min-width:230px}
             <label for="quickSubjectTeacher">Guru pengampu</label>
             <select id="quickSubjectTeacher" required><option value="">Memuat Guru...</option></select>
           </div>
-          <div>
-            <button id="quickSubjectSubmit" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
-          </div>
+        </div>
+        <div style="margin-top:12px">
+          <button id="quickSubjectSubmit" type="submit" hidden><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
         </div>
         <small id="quickSubjectMessage" role="status" style="display:block;margin-top:9px;color:#64748b"></small>
       </form>
@@ -643,6 +643,19 @@ async function loadGuruUntukMataPelajaran() {
   }
 }
 
+const quickSubjectForm = $("quickSubjectForm");
+const quickSubjectSubmit = $("quickSubjectSubmit");
+function updateQuickSubjectButton() {
+  const hasText = $("quickSubjectName").value.trim().length > 0
+    || $("quickSubjectDescription").value.trim().length > 0;
+  const hasTeacher = !isManager() || Boolean($("quickSubjectTeacher").value);
+  quickSubjectSubmit.hidden = !(hasText || hasTeacher && $("quickSubjectTeacher").value);
+}
+$("quickSubjectName").addEventListener("input", updateQuickSubjectButton);
+$("quickSubjectDescription").addEventListener("input", updateQuickSubjectButton);
+$("quickSubjectTeacher").addEventListener("change", updateQuickSubjectButton);
+updateQuickSubjectButton();
+
 $("quickSubjectForm").addEventListener("submit", async event => {
   event.preventDefault();
   const name = $("quickSubjectName").value.trim();
@@ -670,6 +683,7 @@ $("quickSubjectForm").addEventListener("submit", async event => {
       tampilUntukSiswa:true, dibuatPada:serverTimestamp(), diperbaruiPada:serverTimestamp()
     });
     $("quickSubjectForm").reset();
+    updateQuickSubjectButton();
     message.textContent = "Mata pelajaran berhasil dibuat dan pengampu telah ditetapkan.";
     await loadMataPelajaran();
     await loadGuruUntukMataPelajaran();
