@@ -591,10 +591,20 @@ service cloud.firestore {
           && resource.data.get('tampilUntukSiswa', true) == true
         );
 
-      allow create: if (
-          (punyaPeran(['guru']) || pengelolaMateri())
-          && request.resource.data.guruUid == request.auth.uid
-          && request.resource.data.dibuatOleh == request.auth.uid
+      allow create: if request.resource.data.dibuatOleh == request.auth.uid
+        && (
+          (
+            punyaPeran(['guru'])
+            && request.resource.data.guruUid == request.auth.uid
+          )
+          || (
+            pengelolaMateri()
+            && request.resource.data.guruUid is string
+            && exists(profilPath(request.resource.data.guruUid))
+            && get(profilPath(request.resource.data.guruUid)).data.statusAkun == 'aktif'
+            && get(profilPath(request.resource.data.guruUid)).data.peran is list
+            && get(profilPath(request.resource.data.guruUid)).data.peran.hasAny(['guru'])
+          )
         )
         && request.resource.data.keys().hasOnly([
           'namaMataPelajaran', 'deskripsi', 'guruUid', 'dibuatOleh',
