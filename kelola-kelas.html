@@ -427,6 +427,31 @@ tbody td:last-child{min-width:230px}
       </div>
     </form>
 
+    <section class="card panel" style="margin-top:16px">
+      <h2>Buat Mata Pelajaran Sekaligus</h2>
+      <p class="subject-help">Tambahkan mata pelajaran tanpa berpindah halaman. Guru otomatis menjadi pengampu mata pelajaran yang dibuatnya. Pengelola dapat memilih Guru pengampu.</p>
+      <form id="quickSubjectForm">
+        <div class="form-grid">
+          <div>
+            <label for="quickSubjectName">Nama mata pelajaran</label>
+            <input id="quickSubjectName" minlength="2" maxlength="80" placeholder="Contoh: Matematika" required>
+          </div>
+          <div>
+            <label for="quickSubjectDescription">Deskripsi (opsional)</label>
+            <input id="quickSubjectDescription" maxlength="500" placeholder="Deskripsi singkat">
+          </div>
+          <div id="quickSubjectTeacherWrap" hidden>
+            <label for="quickSubjectTeacher">Guru pengampu</label>
+            <select id="quickSubjectTeacher" required><option value="">Memuat Guru...</option></select>
+          </div>
+          <div>
+            <button id="quickSubjectSubmit" type="submit"><i class="fa-solid fa-plus"></i> Buat Mata Pelajaran</button>
+          </div>
+        </div>
+        <small id="quickSubjectMessage" role="status" style="display:block;margin-top:9px;color:#64748b"></small>
+      </form>
+    </section>
+
     <div id="editActions" style="display:none;margin-top:12px">
       <button class="btn-secondary" id="cancelEdit" type="button">
         Batal mengedit
@@ -591,6 +616,68 @@ function normalisasiNamaMataPelajaran(value) {
     .toLocaleLowerCase("id")
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
+
+async function loadGuruUntukMataPelajaran() {
+  const wrap = $("quickSubjectTeacherWrap");
+  if (!isManager()) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  const select = $("quickSubjectTeacher");
+  try {
+    const snap = await getDocs(query(
+      collection(db, "sekolah", "utama", "pengguna"),
+      where("peran", "array-contains", "guru")
+    ));
+    const teachers = snap.docs.map(d => ({id:d.id,...d.data()}))
+      .filter(x => x.statusAkun === "aktif")
+      .sort((a,b) => String(a.namaLengkap||"").localeCompare(String(b.namaLengkap||""),"id"));
+    select.innerHTML = '<option value="">Pilih Guru pengampu</option>' +
+      teachers.map(x => '<option value="'+safeText(x.id)+'">'+
+        safeText(x.namaLengkap || x.email || "Guru")+
+        (x.email ? ' · '+safeText(x.email) : '')+'</option>').join("");
+    select.disabled = teachers.length === 0;
+    if (!teachers.length) $("quickSubjectMessage").textContent = "Belum ada akun Guru aktif yang dapat dipilih.";
+  } catch (error) {
+    select.innerHTML = '<option value="">Daftar Guru tidak dapat dimuat</option>';
+    select.disabled = true;
+    $("quickSubjectMessage").textContent = "Gagal memuat Guru ("+(error.code||error.message)+").";
+  }
+}
+
+$("quickSubjectForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = $("quickSubjectName").value.trim();
+  const description = $("quickSubjectDescription").value.trim();
+  const manager = isManager();
+  const teacherUid = manager ? $("quickSubjectTeacher").value : currentUser.uid;
+  const message = $("quickSubjectMessage");
+  if (name.length < 2 || name.length > 80) { message.textContent = "Nama mata pelajaran harus 2–80 karakter."; return; }
+  if (manager && !teacherUid) { message.textContent = "Pilih Guru pengampu terlebih dahulu."; return; }
+  const button = $("quickSubjectSubmit");
+  button.disabled = true;
+  message.textContent = "Menyimpan mata pelajaran...";
+  try {
+    const teacher = manager ? (await getDoc(doc(db,"sekolah","utama","pengguna",teacherUid))).data() : null;
+    if (manager && (!teacher || teacher.statusAkun !== "aktif" || !Array.isArray(teacher.peran) || !teacher.peran.includes("guru"))) {
+      throw new Error("Guru pengampu tidak ditemukan atau akun Guru tidak aktif.");
+    }
+    if (mataPelajaranData.some(x => x.guruUid === teacherUid &&
+      normalisasiNamaMataPelajaran(x.namaMataPelajaran) === normalisasiNamaMataPelajaran(name))) {
+      throw new Error("Guru tersebut sudah memiliki mata pelajaran dengan nama yang sama.");
+    }
+    await addDoc(mataPelajaranRef, {
+      namaMataPelajaran:name, deskripsi, guruUid:teacherUid,
+      dibuatOleh:currentUser.uid, statusMataPelajaran:"aktif",
+      tampilUntukSiswa:true, dibuatPada:serverTimestamp(), diperbaruiPada:serverTimestamp()
+    });
+    $("quickSubjectForm").reset();
+    message.textContent = "Mata pelajaran berhasil dibuat dan pengampu telah ditetapkan.";
+    await loadMataPelajaran();
+    await loadGuruUntukMataPelajaran();
+  } catch (error) {
+    console.error(error);
+    message.textContent = "Gagal membuat mata pelajaran: "+(error.code||error.message);
+  } finally { button.disabled = false; }
+});
 
 async function loadMataPelajaran() {
   const select = $("mataPelajaranSelect");
@@ -1489,6 +1576,7 @@ onAuthStateChanged(auth, async user => {
       user.email ||
       "Pengguna";
 
+    await loadGuruUntukMataPelajaran();
     await loadMataPelajaran();
     await loadClasses();
 
