@@ -648,8 +648,7 @@ const quickSubjectSubmit = $("quickSubjectSubmit");
 function updateQuickSubjectButton() {
   const hasText = $("quickSubjectName").value.trim().length > 0
     || $("quickSubjectDescription").value.trim().length > 0;
-  const hasTeacher = !isManager() || Boolean($("quickSubjectTeacher").value);
-  quickSubjectSubmit.hidden = !(hasText || hasTeacher && $("quickSubjectTeacher").value);
+  quickSubjectSubmit.hidden = !hasText;
 }
 $("quickSubjectName").addEventListener("input", updateQuickSubjectButton);
 $("quickSubjectDescription").addEventListener("input", updateQuickSubjectButton);
